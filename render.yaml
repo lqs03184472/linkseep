@@ -28,14 +28,14 @@ services:
         value: public-read
       - key: S3_PREFIX
         value: projects/
-      # Filebase 桶名全局唯一：填 linkseep-projects（若已被占用则填你实际创建的桶名）
+      # Filebase 免费版限 1 个桶：填 linkseep（前端静态文件在桶根目录，项目文件在 projects/ 前缀下）
       - key: S3_BUCKET
         sync: false
       - key: S3_ACCESS_KEY_ID
         sync: false
       - key: S3_SECRET_ACCESS_KEY
         sync: false
-      # 项目桶公开地址：https://<S3_BUCKET>.s3.filebase.io（不填时按 Filebase 端点自动推导）
+      # 桶公开地址：https://<S3_BUCKET>.s3.filebase.io（如 https://linkseep.s3.filebase.io；不填也会按 Filebase 端点自动推导）
       - key: S3_PUBLIC_BASE_URL
         sync: false
       # Neon Postgres：works 列表与项目元数据存 ls_kv 表（首次访问自动建表）
