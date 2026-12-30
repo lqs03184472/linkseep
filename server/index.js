@@ -334,6 +334,7 @@ function createApp(env, deps) {
 
   function computePreview(id, entry, req) {
     let baseUrl;
+    let direct = false;
     if (config.previewBaseUrl) {
       baseUrl = config.previewBaseUrl.indexOf('{id}') >= 0
         ? config.previewBaseUrl.replace(/\{id\}/g, id) + '/'
@@ -343,13 +344,15 @@ function createApp(env, deps) {
     } else if (store.driver && typeof store.driver.projectBaseUrl === 'function' && store.driver.projectBaseUrl(id)) {
       /* R2/OSS/COS 公开桶直连：previewUrl 直接指向对象存储公开地址 */
       baseUrl = store.driver.projectBaseUrl(id);
+      direct = true;
     } else {
       baseUrl = originOf(req) + '/p/' + id + '/';
     }
     baseUrl = baseUrl.replace(/([^:]\/)\/+/g, '$1');
     if (!baseUrl.endsWith('/')) baseUrl += '/';
     const encEntry = entry.split('/').map(encodeURIComponent).join('/');
-    const previewUrl = entry === 'index.html' ? baseUrl : baseUrl + encEntry;
+    /* 对象存储公开桶不会把目录 URL 解析成 index.html，因此始终显式带上入口文件名 */
+    const previewUrl = (direct || entry !== 'index.html') ? baseUrl + encEntry : baseUrl;
     return { baseUrl, previewUrl };
   }
 
