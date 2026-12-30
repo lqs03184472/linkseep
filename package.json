@@ -37,7 +37,7 @@
     "test:upload": "node .workbuddy/test-tools/upload-publish.test.mjs",
     "test:ux": "node .workbuddy/test-tools/ux-tools.test.mjs",
     "test:cloud": "node .workbuddy/test-tools/cloud-hosting.test.mjs",
-    "r2:sync": "node scripts/r2-sync.mjs"
+    "sync": "node scripts/s3-sync.mjs"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",

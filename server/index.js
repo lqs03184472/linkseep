@@ -16,11 +16,12 @@
        项目以根路径 / 提供，Vite 默认 base:'/' 的构建产物也可直接运行）
    存储驱动（STORAGE_DRIVER）：
      · local（默认）：写入 DATA_DIR/projects/<id>/
-     · s3：S3 兼容对象存储（OSS / COS / AWS S3 / R2 / MinIO），需配置
+     · s3：S3 兼容对象存储（Filebase / OSS / COS / AWS S3 / R2 / MinIO），需配置
        S3_ENDPOINT / S3_REGION / S3_BUCKET / S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY
        可选 S3_PREFIX（默认 projects/）、S3_PUBLIC_BASE_URL（公开访问/CDN 域名）、
-       S3_FORCE_PATH_STYLE=1；配置 S3_PUBLIC_BASE_URL 后，上传项目的 previewUrl
-       直接指向对象存储公开地址（Cloudflare R2 直连，不再经本服务 /p/<id>/ 代理）
+       S3_FORCE_PATH_STYLE=1、S3_ACL=public-read；配置 S3_PUBLIC_BASE_URL（或 Filebase
+       端点会自动推导 https://<桶>.s3.filebase.io）后，上传项目的 previewUrl
+       直接指向对象存储公开地址（Filebase/OSS/COS 直连，不再经本服务 /p/<id>/ 代理）
    元数据存储：
      · 默认写 DATA_DIR（meta/*.json、works.json）
      · 设置 DATABASE_URL（或 NEON_DATABASE_URL）后改用 Neon Postgres（public.ls_kv 表，
@@ -342,7 +343,7 @@ function createApp(env, deps) {
     } else if (config.previewRootDomain) {
       baseUrl = originOf(req).replace(/^[a-z]+:\/\/[^/]+/i, (m) => m.split('://')[0] + '://' + id + '.' + config.previewRootDomain) + '/';
     } else if (store.driver && typeof store.driver.projectBaseUrl === 'function' && store.driver.projectBaseUrl(id)) {
-      /* R2/OSS/COS 公开桶直连：previewUrl 直接指向对象存储公开地址 */
+      /* Filebase/OSS/COS 公开桶直连：previewUrl 直接指向对象存储公开地址 */
       baseUrl = store.driver.projectBaseUrl(id);
       direct = true;
     } else {

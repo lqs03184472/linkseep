@@ -1,5 +1,5 @@
 # Render 蓝图：LinkSeep 云端后端（Node 服务）
-# 前端静态文件放 Cloudflare R2，项目上传文件也存 R2，元数据存 Neon Postgres。
+# 前端静态文件与项目上传文件放 Filebase（S3 兼容对象存储，端点 s3.filebase.io），元数据存 Neon Postgres。
 # 在 Render 控制台 New → Blueprint 选择本仓库即可；带 sync: false 的变量需在控制台填写。
 services:
   - type: web
@@ -14,21 +14,28 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # 上传的项目文件写入 R2（S3 兼容对象存储）
+      # 上传的项目文件写入 Filebase（S3 兼容对象存储，区域固定 auto）
       - key: STORAGE_DRIVER
         value: s3
+      - key: S3_ENDPOINT
+        value: https://s3.filebase.io
       - key: S3_REGION
         value: auto
+      - key: S3_FORCE_PATH_STYLE
+        value: "1"
+      # 项目桶设为 Public：上传对象带 public-read ACL，浏览器可直接经 Filebase CDN 读取
+      - key: S3_ACL
+        value: public-read
       - key: S3_PREFIX
         value: projects/
-      - key: S3_ENDPOINT
-        sync: false
+      # Filebase 桶名全局唯一：填 linkseep-projects（若已被占用则填你实际创建的桶名）
       - key: S3_BUCKET
         sync: false
       - key: S3_ACCESS_KEY_ID
         sync: false
       - key: S3_SECRET_ACCESS_KEY
         sync: false
+      # 项目桶公开地址：https://<S3_BUCKET>.s3.filebase.io（不填时按 Filebase 端点自动推导）
       - key: S3_PUBLIC_BASE_URL
         sync: false
       # Neon Postgres：works 列表与项目元数据存 ls_kv 表（首次访问自动建表）

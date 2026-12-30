@@ -2,7 +2,7 @@
   "name": "linkseep-cloud",
   "private": true,
   "version": "1.0.0",
-  "description": "LinkSeep cloud hosting backend (Render + R2 + Neon)",
+  "description": "LinkSeep cloud hosting backend (Render + Filebase S3 + Neon)",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"

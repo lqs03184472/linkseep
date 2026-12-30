@@ -2,8 +2,10 @@
    托管存储驱动（零第三方依赖）
    ---------------------------------------------------------
    · LocalDriver：文件写入本机 DATA_DIR/projects/<id>/（默认，开箱即用）
-   · S3Driver   ：S3 兼容对象存储（阿里云 OSS / 腾讯云 COS / AWS S3 / Cloudflare R2 / MinIO）
+   · S3Driver   ：S3 兼容对象存储（Filebase / 阿里云 OSS / 腾讯云 COS / AWS S3 / Cloudflare R2 / MinIO）
                   仅用 node:crypto 实现 SigV4 签名 + 全局 fetch，无需安装 SDK
+                  Filebase（端点 s3.filebase.io）：自动路径风格 + 自动推导公开桶地址
+                  https://<bucket>.s3.filebase.io + 可选 x-amz-acl: public-read
    · MetaStore     ：项目元数据与云端发布作品列表（本地 JSON 原子写入）
    · NeonMetaStore ：同上的 Neon Postgres 驱动（表 ls_kv，key/value jsonb），适配 Render 等无状态部署
    ========================================================= */
@@ -104,7 +106,7 @@ class LocalDriver {
   }
 }
 
-/* ---------- S3 兼容驱动（OSS / COS / S3 / R2 / MinIO） ---------- */
+/* ---------- S3 兼容驱动（Filebase / OSS / COS / S3 / R2 / MinIO） ---------- */
 class S3Driver {
   constructor(opts) {
     this.name = 's3';
@@ -120,8 +122,12 @@ class S3Driver {
       throw new Error('S3 配置不完整：需要 S3_ENDPOINT / S3_BUCKET / S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY');
     }
     const host = new URL(this.endpoint).hostname;
+    this.isFilebase = /(^|\.)filebase\.(io|com)$/i.test(host);
+    /* Filebase 公开桶的匿名读地址固定为虚拟主机风格：https://<bucket>.<endpoint-host>（经 CDN） */
+    if (!this.publicBase && this.isFilebase) this.publicBase = 'https://' + this.bucket + '.' + host;
+    this.acl = String(opts.acl || '').trim();
     const explicit = String(opts.forcePathStyle || '');
-    this.pathStyle = explicit === '1' || explicit === 'true' || /\.r2\.cloudflarestorage\.com$/i.test(host) || !!new URL(this.endpoint).port;
+    this.pathStyle = explicit === '1' || explicit === 'true' || this.isFilebase || /\.r2\.cloudflarestorage\.com$/i.test(host) || !!new URL(this.endpoint).port;
   }
   keyOf(id, relPath) {
     return this.prefix + id + '/' + relPath;
@@ -149,7 +155,7 @@ class S3Driver {
     });
     return signed;
   }
-  /* 通用单对象写入：key = prefix + relPath（不带项目 id，用于 R2 静态站等） */
+  /* 通用单对象写入：key = prefix + relPath（不带项目 id，用于 Filebase 静态站等） */
   async putObject(relPath, buffer, opts) {
     const o = opts || {};
     const rel = String(relPath || '').replace(/^\/+/, '');
@@ -159,6 +165,7 @@ class S3Driver {
       'content-type': o.contentType || mimeOf(rel),
       'cache-control': o.cacheControl || (/\.html?$/i.test(rel) ? 'no-cache' : 'public, max-age=3600')
     };
+    if (this.acl) headers['x-amz-acl'] = this.acl;
     const signed = this.signed('PUT', url, headers, buffer);
     const res = await fetch(url, { method: 'PUT', headers: signed, body: buffer });
     if (!res.ok) {
@@ -175,6 +182,7 @@ class S3Driver {
         const f = files[idx++];
         const url = self.objectUrl(self.keyOf(id, f.path));
         const headers = { 'content-type': mimeOf(f.path), 'cache-control': /\.html?$/i.test(f.path) ? 'no-cache' : 'public, max-age=3600' };
+        if (self.acl) headers['x-amz-acl'] = self.acl;
         const signed = self.signed('PUT', url, headers, f.buffer);
         const res = await fetch(url, { method: 'PUT', headers: signed, body: f.buffer });
         if (!res.ok) {
@@ -188,7 +196,7 @@ class S3Driver {
     await Promise.all(workers);
   }
   async readFile(id, relPath) {
-    /* 公开桶/CDN 场景直接读公网地址；私有桶走 SigV4 签名 GET */
+    /* 公开桶/CDN 场景直接读公网地址；失败（如桶为私有）回退 SigV4 签名 GET */
     if (this.publicBase) {
       const baseDir = this.projectBaseUrl(id);
       const pub = baseDir + relPath.split('/').map(rfc3986).join('/');
@@ -196,7 +204,6 @@ class S3Driver {
       if (r && r.ok) {
         return { buffer: Buffer.from(await r.arrayBuffer()), size: Number(r.headers.get('content-length') || 0), contentType: r.headers.get('content-type') || mimeOf(relPath) };
       }
-      if (r && r.status !== 404) return null;
     }
     const url = this.objectUrl(this.keyOf(id, relPath));
     const signed = this.signed('GET', url, {}, null);
@@ -364,7 +371,8 @@ function createStorage(env, dataDir) {
       secretAccessKey: env.S3_SECRET_ACCESS_KEY,
       prefix: env.S3_PREFIX,
       publicBaseUrl: env.S3_PUBLIC_BASE_URL,
-      forcePathStyle: env.S3_FORCE_PATH_STYLE
+      forcePathStyle: env.S3_FORCE_PATH_STYLE,
+      acl: env.S3_ACL
     });
     return { driver: s3, name: 's3', publicBase: s3.publicBase };
   }
