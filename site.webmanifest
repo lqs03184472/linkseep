@@ -1,0 +1,24 @@
+{
+  "name": "LinkSeep Team · 沉浸式作品展厅",
+  "short_name": "LinkSeep",
+  "description": "LinkSeep Team 链路渗透工作室：沉浸式作品展厅、项目档案、访客投稿，以及网站开发、Dify 工作流与实用技巧教程。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05070d",
+  "theme_color": "#05070d",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "沉浸式展厅", "short_name": "展厅", "url": "./gallery.html", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "教程中心", "short_name": "教程", "url": "./learn.html", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Dify 工作流", "short_name": "Dify", "url": "./learn-dify.html", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "发布作品", "short_name": "发布", "url": "./publish.html", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

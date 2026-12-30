@@ -1,0 +1,198 @@
+# =========================================================
+# LinkSeep · Dify DSL 模板 02：知识库问答（RAG）
+# 对应课程：lesson-dify-knowledge-rag.html（第 04 课）
+# 格式：Dify DSL 0.1.5 / 应用类型 advanced-chat（对话流）
+# 用法：Dify 控制台 → 工作室 → 导入 DSL 文件 → 选择本文件
+#       导入后必须做两件事：
+#       1) 打开「知识检索」节点，选择你自己的知识库（模板里不包含数据）
+#       2) 打开「LLM」节点，选择你已配置好的模型
+#       测试问题：你的资料里没写到的问题，模型应该回答「资料中没有相关信息」。
+# =========================================================
+app:
+  description: 先从知识库检索相关片段，再让模型基于片段回答；资料里没有的内容明确拒答。
+  icon: 📚
+  icon_background: '#EFE9FF'
+  mode: advanced-chat
+  name: 02 知识库问答 RAG
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+version: 0.1.5
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: '你好，我会严格根据知识库里的资料回答问题。资料中没有写到的内容，我会直接告诉你。'
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+      - data:
+          isInIteration: false
+          sourceType: start
+          targetType: knowledge-retrieval
+        id: edge-start-kr
+        source: start
+        sourceHandle: source
+        target: knowledge_retrieval
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: knowledge-retrieval
+          targetType: llm
+        id: edge-kr-llm
+        source: knowledge_retrieval
+        sourceHandle: source
+        target: llm
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: llm
+          targetType: answer
+        id: edge-llm-answer
+        source: llm
+        sourceHandle: source
+        target: answer
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          desc: 对话入口
+          selected: false
+          title: 开始
+          type: start
+          variables: []
+        height: 54
+        id: start
+        position:
+          x: 40
+          y: 280
+        positionAbsolute:
+          x: 40
+          y: 280
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 180
+      - data:
+          desc: 导入后请在这里选择你自己的知识库；Top K 建议先设为 4
+          query_variable_selector:
+            - sys
+            - query
+          selected: false
+          title: 知识检索
+          type: knowledge-retrieval
+          dataset_ids: []
+          retrieval_mode: multiple
+          multiple_retrieval_config:
+            top_k: 4
+            score_threshold: null
+            reranking_enable: false
+            reranking_mode: weighted_score
+            weights:
+              vector_setting:
+                embedding_weight: 0.7
+                vector_weight: 0.3
+                embedding_model_name: ''
+                embedding_provider_name: ''
+              weight_type: customizable
+        height: 92
+        id: knowledge_retrieval
+        position:
+          x: 280
+          y: 260
+        positionAbsolute:
+          x: 280
+          y: 260
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 240
+      - data:
+          context:
+            enabled: true
+            variable_selector:
+              - knowledge_retrieval
+              - result
+          desc: 上下文中已自动带上检索到的片段，提示词里用 {{#context#}} 引用
+          model:
+            completion_params:
+              temperature: 0.2
+            mode: chat
+            name: gpt-4o-mini
+            provider: openai
+          prompt_template:
+            - id: sys-prompt
+              role: system
+              text: |-
+                你是资料问答助手，只能依据下面提供的资料回答问题。
+
+                资料：
+                {{#context#}}
+
+                规则：
+                1. 只使用资料中明确写到的内容作答，不要补充资料以外的知识。
+                2. 如果资料里没有相关信息，直接回答「资料中没有相关信息，建议咨询人工」。
+                3. 回答尽量用短句或分点，不超过 150 字。
+            - id: user-prompt
+              role: user
+              text: '{{#sys.query#}}'
+          selected: false
+          title: LLM
+          type: llm
+          variables: []
+          vision:
+            enabled: false
+        height: 98
+        id: llm
+        position:
+          x: 590
+          y: 250
+        positionAbsolute:
+          x: 590
+          y: 250
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 260
+      - data:
+          answer: '{{#llm.text#}}'
+          desc: 输出回答
+          selected: false
+          title: 直接回复
+          type: answer
+          variables: []
+        height: 104
+        id: answer
+        position:
+          x: 920
+          y: 250
+        positionAbsolute:
+          x: 920
+          y: 250
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 220
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.8

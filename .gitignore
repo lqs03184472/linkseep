@@ -1,0 +1,45 @@
+# 依赖
+node_modules/
+
+# 私有工作区：备份快照 / 临时产物 / 截图 / 日志（不进仓库）
+.workbuddy/backup/
+.workbuddy/tools/tmp/
+.workbuddy/tools/exports/
+.workbuddy/tools/_*.html
+.workbuddy/tools/_*.mjs
+.workbuddy/test-tools/.tmp/
+.workbuddy/test-tools/.tmp-dl/
+.workbuddy/test-tools/tmp-downloads/
+.workbuddy/test-tools/tmp-import.json
+.workbuddy/test-tools/shots/
+.workbuddy/test-tools/shots-*/
+.workbuddy/test-tools/logo3/
+.workbuddy/test-tools/_tmp-*.mjs
+.workbuddy/test-tools/_ref-*.html
+.workbuddy/test-tools/*.log
+
+# 本地截图归档（调试用，可重新生成）
+shots-final/
+shots-mpa/
+shots-studio/
+
+# 系统杂项
+.DS_Store
+Thumbs.db
+*.tmp
+
+# 部署密钥 / 本地环境（绝不提交）
+.deploy.env
+.env
+server/.env
+
+# 开发与测试私有目录（不上传仓库，部署不需要）
+.workbuddy/
+.github/
+content/
+prototype/
+github-skills/
+推荐内容展示网站开发想法.miora
+.htmlvalidate.json
+assets/_originals/
+server/data/

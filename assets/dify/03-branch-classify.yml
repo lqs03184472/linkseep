@@ -1,0 +1,352 @@
+# =========================================================
+# LinkSeep · Dify DSL 模板 03：问题分类分流助手
+# 对应课程：lesson-dify-branch-classify.html（第 05 课）
+# 格式：Dify DSL 0.1.5 / 应用类型 workflow（工作流）
+# 用法：Dify 控制台 → 工作室 → 导入 DSL 文件 → 选择本文件
+#       导入后：
+#       1) 打开「问题分类」节点，选择你已配置好的模型（分类建议用便宜的小模型）
+#       2) 打开三个 LLM 节点，分别选择模型
+#       3) 在调试面板输入 message 测试：
+#          售前 →「企业版怎么收费？」  售后 →「订单 1234 什么时候到？」
+#          其他 →「你们是不是骗子」
+# =========================================================
+app:
+  description: 先用问题分类器判断意图（售前 / 售后 / 其他），再交给对应的提示词回答，最后聚合输出。
+  icon: 🔀
+  icon_background: '#E6F7F1'
+  mode: workflow
+  name: 03 问题分类分流助手
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+version: 0.1.5
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+      - data:
+          isInIteration: false
+          sourceType: start
+          targetType: question-classifier
+        id: edge-start-class
+        source: start
+        sourceHandle: source
+        target: classifier
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: question-classifier
+          targetType: llm
+        id: edge-class-sales
+        source: classifier
+        sourceHandle: '1'
+        target: llm_sales
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: question-classifier
+          targetType: llm
+        id: edge-class-support
+        source: classifier
+        sourceHandle: '2'
+        target: llm_support
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: question-classifier
+          targetType: llm
+        id: edge-class-other
+        source: classifier
+        sourceHandle: '3'
+        target: llm_other
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: llm
+          targetType: variable-aggregator
+        id: edge-sales-agg
+        source: llm_sales
+        sourceHandle: source
+        target: aggregator
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: llm
+          targetType: variable-aggregator
+        id: edge-support-agg
+        source: llm_support
+        sourceHandle: source
+        target: aggregator
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: llm
+          targetType: variable-aggregator
+        id: edge-other-agg
+        source: llm_other
+        sourceHandle: source
+        target: aggregator
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: variable-aggregator
+          targetType: end
+        id: edge-agg-end
+        source: aggregator
+        sourceHandle: source
+        target: end
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          desc: 工作流输入：用户消息 message
+          selected: false
+          title: 开始
+          type: start
+          variables:
+            - label: 用户消息
+              max_length: 500
+              options: []
+              required: true
+              type: paragraph
+              variable: message
+        height: 116
+        id: start
+        position:
+          x: 40
+          y: 280
+        positionAbsolute:
+          x: 40
+          y: 280
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 220
+      - data:
+          desc: 导入后请选择模型；分类用便宜的小模型即可
+          classes:
+            - id: '1'
+              name: 售前咨询
+            - id: '2'
+              name: 售后问题
+            - id: '3'
+              name: 其他
+          instruction: 根据用户消息判断意图，只输出分类，不要解释。
+          model:
+            completion_params:
+              temperature: 0
+            mode: chat
+            name: gpt-4o-mini
+            provider: openai
+          query_variable_selector:
+            - start
+            - message
+          selected: false
+          title: 问题分类
+          type: question-classifier
+          vision:
+            enabled: false
+        height: 218
+        id: classifier
+        position:
+          x: 320
+          y: 200
+        positionAbsolute:
+          x: 320
+          y: 200
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 260
+      - data:
+          context:
+            enabled: false
+            variable_selector: []
+          desc: 售前分支
+          model:
+            completion_params:
+              temperature: 0.4
+            mode: chat
+            name: gpt-4o-mini
+            provider: openai
+          prompt_template:
+            - id: sales-sys
+              role: system
+              text: '你是售前顾问。用友好、专业的语气回答价格、套餐、试用等问题，主动邀请对方留下需求，不承诺资料里没有的优惠。'
+            - id: sales-user
+              role: user
+              text: '{{#start.message#}}'
+          selected: false
+          title: 售前回复
+          type: llm
+          variables: []
+          vision:
+            enabled: false
+        height: 98
+        id: llm_sales
+        position:
+          x: 680
+          y: 40
+        positionAbsolute:
+          x: 680
+          y: 40
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 240
+      - data:
+          context:
+            enabled: false
+            variable_selector: []
+          desc: 售后分支
+          model:
+            completion_params:
+              temperature: 0.3
+            mode: chat
+            name: gpt-4o-mini
+            provider: openai
+          prompt_template:
+            - id: support-sys
+              role: system
+              text: '你是售后客服。先安抚情绪，再根据问题给出可执行的下一步（查订单、申请退换、联系人工），不确定的信息请对方补充订单号。'
+            - id: support-user
+              role: user
+              text: '{{#start.message#}}'
+          selected: false
+          title: 售后回复
+          type: llm
+          variables: []
+          vision:
+            enabled: false
+        height: 98
+        id: llm_support
+        position:
+          x: 680
+          y: 200
+        positionAbsolute:
+          x: 680
+          y: 200
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 240
+      - data:
+          context:
+            enabled: false
+            variable_selector: []
+          desc: 其他 / 兜底分支
+          model:
+            completion_params:
+              temperature: 0.5
+            mode: chat
+            name: gpt-4o-mini
+            provider: openai
+          prompt_template:
+            - id: other-sys
+              role: system
+              text: '你是通用助手。礼貌地说明你能帮助的范围（产品咨询与售后），并给出一个温暖、简短的回复；不要与用户争辩。'
+            - id: other-user
+              role: user
+              text: '{{#start.message#}}'
+          selected: false
+          title: 通用兜底
+          type: llm
+          variables: []
+          vision:
+            enabled: false
+        height: 98
+        id: llm_other
+        position:
+          x: 680
+          y: 360
+        positionAbsolute:
+          x: 680
+          y: 360
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 240
+      - data:
+          desc: 把三个分支的输出汇总成一个变量 output
+          output_type: string
+          selected: false
+          title: 变量聚合
+          type: variable-aggregator
+          variables:
+            - - llm_sales
+              - text
+            - - llm_support
+              - text
+            - - llm_other
+              - text
+        height: 186
+        id: aggregator
+        position:
+          x: 1000
+          y: 190
+        positionAbsolute:
+          x: 1000
+          y: 190
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 220
+      - data:
+          desc: 工作流输出 reply
+          outputs:
+            - value_selector:
+                - aggregator
+                - output
+              variable: reply
+          selected: false
+          title: 结束
+          type: end
+        height: 90
+        id: end
+        position:
+          x: 1280
+          y: 230
+        positionAbsolute:
+          x: 1280
+          y: 230
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 220
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.72

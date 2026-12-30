@@ -1,0 +1,42 @@
+# Render 蓝图：LinkSeep 云端后端（Node 服务）
+# 前端静态文件放 Cloudflare R2，项目上传文件也存 R2，元数据存 Neon Postgres。
+# 在 Render 控制台 New → Blueprint 选择本仓库即可；带 sync: false 的变量需在控制台填写。
+services:
+  - type: web
+    name: linkseep-cloud
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install
+    startCommand: node index.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # 上传的项目文件写入 R2（S3 兼容对象存储）
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_REGION
+        value: auto
+      - key: S3_PREFIX
+        value: projects/
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_PUBLIC_BASE_URL
+        sync: false
+      # Neon Postgres：works 列表与项目元数据存 ls_kv 表（首次访问自动建表）
+      - key: DATABASE_URL
+        sync: false
+      # 写入接口口令（强烈建议设置）
+      - key: UPLOAD_TOKEN
+        sync: false
+      # Render 在反向代理后，按 X-Forwarded-For 识别真实 IP 做限流
+      - key: TRUST_PROXY
+        value: "1"

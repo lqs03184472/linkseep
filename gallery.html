@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-fixed-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="theme.js"></script>
+<title>沉浸式作品展厅 · LinkSeep Team</title>
+<meta name="description" content="LinkSeep Team 沉浸式作品展厅：伪 3D 剧场、链环节点背景与丝滑切换，浏览团队项目与访客投稿，打开每个项目的完整档案页。">
+<meta name="theme-color" content="#05070d">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LinkSeep Team">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="沉浸式作品展厅 · LinkSeep Team">
+<meta property="og:description" content="伪 3D 剧场、链环节点背景与丝滑切换，浏览团队项目与访客投稿。">
+<meta property="og:image" content="assets/og-cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body class="gallery-page">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="site-head">
+  <div class="site-head-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><img src="assets/logo.svg" alt="" width="36" height="36"></span>
+      <span class="brand-text"><strong>LINKSEEP TEAM</strong><span>链路渗透工作室</span></span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="index.html">主页</a>
+      <a href="gallery.html" aria-current="page">展厅</a>
+      <a href="learn.html">教程</a>
+      <a href="publish.html">发布作品</a>
+      <a href="about.html">关于</a>
+      <a href="me.html">我的</a>
+    </nav>
+    <a class="hud-chip" id="hudChip" href="me.html"><span class="sr-only">我的学习档案：</span><span data-hud-text>Lv.1 · 0/29</span></a>
+  </div>
+</header>
+
+<main id="main" tabindex="-1" class="gallery-main">
+  <div class="app" id="app">
+    <div class="topbar g-topbar">
+      <div class="g-topbar-left">
+        <span class="tb-label">Exhibition</span>
+        <i aria-hidden="true"></i>
+        <b>作品展厅</b>
+        <nav class="g-top-nav" aria-label="展厅页面">
+          <a href="gallery-hot.html">热门作品</a>
+          <a href="gallery-more.html">更多作品</a>
+        </nav>
+      </div>
+      <div class="tb-center">
+        <span class="tb-label">Selected Works</span>
+        <i></i>
+        <span class="tb-count"><b id="tbIndex">01</b> / <span id="tbTotal">05</span></span>
+      </div>
+      <div class="tb-right">
+        <span class="tb-hint">滚轮 · 拖动 · ← →</span>
+        <button class="search-trigger" id="searchTrigger" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.3"/><path d="M12.8 12.8 17 17"/></svg>
+          <span>搜索</span><span class="sr-only">项目（快捷键 / 或 Ctrl K）</span>
+          <kbd id="searchKbd">/</kbd>
+        </button>
+      </div>
+    </div>
+
+    <section class="theater" id="theater" aria-label="作品展厅">
+      <!-- 背景：模糊放大的封面，随作品切换交叉淡入 -->
+      <div class="c-bgs" id="cBgs" aria-hidden="true"></div>
+      <div class="c-shade" aria-hidden="true"></div>
+      <!-- 节点网络 + 链路脉冲：随项目主色变化的动态背景 -->
+      <canvas class="c-net" id="cNet" aria-hidden="true"></canvas>
+      <!-- 2.5D 透视地面：随鼠标视差与主色变化的网格地台 -->
+      <div class="c-floor" aria-hidden="true">
+        <div class="c-floor-grid"></div>
+        <div class="c-floor-horizon"></div>
+      </div>
+      <!-- 背景巨型序号 -->
+      <div class="c-ghosts" id="cGhosts" aria-hidden="true"></div>
+      <!-- 左上角栏目标识 -->
+      <div class="c-head">
+        <div class="kicker"><span>Exhibition</span><i></i><b>作品展厅</b></div>
+      </div>
+      <!-- 左侧文案 -->
+      <div class="c-copy" id="cSlides"></div>
+      <!-- 右侧舞台 -->
+      <div class="c-stage" id="cStage">
+        <div class="c-pool" aria-hidden="true"></div>
+        <div class="c-beam" aria-hidden="true"></div>
+        <div class="c-deck" id="cDeck"></div>
+      </div>
+      <!-- 首次进入的手势提示（3 秒后淡出） -->
+      <div class="c-hint" id="cHint" aria-hidden="true"><span>↔</span><b id="cHintText">滚轮 / 拖动 / ← → 切换展品</b></div>
+      <!-- 底部胶片 + 翻页 -->
+      <div class="c-bottom">
+        <div class="c-film" id="cFilm"></div>
+        <div class="c-nav">
+          <button class="round-btn" id="cPrev" type="button" aria-label="上一个项目">←</button>
+          <button class="round-btn" id="cNext" type="button" aria-label="下一个项目">→</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- 搜索面板 -->
+<div class="search-modal" id="searchModal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="搜索项目">
+  <div class="search-backdrop" data-search-close></div>
+  <div class="search-dialog" role="document">
+    <div class="gm-field">
+      <svg class="gm-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.3"/><path d="M12.8 12.8 17 17"/></svg>
+      <input id="searchInput" class="gm-input" type="text" placeholder="搜索项目、标签、年份、技术关键词…" aria-label="搜索项目、标签、年份、技术关键词" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="searchResults" aria-autocomplete="list">
+      <button class="gm-clear" id="searchClear" type="button" aria-label="清空搜索">×</button>
+      <kbd class="gm-esc">ESC</kbd>
+    </div>
+    <div class="search-meta" id="searchMeta"></div>
+    <div class="search-results" id="searchResults" role="listbox" aria-label="搜索结果"></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span><kbd>Enter</kbd> 定位展品</span>
+      <span><kbd>Shift</kbd> + <kbd>Enter</kbd> 打开档案</span>
+      <span><kbd>Esc</kbd> 关闭</span>
+      <span><kbd>Ctrl</kbd><kbd>K</kbd> 随时开关</span>
+    </div>
+  </div>
+</div>
+
+<!-- 项目档案（沉浸式速览；完整档案页见 work.html） -->
+<div class="dossier" id="dossier" aria-hidden="true" role="dialog" aria-modal="true" aria-label="项目档案">
+  <div class="dossier-bg" aria-hidden="true"></div>
+  <div class="dossier-top">
+    <button class="dossier-back" id="dossierClose" type="button"><span aria-hidden="true">←</span> 返回展厅</button>
+    <div class="dossier-brand">LinkSeep Team <i>/</i> 项目档案 <i>/</i> <span id="dTopTitle"></span></div>
+    <div class="dossier-count"><span id="dCounter">01</span> <i>/ <span id="dTotal">05</span></i></div>
+  </div>
+  <div class="dossier-scroll" id="dossierScroll">
+    <div class="dossier-inner" id="dossierContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script src="learn-data.js" defer></script>
+<script src="pinyin.js" defer></script>
+<script src="site.js" defer></script>
+<script src="bounty.js" defer></script>
+<script src="projects.js" defer></script>
+<script src="work-labs.js" defer></script>
+<script src="project-files.js" defer></script>
+    <script src="auth.js" defer></script>
+<script src="community.js" defer></script>
+<script src="interact.js" defer></script>
+<script src="social.js" defer></script>
+<script src="gallery.js" defer></script>
+</body>
+</html>

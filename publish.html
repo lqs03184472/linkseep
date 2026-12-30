@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-fixed-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="theme.js"></script>
+<title>发布作品 · LinkSeep Team</title>
+<meta name="description" content="上传项目文件即可在线运行的作品发布页：保留基本信息与封面、项目摘要与背景、在线 Demo 与视频和作者信息。">
+<meta name="theme-color" content="#05070d">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LinkSeep Team">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="发布作品 · LinkSeep Team">
+<meta property="og:description" content="直接上传项目文件并在站内运行，快速发布到 LinkSeep Team 展厅。">
+<meta property="og:image" content="assets/og-cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="publish.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="pub-page">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="site-head">
+  <div class="site-head-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><img src="assets/logo.svg" alt="" width="36" height="36"></span>
+      <span class="brand-text"><strong>LINKSEEP TEAM</strong><span>链路渗透工作室</span></span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="index.html">主页</a>
+      <a href="gallery.html">展厅</a>
+      <a href="learn.html">教程</a>
+      <a href="publish.html" aria-current="page">发布作品</a>
+      <a href="about.html">关于</a>
+      <a href="me.html">我的</a>
+    </nav>
+    <a class="hud-chip" id="hudChip" href="me.html"><span class="sr-only">我的学习档案：</span><span data-hud-text>Lv.1 · 0/29</span></a>
+  </div>
+</header>
+
+<main id="main" tabindex="-1" class="site-main pub-main">
+  <header class="pub-hero">
+    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Publish · 上传项目直接运行</p>
+    <h1>把你的项目放进展厅</h1>
+    <p class="lead">不用再一项项写长故事，也不用先把代码拆碎粘贴。直接把项目的 HTML / CSS / JS 文件、整个文件夹或 ZIP 压缩包传上来，网站就会打包并在线运行；只需补齐基本信息、封面、项目摘要与项目背景即可发布。</p>
+    <nav class="pub-jump" aria-label="本页导航">
+      <a class="btn btn-sm btn-primary" href="#pubForm">上传发布新作品</a>
+      <a class="btn btn-sm btn-ghost" id="pmHeroMine" href="my-publish.html">我的发布（<span id="pmMineCount">0</span>）· 看数据</a>
+      <a class="btn btn-sm btn-ghost" href="learn.html">先学一学怎么做网站</a>
+    </nav>
+  </header>
+
+  <section id="pubForm" class="pub-sheet" aria-labelledby="pubFormTitle">
+    <div class="pub-sheet-head">
+      <h2 id="pubFormTitle">发布新作品</h2>
+      <span class="pm-local"><i aria-hidden="true"></i>文件与数据只存当前浏览器</span>
+    </div>
+
+    <div class="pm-notice" id="pmDraft" hidden></div>
+    <div class="pm-editbar" id="pmEditBar" hidden>
+      <span class="pm-editbar-text" id="pmEditText">正在编辑</span>
+      <button class="pm-mini" type="button" data-pm-edit-cancel>取消编辑，回到新作品</button>
+    </div>
+    <div class="pm-errorbar" id="pmErrorBar" role="alert" hidden></div>
+
+    <form class="pm-form" id="pmForm" novalidate>
+      <div class="pm-grid">
+        <div class="pm-main">
+
+          <section class="pm-section" aria-labelledby="secBasic">
+            <div class="pm-sec-head"><span class="pm-sec-num">01</span><h3 id="secBasic">基本信息</h3><em>Basics</em></div>
+            <div class="pm-row">
+              <div class="pm-field">
+                <label class="pm-label" for="pmTitle">作品标题 <i aria-hidden="true">*</i></label>
+                <input class="pm-input" id="pmTitle" name="pmTitle" type="text" maxlength="40" placeholder="例如：我的第一个个人主页" autocomplete="off" spellcheck="false" aria-describedby="err-pmTitle">
+                <span class="pm-err" id="err-pmTitle" data-err="pmTitle"></span>
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmEn">英文名（选填）</label>
+                <input class="pm-input" id="pmEn" name="pmEn" type="text" maxlength="60" placeholder="例如：My First Homepage" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+            <div class="pm-row pm-row-3">
+              <div class="pm-field">
+                <label class="pm-label" for="pmCategory">分类 <i aria-hidden="true">*</i></label>
+                <input class="pm-input" id="pmCategory" name="pmCategory" type="text" maxlength="30" placeholder="如：个人主页 / 小工具 / 课程作业" autocomplete="off" aria-describedby="err-pmCategory">
+                <span class="pm-err" id="err-pmCategory" data-err="pmCategory"></span>
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmYear">年份 <i aria-hidden="true">*</i></label>
+                <input class="pm-input" id="pmYear" name="pmYear" type="text" maxlength="8" placeholder="2026" autocomplete="off" aria-describedby="err-pmYear">
+                <span class="pm-err" id="err-pmYear" data-err="pmYear"></span>
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmRole">你的角色 <i aria-hidden="true">*</i></label>
+                <input class="pm-input" id="pmRole" name="pmRole" type="text" maxlength="40" placeholder="如：独立开发 · 设计与前端" autocomplete="off" aria-describedby="err-pmRole">
+                <span class="pm-err" id="err-pmRole" data-err="pmRole"></span>
+              </div>
+            </div>
+            <div class="pm-row">
+              <div class="pm-field">
+                <label class="pm-label" for="pmDuration">耗时 <i aria-hidden="true">*</i></label>
+                <input class="pm-input" id="pmDuration" name="pmDuration" type="text" maxlength="16" placeholder="如：2 周 / 3 天" autocomplete="off" aria-describedby="err-pmDuration">
+                <span class="pm-err" id="err-pmDuration" data-err="pmDuration"></span>
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmTags">标签（最多 5 个，用逗号分隔）</label>
+                <input class="pm-input" id="pmTags" name="pmTags" type="text" maxlength="90" placeholder="如：HTML, CSS, 第一个作品" autocomplete="off">
+              </div>
+            </div>
+            <div class="pm-row pm-row-3">
+              <div class="pm-field">
+                <label class="pm-label" for="pmTech">技术栈 / 工具（选填，逗号分隔）</label>
+                <input class="pm-input" id="pmTech" name="pmTech" type="text" maxlength="100" placeholder="如：HTML, CSS, JavaScript" autocomplete="off">
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmTeam">团队规模（选填）</label>
+                <select class="pm-input pm-select" id="pmTeam" name="pmTeam">
+                  <option value="">暂不选择</option>
+                  <option value="独立完成">独立完成</option>
+                  <option value="2–3 人">2–3 人</option>
+                  <option value="4–6 人">4–6 人</option>
+                  <option value="7 人以上">7 人以上</option>
+                </select>
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmStatus">项目状态（选填）</label>
+                <select class="pm-input pm-select" id="pmStatus" name="pmStatus">
+                  <option value="">暂不选择</option>
+                  <option value="原型 / 练习">原型 / 练习</option>
+                  <option value="进行中">进行中</option>
+                  <option value="已完成">已完成</option>
+                  <option value="已上线">已上线</option>
+                </select>
+              </div>
+            </div>
+            <div class="pm-field">
+              <label class="pm-label" for="pmRepo">代码仓库链接（选填）</label>
+              <input class="pm-input" id="pmRepo" name="pmRepo" type="url" maxlength="200" placeholder="https://github.com/你的用户名/项目名" autocomplete="off" aria-describedby="err-pmRepo">
+              <span class="pm-err" id="err-pmRepo" data-err="pmRepo"></span>
+            </div>
+            <div class="pm-field pm-field-full">
+              <span class="pm-label" id="pmAccentLabel">展厅主色 <i aria-hidden="true">*</i></span>
+              <div class="pm-swatches" id="pmSwatches" role="radiogroup" aria-labelledby="pmAccentLabel"></div>
+              <span class="pm-err" data-err="pmAccent"></span>
+            </div>
+          </section>
+
+          <section class="pm-section" aria-labelledby="secCover">
+            <div class="pm-sec-head"><span class="pm-sec-num">02</span><h3 id="secCover">封面图</h3><em>Cover</em></div>
+            <div class="pm-field pm-field-full">
+              <div class="pm-cover">
+                <div class="pm-cover-box">
+                  <div class="pm-cover-drop" id="pmDrop" tabindex="0" role="button">
+                    <input type="file" id="pmFile" accept="image/jpeg,image/png,image/webp" hidden>
+                    <div class="pm-cover-empty" id="pmCoverEmpty">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      <b>点击或拖入图片</b>
+                      <span>3:4 竖图 · 自动裁切压缩 · JPG / PNG / WebP，≤ 12MB</span>
+                    </div>
+                    <img id="pmCoverPreview" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="封面预览" hidden>
+                  </div>
+                  <button class="pm-cover-remove" id="pmCoverRemove" type="button" aria-label="移除封面" hidden>×</button>
+                </div>
+                <div class="pm-cover-side">
+                  <span class="pm-label">没有现成图片？先用示例封面</span>
+                  <div class="pm-samples" id="pmSamples"></div>
+                  <p class="pm-hint">示例封面只是占位图，之后随时可以替换成你自己的作品截图。</p>
+                </div>
+              </div>
+              <span class="pm-err" data-err="pmCover"></span>
+            </div>
+            <div class="pm-field pm-field-full">
+              <span class="pm-label">更多截图（选填） <em>最多 4 张，会出现在档案页图集里，点击可切换大图</em></span>
+              <div class="pm-shots" id="pmShots"></div>
+              <input type="file" id="pmShotsFile" accept="image/jpeg,image/png,image/webp" multiple hidden>
+              <span class="pm-err" data-err="pmShots"></span>
+            </div>
+          </section>
+
+          <section class="pm-section pm-upload-sec" aria-labelledby="secUpload">
+            <div class="pm-sec-head"><span class="pm-sec-num">03</span><h3 id="secUpload">上传项目文件</h3><em>直接上传 · 直接运行</em></div>
+            <p class="pm-code-tip"><b>推荐：</b>直接上传网页项目文件，发布后访客打开档案页就能在线运行你的作品。<br>
+              支持 <b>单个 index.html</b>、<b>多个文件（HTML / CSS / JS / 图片）</b>、<b>整个项目文件夹</b> 或 <b>.zip 压缩包</b>。<b>云端托管模式</b>（部署了托管服务后自动启用）下，项目文件直接上传服务器，其他访客也能在线打开 Demo，单次可传 200MB、解压后 300MB。React / Vue 等框架源码工程请先在本地执行构建命令（如 <code>npm run build</code>），再上传生成的 <code>dist</code> 静态产物。解压后总大小上限 60MB、ZIP 压缩包 ≤ 40MB、最多 300 个文件；自动忽略 node_modules、lock 与 source map 文件，超限还可一键压缩大图或剔除大视频。</p>
+
+            <div class="pm-proj-drop" id="pmProjDrop">
+              <input type="file" id="pmProjFiles" multiple hidden accept=".html,.htm,.css,.js,.mjs,.json,.svg,.png,.jpg,.jpeg,.gif,.webp,.ico,.txt,.xml,.woff,.woff2,.ttf,.mp3,.wav,.mp4">
+              <input type="file" id="pmProjDir" webkitdirectory directory multiple hidden>
+              <input type="file" id="pmProjZip" accept=".zip,application/zip" hidden>
+              <div class="pm-proj-drop-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <b class="pm-proj-drop-title">把项目文件或 ZIP 拖到这里</b>
+              <p class="pm-proj-drop-sub">自动识别 index.html 入口、内联本地 CSS / JS / 图片，在隔离沙箱里安全运行</p>
+              <div class="pm-proj-pick-btns">
+                <button type="button" class="btn btn-primary btn-sm" id="pmPickFiles">选择项目文件</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="pmPickDir">选择整个文件夹</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="pmPickZip">上传 ZIP 压缩包</button>
+              </div>
+            </div>
+            <div class="pm-proj-under">
+              <span class="pm-proj-status" id="pmProjStatus" role="status" aria-live="polite">还没上传项目文件？也可以点右边先跑一个示例看看效果。</span>
+              <button type="button" class="pm-mini" id="pmProjSample">一键载入示例项目包</button>
+            </div>
+            <span class="pm-err" id="err-pmPkg" data-err="pmPkg"></span>
+
+            <div class="pm-slim-box" id="pmSlimBox" role="region" aria-labelledby="pmSlimTitle" hidden>
+              <div class="pm-slim-head">
+                <b id="pmSlimTitle">文件包偏大，一键瘦身即可继续上传</b>
+                <span class="pm-slim-badge" id="pmSlimBadge">—</span>
+              </div>
+              <p class="pm-slim-desc" id="pmSlimDesc">不用回电脑重新打包，选择下面任一方式直接处理并立即运行：</p>
+              <ul class="pm-slim-top" id="pmSlimTopList"></ul>
+              <div class="pm-slim-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="pmSlimCompress">一键压缩大图并导入（推荐）</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="pmSlimDrop">剔除大视频 / 超大素材导入</button>
+                <button type="button" class="pm-mini" id="pmSlimCancel">暂不处理</button>
+              </div>
+              <p class="pm-slim-tips">小贴士：大视频建议放到第 05 板块的「在线 Demo 与视频」链接中播放；如果是 React / Vue 源码目录，只上传执行 <code>npm run build</code> 后生成的 <code>dist</code> 文件夹体积最小。</p>
+            </div>
+
+            <div class="pm-proj-panel" id="pmProjPanel" hidden>
+              <div class="pm-proj-summary">
+                <div class="pm-proj-summary-txt">
+                  <b id="pmProjName">项目文件包</b>
+                  <span id="pmProjMeta">—</span>
+                </div>
+                <div class="pm-proj-summary-act">
+                  <button type="button" class="pm-mini" id="pmProjDownload">下载 ZIP</button>
+                  <button type="button" class="pm-mini pm-mini-danger" id="pmProjRemove">移除文件包</button>
+                </div>
+              </div>
+              <div class="pm-proj-entry-row">
+                <label for="pmEntrySelect">运行入口 HTML 文件</label>
+                <select class="pm-input pm-select" id="pmEntrySelect"></select>
+              </div>
+              <div class="pm-proj-live">
+                <div class="pm-proj-live-bar">
+                  <span class="pm-proj-live-title">实时运行预览 <i id="pmProjRunMsg">沙箱隔离运行中</i></span>
+                  <div class="pm-proj-live-tools">
+                    <div class="work-live-dev" role="group" aria-label="上传项目预览宽度">
+                      <button type="button" data-pm-proj-dev="desktop" class="is-on" aria-pressed="true">桌面</button>
+                      <button type="button" data-pm-proj-dev="phone" aria-pressed="false">手机</button>
+                    </div>
+                    <button type="button" class="pm-mini" id="pmProjReload">重新运行</button>
+                    <button type="button" class="pm-mini" id="pmProjModal">弹窗放大</button>
+                  </div>
+                </div>
+                <div class="pm-proj-stage" id="pmProjStage">
+                  <iframe id="pmProjFrame" title="上传项目实时预览" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+                </div>
+              </div>
+              <details class="pm-file-tree">
+                <summary>查看已上传的文件清单</summary>
+                <ul id="pmProjFileTree"></ul>
+              </details>
+            </div>
+
+            <details class="pm-code-fold" id="pmCodeFold" open>
+              <summary>没有现成文件？也可以直接粘贴 HTML / CSS / JS 代码（选填）</summary>
+              <div class="pm-code-fold-body">
+                <p class="pm-code-tip">把作品的核心代码贴在这里，或从<a href="playground.html">代码演练场</a>一键带入。发布后档案页会展示「源代码」，也可以在「我的发布」里点「编辑」修改。若同时上传了文件包，档案页优先运行上传的项目文件。</p>
+                <div class="pm-code-bar">
+                  <div class="pm-code-tabs" role="tablist" aria-label="选择要编辑的代码文件">
+                    <button type="button" class="pm-code-tab is-active" role="tab" id="pmCodeTab-html" aria-selected="true" aria-controls="pmCodePanel-html" data-pm-code-tab="html">HTML</button>
+                    <button type="button" class="pm-code-tab" role="tab" id="pmCodeTab-css" aria-selected="false" aria-controls="pmCodePanel-css" data-pm-code-tab="css" tabindex="-1">CSS</button>
+                    <button type="button" class="pm-code-tab" role="tab" id="pmCodeTab-js" aria-selected="false" aria-controls="pmCodePanel-js" data-pm-code-tab="js" tabindex="-1">JS</button>
+                  </div>
+                  <div class="pm-code-actions">
+                    <button type="button" class="pm-mini" id="pmCodeImport">带入演练场草稿</button>
+                    <button type="button" class="pm-mini" id="pmCodeClear">清空代码</button>
+                  </div>
+                </div>
+                <div class="pm-code-panel" id="pmCodePanel-html" role="tabpanel" aria-labelledby="pmCodeTab-html">
+                  <textarea class="pm-code" id="pmCodeHtml" name="pmCodeHtml" rows="12" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="例如：&lt;main&gt;&lt;h1&gt;你好，我的第一个作品&lt;/h1&gt;&lt;/main&gt;" aria-label="HTML 代码" data-code-editor data-lang="html"></textarea>
+                </div>
+                <div class="pm-code-panel" id="pmCodePanel-css" role="tabpanel" aria-labelledby="pmCodeTab-css" hidden>
+                  <textarea class="pm-code" id="pmCodeCss" name="pmCodeCss" rows="12" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="例如：body { font-family: sans-serif; }" aria-label="CSS 代码" data-code-editor data-lang="css"></textarea>
+                </div>
+                <div class="pm-code-panel" id="pmCodePanel-js" role="tabpanel" aria-labelledby="pmCodeTab-js" hidden>
+                  <textarea class="pm-code" id="pmCodeJs" name="pmCodeJs" rows="12" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="例如：document.querySelector('h1').textContent = '你好';" aria-label="JavaScript 代码" data-code-editor data-lang="js" data-comment="line"></textarea>
+                </div>
+                <span class="pm-err" id="err-pmCode" data-err="pmCode"></span>
+              </div>
+            </details>
+          </section>
+
+          <section class="pm-section" aria-labelledby="secStory">
+            <div class="pm-sec-head"><span class="pm-sec-num">04</span><h3 id="secStory">项目故事</h3><em>精简为 2 项</em></div>
+            <p class="pm-code-tip">项目故事只需要写两项：一句话说清作品是什么，再讲讲为什么做它。不用写繁琐的步骤和数据指标。</p>
+            <div class="pm-field pm-field-full">
+              <label class="pm-label" for="pmSummary">项目摘要 <i aria-hidden="true">*</i></label>
+              <input class="pm-input" id="pmSummary" name="pmSummary" type="text" maxlength="140" placeholder="用一句话说清楚这个项目是什么、解决了什么问题" autocomplete="off" aria-describedby="err-pmSummary">
+              <span class="pm-err" id="err-pmSummary" data-err="pmSummary"></span>
+            </div>
+            <div class="pm-field pm-field-full">
+              <label class="pm-label" for="pmBackground">项目背景 <i aria-hidden="true">*</i></label>
+              <textarea class="pm-input pm-textarea" id="pmBackground" name="pmBackground" rows="4" maxlength="500" placeholder="为什么想做这个项目？当时遇到了什么问题，或者想验证什么想法？" aria-describedby="err-pmBackground"></textarea>
+              <span class="pm-err" id="err-pmBackground" data-err="pmBackground"></span>
+            </div>
+          </section>
+
+          <section class="pm-section" aria-labelledby="secMedia">
+            <div class="pm-sec-head"><span class="pm-sec-num">05</span><h3 id="secMedia">在线 Demo 与视频</h3><em>Optional · 保留</em></div>
+            <p class="pm-code-tip">如果上传了项目文件，不填外链也会自动生成「在线互动 Demo」直接运行；如果你还有已部署的网址或演示视频，可以一并填上。</p>
+            <div class="pm-row">
+              <div class="pm-field">
+                <label class="pm-label" for="pmDemoTitle">Demo 标题（选填）</label>
+                <input class="pm-input" id="pmDemoTitle" name="pmDemoTitle" type="text" maxlength="40" placeholder="如：个人主页 · 在线预览" autocomplete="off">
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmDemoUrl">Demo 外链（选填）</label>
+                <input class="pm-input" id="pmDemoUrl" name="pmDemoUrl" type="url" maxlength="200" placeholder="https://…（留空则直接运行上传的项目）" autocomplete="off" aria-describedby="err-pmDemoUrl">
+                <span class="pm-err" id="err-pmDemoUrl" data-err="pmDemoUrl"></span>
+              </div>
+            </div>
+            <div class="pm-field pm-field-full">
+              <label class="pm-label" for="pmDemoDesc">Demo 一句话说明（选填）</label>
+              <input class="pm-input" id="pmDemoDesc" name="pmDemoDesc" type="text" maxlength="60" placeholder="如：建议在电脑端打开体验" autocomplete="off">
+            </div>
+            <div class="pm-row pm-row-3">
+              <div class="pm-field">
+                <label class="pm-label" for="pmVideoTitle">过程视频标题（选填）</label>
+                <input class="pm-input" id="pmVideoTitle" name="pmVideoTitle" type="text" maxlength="40" placeholder="如：30 秒过程录屏" autocomplete="off">
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmVideoUrl">视频链接（选填）</label>
+                <input class="pm-input" id="pmVideoUrl" name="pmVideoUrl" type="url" maxlength="200" placeholder="https://…" autocomplete="off" aria-describedby="err-pmVideoUrl">
+                <span class="pm-err" id="err-pmVideoUrl" data-err="pmVideoUrl"></span>
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmVideoDuration">视频时长（选填）</label>
+                <input class="pm-input" id="pmVideoDuration" name="pmVideoDuration" type="text" maxlength="10" placeholder="如：01:00" autocomplete="off">
+              </div>
+            </div>
+          </section>
+
+          <section class="pm-section" aria-labelledby="secAuthor">
+            <div class="pm-sec-head"><span class="pm-sec-num">06</span><h3 id="secAuthor">关于你</h3><em>Author</em></div>
+            <div class="pm-row pm-row-3">
+              <div class="pm-field">
+                <label class="pm-label" for="pmAuthor">昵称 / 团队名 <i aria-hidden="true">*</i></label>
+                <input class="pm-input" id="pmAuthor" name="pmAuthor" type="text" maxlength="24" placeholder="展示在作品旁边的署名" autocomplete="off" aria-describedby="err-pmAuthor">
+                <span class="pm-err" id="err-pmAuthor" data-err="pmAuthor"></span>
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmAuthorRole">身份（选填）</label>
+                <input class="pm-input" id="pmAuthorRole" name="pmAuthorRole" type="text" maxlength="30" placeholder="如：前端新人 / 学生" autocomplete="off">
+              </div>
+              <div class="pm-field">
+                <label class="pm-label" for="pmContact">联系方式（选填）</label>
+                <input class="pm-input" id="pmContact" name="pmContact" type="text" maxlength="60" placeholder="邮箱或主页，方便别人联系你" autocomplete="off">
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <aside class="pm-side" aria-label="实时预览">
+          <div class="pm-side-sticky">
+            <div class="pm-side-label">卡片预览 <i>Live Preview</i></div>
+            <div class="pm-preview" id="pmPreview">
+              <div class="pm-pv-card">
+                <div class="pm-pv-cover"><img id="pmPvImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" hidden><span id="pmPvEmpty">封面预览</span></div>
+                <div class="pm-pv-body">
+                  <div class="pm-pv-eyebrow"><b id="pmPvCat">分类</b><i>·</i><span id="pmPvYear">年份</span></div>
+                  <div class="pm-pv-title" id="pmPvTitle">你的作品标题</div>
+                  <div class="pm-pv-sum" id="pmPvSum">项目摘要会显示在这里。</div>
+                  <div class="pm-pv-tags" id="pmPvTags"></div>
+                  <div class="pm-pv-foot"><span id="pmPvAuthor">作者</span><em>访客投稿</em></div>
+                </div>
+              </div>
+            </div>
+            <p class="pm-side-tip">发布后会出现在<a href="gallery.html">展厅</a>与<a href="gallery-more.html">更多作品</a>中；之后可在<a href="my-publish.html">「我的发布」</a>查看浏览、点赞、收藏与精选状态。</p>
+          </div>
+        </aside>
+      </div>
+
+      <div class="pm-submitbar">
+        <div class="pm-submit-info"><b id="pmSubmitHead">准备好发布了吗？</b><span>只需填带 * 的必填项（基本信息、封面、项目摘要与背景、署名）并上传项目文件，发布后会自动打开作品档案页。</span></div>
+        <div class="pm-submit-actions">
+          <button class="pm-btn-ghost" type="button" id="pmReset">清空表单</button>
+          <button class="pm-btn-primary" type="submit" id="pmSubmit">发布到展厅 <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <section id="pubMine" class="pub-mine-portal" aria-labelledby="pubMineLinkTitle">
+    <div class="pub-mine-portal-txt">
+      <span class="pub-mine-portal-kicker">WORKS DASHBOARD · 独立页面</span>
+      <h2 id="pubMineLinkTitle">我的发布 · 作品数据中心</h2>
+      <p>查看你发布的每件作品的完整后台数据：<b>浏览量、点赞量、收藏量、评论数、平均评分、是否被平台推荐为精选</b>以及上架 / 下架状态。还可以编辑作品与源码、下载上传的 ZIP 文件包或导出 JSON 备份。</p>
+      <ul class="pub-mine-portal-tags" aria-label="可查看的数据">
+        <li>浏览量</li><li>点赞量</li><li>收藏量</li><li>平台精选状态</li><li>评论与评分</li><li>上下架状态</li>
+      </ul>
+    </div>
+    <div class="pub-mine-portal-cta">
+      <a class="btn btn-primary" id="pmGoMine" href="my-publish.html">进入「我的发布」页面 <span aria-hidden="true">→</span></a>
+      <span>独立新页面 my-publish.html</span>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="site-foot-in">
+    <div class="foot-brand">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"><img src="assets/logo.svg" alt="" width="36" height="36"></span>
+        <span class="brand-text"><strong>LINKSEEP TEAM</strong><span>沿链路深入，打通每一层</span></span>
+      </a>
+      <p>AI + Web / PHP / Node.js 全栈团队。前端、后端、数据与智能模型，一条链路打通。</p>
+    </div>
+    <nav class="foot-col" aria-labelledby="footNavTitle">
+      <h2 id="footNavTitle">探索</h2>
+      <ul>
+        <li><a href="index.html">主页</a></li>
+        <li><a href="gallery.html">展厅</a></li>
+        <li><a href="gallery-hot.html">热门作品</a></li>
+        <li><a href="gallery-more.html">更多作品</a></li>
+        <li><a href="tools.html">在线工具箱</a></li>
+        <li><a href="me.html">我的</a></li>
+        <li><a href="learn.html">教程</a></li>
+        <li><a href="publish.html">发布作品</a></li>
+        <li><a href="my-publish.html">我的发布</a></li>
+        <li><a href="about.html">关于</a></li>
+      </ul>
+    </nav>
+    <div class="foot-col">
+      <h2>联系</h2>
+      <ul>
+        <li><a href="mailto:hello@linkseep.team">hello@linkseep.team</a></li>
+        <li><span>合作咨询 · 技术交流</span></li>
+        <li><span>本地版：学习进度与投稿仅存当前浏览器</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="site-foot-base">
+    <span>© 2026 LinkSeep Team · 链路渗透工作室</span>
+    <span>HTML / CSS / JavaScript 手写构建 · 支持离线访问</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script src="learn-data.js" defer></script>
+<script src="pinyin.js" defer></script>
+<script src="site.js" defer></script>
+<script src="bounty.js" defer></script>
+<script src="auth.js" defer></script>
+<script src="projects.js" defer></script>
+<script src="community.js" defer></script>
+<script src="project-files.js" defer></script>
+<script src="cloud-config.js" defer></script>
+<script src="project-cloud.js" defer></script>
+<script src="interact.js" defer></script>
+<script src="editor.js" defer></script>
+<script src="social.js" defer></script>
+<script src="publish-page.js" defer></script>
+</body>
+</html>

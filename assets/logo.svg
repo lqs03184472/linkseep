@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="LinkSeep Team">
+  <title>LinkSeep Team</title>
+  <!-- =========================================================
+       LinkSeep Team 标徽 · 64×64
+       两段 45° 斜切的角形折带拼出一条折返的 S：
+         A 段（上横 + 右竖 + 中横右楔）青 → 蓝
+         B 段（左竖 + 下横 + 中横左楔）靛 → 紫
+       中横被一条 45° 斜切口切开，两端同向斜切；
+       背后两层阶梯叠层暗示前端 / 后端 / 智能模型；
+       左上、右上、左下三枚方形网络节点。
+       ========================================================= -->
+  <defs>
+    <!-- 深海军蓝圆角底板 -->
+    <linearGradient id="ls-tile" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0d1938"/>
+      <stop offset=".55" stop-color="#070d20"/>
+      <stop offset="1" stop-color="#05070f"/>
+    </linearGradient>
+    <radialGradient id="ls-wash" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(14 12) rotate(46) scale(44)">
+      <stop offset="0" stop-color="#3fc8ff" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#3fc8ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ls-edge" x1="4" y1="2" x2="60" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4fd8ff"/>
+      <stop offset=".5" stop-color="#5b8cff"/>
+      <stop offset="1" stop-color="#a46bff"/>
+    </linearGradient>
+    <!-- 前段：青 → 蓝 -->
+    <linearGradient id="ls-gA" x1="14" y1="14" x2="50" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#93f3ff"/>
+      <stop offset=".48" stop-color="#4fd8ff"/>
+      <stop offset="1" stop-color="#3f86ff"/>
+    </linearGradient>
+    <!-- 后段：靛 → 紫 -->
+    <linearGradient id="ls-gB" x1="14" y1="27" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5a66ff"/>
+      <stop offset=".5" stop-color="#8a6bff"/>
+      <stop offset="1" stop-color="#c27aff"/>
+    </linearGradient>
+    <!-- 网络节点 -->
+    <linearGradient id="ls-gN" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c4f8ff"/>
+      <stop offset=".5" stop-color="#8fd0ff"/>
+      <stop offset="1" stop-color="#b59cff"/>
+    </linearGradient>
+    <filter id="ls-soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.2"/>
+    </filter>
+    <clipPath id="ls-clip"><rect x="2" y="2" width="60" height="60" rx="16"/></clipPath>
+    <!-- 斜切口遮罩：叠层与光晕都不能漏进切缝 -->
+    <mask id="ls-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect x="0" y="0" width="64" height="64" fill="#fff"/>
+      <polygon points="25.95,39.5 31.05,39.5 42.05,28.5 36.95,28.5" fill="#000"/>
+    </mask>
+  </defs>
+
+  <!-- 底板 -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#ls-tile)"/>
+  <g clip-path="url(#ls-clip)">
+    <rect x="2" y="2" width="60" height="60" fill="url(#ls-wash)"/>
+    <g transform="translate(-2 -2)">
+      <!-- 光晕 -->
+      <g opacity=".5" filter="url(#ls-soft)" mask="url(#ls-gap)">
+        <polygon points="30.3,36.25 50,36.25 50,14 22.5,14 14,22.5 41.5,22.5 41.5,27.75 38.8,27.75" fill="#3fd0ff"/>
+        <polygon points="33.7,27.75 14,27.75 14,50 41.5,50 50,41.5 22.5,41.5 22.5,36.25 25.2,36.25" fill="#8b6bff"/>
+      </g>
+      <!-- 阶梯叠层（远 → 近）+ 两段折带 -->
+      <g mask="url(#ls-gap)">
+        <g transform="translate(4 4)" opacity=".14">
+          <polygon points="30.3,36.25 50,36.25 50,14 22.5,14 14,22.5 41.5,22.5 41.5,27.75 38.8,27.75" fill="url(#ls-gA)"/>
+          <polygon points="33.7,27.75 14,27.75 14,50 41.5,50 50,41.5 22.5,41.5 22.5,36.25 25.2,36.25" fill="url(#ls-gB)"/>
+        </g>
+        <g transform="translate(2 2)" opacity=".34">
+          <polygon points="30.3,36.25 50,36.25 50,14 22.5,14 14,22.5 41.5,22.5 41.5,27.75 38.8,27.75" fill="url(#ls-gA)"/>
+          <polygon points="33.7,27.75 14,27.75 14,50 41.5,50 50,41.5 22.5,41.5 22.5,36.25 25.2,36.25" fill="url(#ls-gB)"/>
+        </g>
+        <!-- A 段：上横 + 右竖 + 中横右楔 -->
+        <polygon points="30.3,36.25 50,36.25 50,14 22.5,14 14,22.5 41.5,22.5 41.5,27.75 38.8,27.75" fill="url(#ls-gA)"/>
+        <!-- B 段：左竖 + 下横 + 中横左楔 -->
+        <polygon points="33.7,27.75 14,27.75 14,50 41.5,50 50,41.5 22.5,41.5 22.5,36.25 25.2,36.25" fill="url(#ls-gB)"/>
+      </g>
+      <!-- 三枚方形网络节点 -->
+      <rect x="10" y="10" width="3.6" height="3.6" rx=".65" fill="url(#ls-gN)"/>
+      <rect x="50.4" y="10" width="3.6" height="3.6" rx=".65" fill="url(#ls-gN)"/>
+      <rect x="10" y="50.4" width="3.6" height="3.6" rx=".65" fill="url(#ls-gN)"/>
+    </g>
+  </g>
+  <!-- 底板描边 -->
+  <rect x="2.5" y="2.5" width="59" height="59" rx="15.5" stroke="url(#ls-edge)" stroke-opacity=".46" stroke-width="1"/>
+</svg>

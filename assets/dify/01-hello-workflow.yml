@@ -1,0 +1,141 @@
+# =========================================================
+# LinkSeep · Dify DSL 模板 01：你好，工作流
+# 对应课程：lesson-dify-first-workflow.html（第 02 课）
+# 格式：Dify DSL 0.1.5 / 应用类型 advanced-chat（对话流）
+# 用法：Dify 控制台 → 工作室 → 导入 DSL 文件 → 选择本文件
+#       导入后请在 LLM 节点里把模型换成你已配置好的模型，再点击「预览」测试。
+# =========================================================
+app:
+  description: 最小可运行的对话流：开始 → LLM → 直接回复。用来熟悉节点、连线、变量与运行。
+  icon: 🤖
+  icon_background: '#E8F4FF'
+  mode: advanced-chat
+  name: 01 你好工作流
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+version: 0.1.5
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: '你好，我是一个最小工作流示例。可以问我任何问题，也可以让我把回答控制在三句话以内。'
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+      - 用三句话介绍一下你自己
+      - 帮我把这句话改得更简洁
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+      - data:
+          isInIteration: false
+          sourceType: start
+          targetType: llm
+        id: edge-start-llm
+        source: start
+        sourceHandle: source
+        target: llm
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: llm
+          targetType: answer
+        id: edge-llm-answer
+        source: llm
+        sourceHandle: source
+        target: answer
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          desc: 对话入口，系统变量 sys.query 保存用户这一轮的问题
+          selected: false
+          title: 开始
+          type: start
+          variables: []
+        height: 54
+        id: start
+        position:
+          x: 60
+          y: 260
+        positionAbsolute:
+          x: 60
+          y: 260
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 200
+      - data:
+          context:
+            enabled: false
+            variable_selector: []
+          desc: 把模型换成你在 Dify 里已配置好的模型
+          model:
+            completion_params:
+              temperature: 0.5
+            mode: chat
+            name: gpt-4o-mini
+            provider: openai
+          prompt_template:
+            - id: sys-prompt
+              role: system
+              text: '你是一位友好的中文助手。回答要准确、简洁，不确定的内容直接说不知道，不要编造。'
+            - id: user-prompt
+              role: user
+              text: '{{#sys.query#}}'
+          selected: false
+          title: LLM
+          type: llm
+          variables: []
+          vision:
+            enabled: false
+        height: 98
+        id: llm
+        position:
+          x: 330
+          y: 240
+        positionAbsolute:
+          x: 330
+          y: 240
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 240
+      - data:
+          answer: '{{#llm.text#}}'
+          desc: 把 LLM 节点的输出直接作为回复展示给用户
+          selected: false
+          title: 直接回复
+          type: answer
+          variables: []
+        height: 104
+        id: answer
+        position:
+          x: 640
+          y: 240
+        positionAbsolute:
+          x: 640
+          y: 240
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 240
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.9

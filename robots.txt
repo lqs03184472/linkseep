@@ -1,0 +1,7 @@
+# LinkSeep Team · 链路渗透工作室（多页静态站点）
+# 由 scripts/build.mjs 生成，域名随 SITE_URL 环境变量变化
+User-agent: *
+Allow: /
+Disallow: /assets/_originals/
+
+Sitemap: https://linkseep.team/sitemap.xml

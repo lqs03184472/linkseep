@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="theme.js"></script>
+<title>我的发布 · 作品数据中心 · LinkSeep Team</title>
+<meta name="description" content="查看本机发布的全部作品后台数据：浏览量、点赞量、收藏量、评论与评分、平台精选和上下架状态，并管理作品文件与源代码。">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#05070d">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LinkSeep Team">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="我的发布 · 作品数据中心 · LinkSeep Team">
+<meta property="og:description" content="查看本机发布的全部作品后台数据：浏览量、点赞量、收藏量、评论与评分、平台精选和上下架状态，并管理作品文件与源代码。">
+<meta property="og:image" content="https://linkseep.team/assets/og-cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://linkseep.team/assets/og-cover.jpg">
+<link rel="alternate" type="application/rss+xml" title="LinkSeep 教程更新" href="feed.xml">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="fx.css">
+</head>
+<body class="page-my-publish">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="site-head"><div class="site-head-in"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><img src="assets/logo.svg" alt="" width="36" height="36"></span><span class="brand-text"><strong>LINKSEEP TEAM</strong><span>链路渗透工作室</span></span></a><nav class="site-nav" aria-label="主导航"><a href="index.html">主页</a><a href="gallery.html">展厅</a><a href="learn.html">教程</a><a href="publish.html" aria-current="page">发布作品</a><a href="about.html">关于</a><a href="me.html">我的</a></nav><button type="button" class="head-ov" data-fx-overview aria-haspopup="dialog" title="全站总览（快速跳到任意页面或课程）"><svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16"><rect x="3" y="3" width="6" height="6" rx="1.4"/><rect x="11" y="3" width="6" height="6" rx="1.4"/><rect x="3" y="11" width="6" height="6" rx="1.4"/><rect x="11" y="11" width="6" height="6" rx="1.4"/></svg><span class="head-ov-label">总览</span></button><a class="hud-chip" id="hudChip" href="me.html"><span class="sr-only">我的学习档案：</span><span data-hud-text>Lv.1 · 0/29</span></a></div></header><main id="main" tabindex="-1" class="site-main mp-main"><nav class="crumb" aria-label="面包屑"><ol><li><a href="index.html">主页</a></li><li><a href="publish.html">发布作品</a></li><li><span aria-current="page">我的发布</span></li></ol></nav><header class="mp-hero"><p class="eyebrow"><span class="dot" aria-hidden="true"></span>My Works · 作品数据中心</p><h1>我的发布</h1><p class="mp-hero-lead">这里集中管理你在当前浏览器发布的全部作品，并查看每件作品的后台数据：<b>浏览量、点赞量、收藏量、评论数、平均评分、是否被平台推荐为精选</b>以及上下架状态。数据来自本机互动、评分、评论与管理员审核记录。</p><div class="mp-hero-act"><a class="btn btn-primary" href="publish.html">+ 上传发布新作品</a><button class="btn btn-ghost" type="button" id="mpRefresh">刷新数据</button><button class="btn btn-ghost" type="button" id="pmExport">导出 JSON</button><button class="btn btn-ghost" type="button" id="pmImportBtn">导入 JSON</button><input type="file" id="pmImportFile" accept="application/json,.json" hidden><a class="btn btn-ghost" href="admin.html">管理员审核 / 设精选 →</a></div><p class="mp-boundary-note">说明：当前为纯静态本地版，作品与统计数据保存在这台设备的浏览器里。点赞与收藏按所有本机账号汇总；上传的项目文件保存在 IndexedDB 中，不会随换浏览器自动同步（可用「下载 ZIP」备份）。</p></header><section class="mp-overview" id="mpOverview" aria-label="全部作品数据总览"></section><section class="mp-board" aria-labelledby="mpListTitle"><div class="mp-board-head"><h2 id="mpListTitle">作品明细 <span class="mp-count-pill">共 <b id="pmMineCount">0</b> 件</span><span class="mp-filter-count" id="mpFilterCount"></span></h2><p class="mp-tip">想修改作品文案、换封面、重新上传项目文件或改代码？点作品卡片上的「编辑」回到发布页编辑模式即可。</p></div><div class="mp-toolbar"><div class="mp-field mp-field-grow"><label class="sr-only" for="mpSearch">搜索我的作品</label><input type="search" class="mp-input" id="mpSearch" placeholder="搜索作品标题、分类、标签或署名…" autocomplete="off"></div><div class="mp-field"><label class="sr-only" for="mpStatusFilter">按状态筛选</label><select class="mp-input" id="mpStatusFilter"><option value="all">全部状态</option><option value="live">正常展出中</option><option value="featured">已获平台精选</option><option value="hidden">已被平台下架</option><option value="file">上传文件包作品</option></select></div><div class="mp-field"><label class="sr-only" for="mpSort">排序方式</label><select class="mp-input" id="mpSort"><option value="new">最新发布优先</option><option value="views">浏览量最高</option><option value="favs">收藏量最高</option><option value="likes">点赞量最高</option><option value="rating">评分最高</option></select></div></div><div class="mp-list" id="pmMineList" aria-live="polite"></div></section><p class="mp-back-row"><a class="btn btn-ghost" href="publish.html">← 返回发布作品页</a> <a class="textlink" href="gallery-more.html">去展厅看看我的作品是否已展出 →</a></p></main><footer class="site-foot"><div class="site-foot-in"><div class="foot-brand"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><img src="assets/logo.svg" alt="" width="36" height="36"></span><span class="brand-text"><strong>LINKSEEP TEAM</strong><span>沿链路深入，打通每一层</span></span></a><p>AI + Web / PHP / Node.js 全栈团队。前端、后端、数据与智能模型，一条链路打通。</p></div><nav class="foot-col" aria-labelledby="footNavTitle"><h2 id="footNavTitle">探索</h2><ul><li><a href="index.html">主页</a></li><li><a href="gallery.html">展厅</a></li><li><a href="learn.html">教程</a></li><li><a href="publish.html">发布作品</a></li><li><a href="about.html">关于</a></li><li><a href="me.html">我的</a></li><li><a href="gallery-hot.html">热门作品</a></li><li><a href="gallery-more.html">更多作品</a></li><li><a href="paths.html">学习路线</a></li><li><a href="finder.html">方向测评</a></li><li><a href="challenge.html">每日挑战</a></li><li><a href="playground.html">代码演练场</a></li><li><a href="quest.html">代码闯关</a></li><li><a href="templates.html">速查模板</a></li><li><a href="tools.html">在线工具箱</a></li><li><a href="glossary.html">术语表</a></li><li><a href="record.html">学习记录</a></li><li><a href="admin.html">管理后台</a></li><li><a href="feed.xml">RSS 订阅</a></li></ul></nav><div class="foot-col"><h2>联系</h2><ul><li><a href="mailto:hello@linkseep.team">hello@linkseep.team</a></li><li><span>合作咨询 · 技术交流</span></li><li><span>本地版：学习进度与投稿仅存当前浏览器</span></li></ul></div></div><div class="site-foot-base"><span>© 2026 LinkSeep Team · 链路渗透工作室</span><span>HTML / CSS / JavaScript 手写构建 · 支持离线访问</span></div></footer><div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<script src="learn-data.js" defer></script>
+<script src="pinyin.js" defer></script>
+<script src="site.js" defer></script>
+<script src="bounty.js" defer></script>
+<script src="auth.js" defer></script>
+<script src="projects.js" defer></script>
+<script src="work-labs.js" defer></script>
+<script src="community.js" defer></script>
+<script src="interact.js" defer></script>
+<script src="social.js" defer></script>
+<script src="project-files.js" defer></script>
+<script src="my-publish.js" defer></script>
+<script src="fx.js" defer></script>
+</body>
+</html>

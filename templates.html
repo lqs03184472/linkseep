@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="theme.js"></script>
+<title>速查模板 · LinkSeep Team</title>
+<meta name="description" content="LinkSeep 速查模板：HTML 页面骨架、CSS 居中与 Grid 自适应布局、响应式媒体查询、JavaScript 数组与事件写法、localStorage 与 fetch、Dify 知识库问答提示词与 API 调用，复制即用，部分可一键带入演练场运行。">
+<link rel="canonical" href="https://linkseep.team/templates.html">
+<meta name="theme-color" content="#05070d">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LinkSeep Team">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="速查模板 · LinkSeep Team">
+<meta property="og:description" content="LinkSeep 速查模板：HTML 页面骨架、CSS 居中与 Grid 自适应布局、响应式媒体查询、JavaScript 数组与事件写法、localStorage 与 fetch、Dify 知识库问答提示词与 API 调用，复制即用，部分可一键带入演练场运行。">
+<meta property="og:image" content="https://linkseep.team/assets/og-cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://linkseep.team/assets/og-cover.jpg">
+<link rel="alternate" type="application/rss+xml" title="LinkSeep 教程更新" href="feed.xml">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="fx.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"LinkSeep Team · 速查模板","url":"https://linkseep.team/templates.html","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","url":"https://linkseep.team/","name":"LinkSeep Team"},"description":"HTML 页面骨架、CSS 布局与响应式、JavaScript 常用写法与 Dify 提示词模板速查，可复制或带入演练场运行。"}</script>
+</head>
+<body class="page-templates">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="site-head"><div class="site-head-in"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><img src="assets/logo.svg" alt="" width="36" height="36"></span><span class="brand-text"><strong>LINKSEEP TEAM</strong><span>链路渗透工作室</span></span></a><nav class="site-nav" aria-label="主导航"><a href="index.html">主页</a><a href="gallery.html">展厅</a><a href="learn.html" aria-current="page">教程</a><a href="publish.html">发布作品</a><a href="about.html">关于</a><a href="me.html">我的</a></nav><button type="button" class="head-ov" data-fx-overview aria-haspopup="dialog" title="全站总览（快速跳到任意页面或课程）"><svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16"><rect x="3" y="3" width="6" height="6" rx="1.4"/><rect x="11" y="3" width="6" height="6" rx="1.4"/><rect x="3" y="11" width="6" height="6" rx="1.4"/><rect x="11" y="11" width="6" height="6" rx="1.4"/></svg><span class="head-ov-label">总览</span></button><a class="hud-chip" id="hudChip" href="me.html"><span class="sr-only">我的学习档案：</span><span data-hud-text>Lv.1 · 0/29</span></a></div></header><main id="main" class="site-main tpl-main" tabindex="-1"><nav class="crumb" aria-label="面包屑"><ol><li><a href="index.html">主页</a></li><li><a href="learn.html">教程中心</a></li><li><span aria-current="page">速查模板</span></li></ol></nav><header class="tpl-hero"><p class="eyebrow"><span class="dot" aria-hidden="true"></span>Templates · 速查模板</p><h1>写代码不用从零开始，<span class="grad">先抄骨架再改</span></h1><p class="lead">把最常用的 HTML、CSS、JavaScript 与 Dify 提示词骨架整理成一份速查手册：每一条都能直接复制，标着「在演练场运行」的还能点一下就看到效果。模板是帮你省掉查语法的时间，不是替你思考——抄完记得改成自己的内容。</p><nav class="tpl-jumps" aria-label="分类跳转"><a class="tpl-jump" href="#tpl-html" style="--c:#4fd8ff"><b>HTML 骨架</b><span>HTML · 2 条</span></a><a class="tpl-jump" href="#tpl-css" style="--c:#5b9bff"><b>CSS 布局与响应式</b><span>CSS · 4 条</span></a><a class="tpl-jump" href="#tpl-js" style="--c:#9a7bff"><b>JavaScript 常用写法</b><span>JavaScript · 4 条</span></a><a class="tpl-jump" href="#tpl-dify" style="--c:#3fe0c8"><b>Dify 工作流与提示词</b><span>Dify · 2 条</span></a></nav><div class="btn-row"><a class="btn btn-primary btn-sm" href="playground.html">打开代码演练场 <span aria-hidden="true">→</span></a><a class="btn btn-ghost btn-sm" href="quest.html">去代码闯关</a><a class="btn btn-ghost btn-sm" href="glossary.html">查术语表</a></div></header><section class="tpl-group" id="tpl-html" aria-labelledby="tpl-htmlTitle"><div class="tpl-group-head"><p class="eyebrow"><span class="dot" aria-hidden="true"></span>HTML</p><h2 id="tpl-htmlTitle">HTML 骨架</h2><p class="tpl-group-desc">页面从最小可运行骨架开始：语义化标签、语言与视口、可访问的导航与主内容区。</p></div><div class="tpl-items"><article class="tpl-item"><div class="tpl-item-head"><h3>最小页面骨架</h3><p>每个页面都从这个骨架开始：charset、viewport、title、description 缺一不可。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">html</span><span class="cb-tools"><button type="button" class="copy-btn cb-run" data-open-play="html">在演练场运行</button><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>&lt;!doctype html&gt;
+&lt;html lang=&quot;zh-CN&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;我的第一个页面&lt;/title&gt;
+  &lt;meta name=&quot;description&quot; content=&quot;用一句话说明这个页面是做什么的&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;header&gt;
+    &lt;h1&gt;你好，LinkSeep&lt;/h1&gt;
+  &lt;/header&gt;
+  &lt;main&gt;
+    &lt;p&gt;把这里换成你的内容。&lt;/p&gt;
+  &lt;/main&gt;
+  &lt;footer&gt;
+    &lt;p&gt;© 2026 我的作品&lt;/p&gt;
+  &lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></figure></article><article class="tpl-item"><div class="tpl-item-head"><h3>语义化卡片列表</h3><p>section + article + h2/h3，标题层级不跳级；每个 article 是一个完整的内容单元。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">html</span><span class="cb-tools"><button type="button" class="copy-btn cb-run" data-open-play="html">在演练场运行</button><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>&lt;main&gt;
+  &lt;h1&gt;我的作品&lt;/h1&gt;
+  &lt;section aria-labelledby=&quot;worksTitle&quot;&gt;
+    &lt;h2 id=&quot;worksTitle&quot;&gt;前端练习&lt;/h2&gt;
+    &lt;article&gt;
+      &lt;h3&gt;个人名片页&lt;/h3&gt;
+      &lt;p&gt;用 HTML 与 CSS 做的第一张会回应的卡片。&lt;/p&gt;
+    &lt;/article&gt;
+    &lt;article&gt;
+      &lt;h3&gt;待办清单&lt;/h3&gt;
+      &lt;p&gt;用 JavaScript 数组保存数据，点击即可划掉。&lt;/p&gt;
+    &lt;/article&gt;
+  &lt;/section&gt;
+&lt;/main&gt;</code></pre></figure></article></div></section><section class="tpl-group" id="tpl-css" aria-labelledby="tpl-cssTitle"><div class="tpl-group-head"><p class="eyebrow"><span class="dot" aria-hidden="true"></span>CSS</p><h2 id="tpl-cssTitle">CSS 布局与响应式</h2><p class="tpl-group-desc">最常用的四条布局骨架：居中、网格自适应、移动端单列、CSS 变量主题。每条都配了最小 HTML 演示，可以直接运行。</p></div><div class="tpl-items"><article class="tpl-item"><div class="tpl-item-head"><h3>Flex 三行居中</h3><p>页面内容横竖都居中，最稳的写法是 body 用 grid + place-items。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">html</span><span class="cb-tools"><button type="button" class="copy-btn cb-run" data-open-play="html">在演练场运行</button><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>&lt;style&gt;
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+}
+.box {
+  padding: 20px 28px;
+  border-radius: 14px;
+  background: #e0edff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+&lt;/style&gt;
+
+&lt;main class=&quot;box&quot;&gt;我在页面正中间&lt;/main&gt;</code></pre></figure></article><article class="tpl-item"><div class="tpl-item-head"><h3>Grid 自适应卡片</h3><p>minmax + auto-fit：一行放得下就多列，放不下自动折行，不用写多个媒体查询。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">html</span><span class="cb-tools"><button type="button" class="copy-btn cb-run" data-open-play="html">在演练场运行</button><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>&lt;style&gt;
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.cards article {
+  padding: 18px;
+  border-radius: 12px;
+  background: #eef4ff;
+  border: 1px solid #cfe0ff;
+}
+&lt;/style&gt;
+
+&lt;section class=&quot;cards&quot;&gt;
+  &lt;article&gt;卡片一&lt;/article&gt;
+  &lt;article&gt;卡片二&lt;/article&gt;
+  &lt;article&gt;卡片三&lt;/article&gt;
+  &lt;article&gt;卡片四&lt;/article&gt;
+&lt;/section&gt;</code></pre></figure></article><article class="tpl-item"><div class="tpl-item-head"><h3>移动端单列媒体查询</h3><p>断点常用 640px / 960px：小屏时把多列改成单列，并检查没有横向滚动。把窗口拉窄就能看到变化。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">html</span><span class="cb-tools"><button type="button" class="copy-btn cb-run" data-open-play="html">在演练场运行</button><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>&lt;style&gt;
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.layout div {
+  padding: 18px;
+  border-radius: 12px;
+  background: #f2f6ff;
+}
+@media (max-width: 640px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+&lt;/style&gt;
+
+&lt;div class=&quot;layout&quot;&gt;
+  &lt;div&gt;左边内容&lt;/div&gt;
+  &lt;div&gt;右边内容（变窄时换到下一行）&lt;/div&gt;
+&lt;/div&gt;</code></pre></figure></article><article class="tpl-item"><div class="tpl-item-head"><h3>CSS 变量主题</h3><p>把颜色与圆角集中到 :root 变量里，换主题只需要替换变量值。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">html</span><span class="cb-tools"><button type="button" class="copy-btn cb-run" data-open-play="html">在演练场运行</button><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>&lt;style&gt;
+:root {
+  --bg: #0b1220;
+  --ink: #e8f0ff;
+  --accent: #4fd8ff;
+  --radius: 14px;
+}
+body {
+  margin: 0;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+}
+.card {
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--accent);
+}
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: var(--accent);
+}
+&lt;/style&gt;
+
+&lt;main class=&quot;card&quot;&gt;
+  &lt;h2&gt;用变量换主题&lt;/h2&gt;
+  &lt;p&gt;改一改 :root 里的 --accent，整块颜色就跟着变。&lt;/p&gt;
+&lt;/main&gt;</code></pre></figure></article></div></section><section class="tpl-group" id="tpl-js" aria-labelledby="tpl-jsTitle"><div class="tpl-group-head"><p class="eyebrow"><span class="dot" aria-hidden="true"></span>JavaScript</p><h2 id="tpl-jsTitle">JavaScript 常用写法</h2><p class="tpl-group-desc">数组三件套、事件监听、本地存储与 fetch：写小工具时反复用到的几段骨架。</p></div><div class="tpl-items"><article class="tpl-item"><div class="tpl-item-head"><h3>数组 map / filter / reduce</h3><p>map 变形、filter 筛选、reduce 汇总，三个方法都不改原数组。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">js</span><span class="cb-tools"><button type="button" class="copy-btn cb-run" data-open-play="js">在演练场运行</button><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>var nums = [1, 2, 3, 4, 5];
+var doubled = nums.map(function (n) { return n * 2; });
+var evens = nums.filter(function (n) { return n % 2 === 0; });
+var total = nums.reduce(function (sum, n) { return sum + n; }, 0);
+console.log(doubled, evens, total);</code></pre></figure></article><article class="tpl-item"><div class="tpl-item-head"><h3>点击事件与 classList 切换</h3><p>addEventListener 绑定点击，classList.toggle 切换状态类，样式交给 CSS。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">js</span><span class="cb-tools"><button type="button" class="copy-btn cb-run" data-open-play="js">在演练场运行</button><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>var btn = document.querySelector(&quot;#themeBtn&quot;);
+if (btn) {
+  btn.addEventListener(&quot;click&quot;, function () {
+    document.documentElement.classList.toggle(&quot;is-light&quot;);
+    btn.textContent = document.documentElement.classList.contains(&quot;is-light&quot;) ? &quot;切到暗色&quot; : &quot;切到浅色&quot;;
+  });
+} else {
+  console.log(&quot;当前页面没有 #themeBtn，这段代码用于演示写法&quot;);
+}</code></pre></figure></article><article class="tpl-item"><div class="tpl-item-head"><h3>localStorage 读写 JSON</h3><p>存之前 JSON.stringify、取的时候 JSON.parse，并给 parse 套上 try/catch。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">js</span><span class="cb-tools"><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>function save(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+function load(key, fallback) {
+  try {
+    var raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+save(&quot;demo.items&quot;, [&quot;读书&quot;, &quot;写代码&quot;]);
+console.log(load(&quot;demo.items&quot;, []));</code></pre></figure></article><article class="tpl-item"><div class="tpl-item-head"><h3>fetch 请求与错误处理</h3><p>记住 res.ok 检查：HTTP 404/500 不会让 fetch 抛错，需要自己判断。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">js</span><span class="cb-tools"><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>async function getJSON(url) {
+  var res = await fetch(url);
+  if (!res.ok) throw new Error(&quot;请求失败：&quot; + res.status);
+  return res.json();
+}
+
+// 用法：getJSON(&quot;/api/items&quot;).then(list =&gt; console.log(list)).catch(console.error);</code></pre></figure></article></div></section><section class="tpl-group" id="tpl-dify" aria-labelledby="tpl-difyTitle"><div class="tpl-group-head"><p class="eyebrow"><span class="dot" aria-hidden="true"></span>Dify</p><h2 id="tpl-difyTitle">Dify 工作流与提示词</h2><p class="tpl-group-desc">搭工作流时最常用的两段骨架：知识库问答的提示词写法，以及发布成 API 后的调用方式。</p></div><div class="tpl-items"><article class="tpl-item"><div class="tpl-item-head"><h3>知识库问答提示词骨架</h3><p>明确身份、只依据资料回答、资料没有就说不知道、给出来源——这四句能挡掉大部分胡说。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">text</span><span class="cb-tools"><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>你是一名严谨的资料助手。请只根据下面提供的知识库内容回答问题。
+
+规则：
+1. 如果资料里没有答案，请直接回答「资料中没有相关内容，无法确认」，不要编造。
+2. 回答尽量用短句，分点不超过 3 条。
+3. 每个结论后面用括号标注引用的资料片段。
+
+知识库内容：
+{{#context#}}
+
+用户问题：
+{{#sys.query#}}</code></pre></figure></article><article class="tpl-item"><div class="tpl-item-head"><h3>调用 Dify 发布 API（JavaScript）</h3><p>密钥只能放在服务端或本地脚本里，千万不要写进前端页面的公开代码。</p></div><figure class="codeblock"><figcaption><span class="cb-lang">text</span><span class="cb-tools"><button type="button" class="copy-btn" data-copy>复制代码</button></span></figcaption><pre tabindex="0"><code>async function askDify(query) {
+  var res = await fetch(&quot;https://api.dify.ai/v1/chat-messages&quot;, {
+    method: &quot;POST&quot;,
+    headers: {
+      &quot;Authorization&quot;: &quot;Bearer app-你的密钥&quot;,
+      &quot;Content-Type&quot;: &quot;application/json&quot;
+    },
+    body: JSON.stringify({
+      inputs: {},
+      query: query,
+      response_mode: &quot;blocking&quot;,
+      user: &quot;linkseep-learner&quot;
+    })
+  });
+  if (!res.ok) throw new Error(&quot;Dify 调用失败：&quot; + res.status);
+  var data = await res.json();
+  return data.answer;
+}</code></pre></figure></article></div></section><nav class="pager" aria-label="相关页面"><a class="pager-prev" href="learn.html"><span class="pager-dir">← 回到全部课程</span><b>教程中心</b></a><a class="pager-next" href="quest.html"><span class="pager-dir">动手练一练 →</span><b>代码闯关</b></a></nav></main><footer class="site-foot"><div class="site-foot-in"><div class="foot-brand"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><img src="assets/logo.svg" alt="" width="36" height="36"></span><span class="brand-text"><strong>LINKSEEP TEAM</strong><span>沿链路深入，打通每一层</span></span></a><p>AI + Web / PHP / Node.js 全栈团队。前端、后端、数据与智能模型，一条链路打通。</p></div><nav class="foot-col" aria-labelledby="footNavTitle"><h2 id="footNavTitle">探索</h2><ul><li><a href="index.html">主页</a></li><li><a href="gallery.html">展厅</a></li><li><a href="learn.html">教程</a></li><li><a href="publish.html">发布作品</a></li><li><a href="about.html">关于</a></li><li><a href="me.html">我的</a></li><li><a href="gallery-hot.html">热门作品</a></li><li><a href="gallery-more.html">更多作品</a></li><li><a href="paths.html">学习路线</a></li><li><a href="finder.html">方向测评</a></li><li><a href="challenge.html">每日挑战</a></li><li><a href="playground.html">代码演练场</a></li><li><a href="quest.html">代码闯关</a></li><li><a href="templates.html">速查模板</a></li><li><a href="tools.html">在线工具箱</a></li><li><a href="glossary.html">术语表</a></li><li><a href="record.html">学习记录</a></li><li><a href="admin.html">管理后台</a></li><li><a href="feed.xml">RSS 订阅</a></li></ul></nav><div class="foot-col"><h2>联系</h2><ul><li><a href="mailto:hello@linkseep.team">hello@linkseep.team</a></li><li><span>合作咨询 · 技术交流</span></li><li><span>本地版：学习进度与投稿仅存当前浏览器</span></li></ul></div></div><div class="site-foot-base"><span>© 2026 LinkSeep Team · 链路渗透工作室</span><span>HTML / CSS / JavaScript 手写构建 · 支持离线访问</span></div></footer><div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<script src="learn-data.js" defer></script>
+<script src="pinyin.js" defer></script>
+<script src="site.js" defer></script>
+<script src="bounty.js" defer></script>
+<script src="auth.js" defer></script>
+<script src="fx.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+/* =========================================================
+   LinkSeep Team · gallery.html 专用样式
+   ---------------------------------------------------------
+   在 site.css（公共页头 / 页脚 / 跳转链接）与 styles.css（展厅舞台本体）
+   之上做少量覆盖，把原来的全屏单页舞台放进多页站点的页面骨架里：
+   1. 页面高度分配：页头 + 展厅占满一屏，展厅内部仍是绝对定位舞台
+   2. 顶部工具条：去掉旧品牌区与教程 / 发布 / 关于按钮（已移到页头主导航）
+   ========================================================= */
+
+/* ---------- 01 页面骨架 ---------- */
+html{height:100%}
+body.gallery-page{
+  height:100vh;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  background:#05070d;
+  color:#f2f0ea;
+}
+body.gallery-page .site-head{flex:none;z-index:110}
+.gallery-main{
+  flex:1 1 auto;
+  min-height:0;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+}
+.gallery-main:focus{outline:none}
+body.gallery-page .app{flex:1 1 auto;height:auto;min-height:0}
+
+/* ---------- 02 展厅工具条 ---------- */
+.g-topbar{height:54px;padding:0 clamp(14px,3vw,28px)}
+.g-topbar-left{
+  display:flex;align-items:center;gap:10px;
+  font-size:11px;letter-spacing:.16em;color:rgba(242,240,234,.56);
+  white-space:nowrap;position:relative;z-index:2;
+}
+.g-topbar-left b{font-weight:600;color:#f2f0ea;letter-spacing:.12em}
+.g-topbar-left i{display:inline-block;width:24px;height:1px;background:rgba(242,240,234,.3)}
+.g-topbar .tb-label{letter-spacing:.18em}
+.g-topbar .tb-right{gap:14px}
+
+/* ---------- 03 响应式 ---------- */
+@media (max-width:960px){
+  .g-topbar{height:48px}
+  .g-topbar-left{font-size:10px;letter-spacing:.12em}
+  .g-topbar-left i{width:16px}
+}
+@media (max-width:560px){
+  .g-topbar{padding:0 12px}
+  .g-topbar-left i{display:none}
+}
+
+/* ---------- 04 减少动态效果 ---------- */
+@media (prefers-reduced-motion:reduce){
+  body.gallery-page *{scroll-behavior:auto !important}
+}
+
+/* ---------- 05 项目档案内容修正（语义化） ---------- */
+.d-browser-overlay .d-browser-title{margin-top:8px;font-family:var(--display);font-weight:400;font-size:25px;letter-spacing:.08em;line-height:1.25;color:#f2f0ea}
+
+/* ---------- 06 展厅顶栏：热门作品 / 更多作品 入口 ---------- */
+.g-top-nav{display:flex;align-items:center;gap:8px;margin-left:2px}
+.g-top-nav a{
+  display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;
+  border:1px solid rgba(170,200,240,.22);background:rgba(255,255,255,.04);
+  font-size:11.5px;font-weight:500;letter-spacing:.06em;line-height:1;color:rgba(242,240,234,.86);
+  text-decoration:none;white-space:nowrap;
+  transition:border-color .25s ease,background .25s ease,color .25s ease;
+}
+.g-top-nav a:hover,.g-top-nav a:focus-visible{
+  border-color:rgba(127,226,255,.55);background:rgba(127,226,255,.14);color:#fff;
+}
+@media (max-width:820px){
+  .g-topbar-left .tb-label,.g-topbar-left>i{display:none}
+  .g-top-nav{gap:6px}
+  .g-top-nav a{height:26px;padding:0 10px;font-size:11px}
+}
+@media (max-width:380px){
+  .g-topbar-left b{display:none}
+}
+@media (max-width:560px){
+  .g-topbar .tb-right .search-trigger > span:not(.sr-only),.g-topbar .tb-right .search-trigger kbd{display:none}
+}
