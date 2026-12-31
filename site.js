@@ -449,10 +449,11 @@
   var qsCommCache = [];
   var isGalleryPage = !!(document.body && document.body.classList.contains('gallery-page'));
 
-  var KIND_BADGE = { lesson: '课', path: '路', term: '词', work: '作', page: '页' };
+  var KIND_BADGE = { lesson: '课', path: '路', term: '词', work: '作', proj: '项', page: '页' };
   var PAGE_EXTRA_HAY = {
     'index.html': '首页 主页 今日学习台',
     'gallery.html': '展厅 剧场 作品',
+    'projects.html': '项目矩阵 项目 vue react next python dify 手机 app 下载 源码',
     'gallery-hot.html': '热门 榜单 排行',
     'gallery-more.html': '搜索 筛选 功能 类型 网格',
     'me.html': '学习档案 成就 悬赏 任务 赏金 称号',
@@ -564,6 +565,16 @@
         title: w.title,
         meta: '作品 · ' + (w.category || '精选作品') + (w.num ? ' · ' + w.num + ' 号展品' : ''),
         hay: [w.title, w.en, w.category, (w.tags || []).join(' '), (w.tech || []).join(' '), w.summary, '作品 展品'].join(' ').toLowerCase()
+      });
+    });
+
+    (catalog.matrix || []).forEach(function (w) {
+      if (!w || !w.id || !w.title) return;
+      items.push({
+        kind: 'proj', id: 'proj:' + w.id, href: w.href || ('projects.html#' + encodeURIComponent(w.id)),
+        title: w.title,
+        meta: '项目矩阵 · ' + (w.catName || '项目') + (w.badge ? ' · ' + w.badge : ''),
+        hay: [w.title, w.en, w.catName, w.badge, (w.stack || []).join(' '), w.summary, '项目矩阵 项目 源码 下载'].join(' ').toLowerCase()
       });
     });
 

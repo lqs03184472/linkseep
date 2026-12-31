@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff7a45">
+<title>随手记账 · 3 秒记一笔</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{--c:#ff7a45;--c2:#e85d2a;--bg:#fff8f4;--surf:#fff;--ink:#2a1a12;--text:#4b3529;--muted:#8a7365;--line:#f2e2d8;--ok:#128760;--shadow:0 12px 28px rgba(150,70,20,.12)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  .lg{max-width:480px;margin:0 auto;padding:14px 14px calc(26px + env(safe-area-inset-bottom))}
+  .lg-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .lg-top h1{margin:0;font-size:18px;color:var(--ink);letter-spacing:.01em}
+  .lg-top span{font-size:11.5px;color:var(--muted)}
+  .lg-month{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}
+  .lg-month button{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--text);font-size:16px;line-height:1}
+  .lg-month b{font-size:15px;color:var(--ink);min-width:112px;text-align:center}
+  .lg-hero{border-radius:20px;padding:16px 17px;background:linear-gradient(140deg,#ff8a5b,#f05a28);color:#fff;box-shadow:0 14px 30px rgba(232,93,42,.28);margin-bottom:12px}
+  .lg-hero small{display:block;font-size:11.5px;opacity:.9}
+  .lg-hero .big{font-size:32px;font-weight:800;letter-spacing:.01em;line-height:1.2;margin:2px 0 8px}
+  .lg-hero .row{display:flex;gap:16px;font-size:12px}
+  .lg-hero .row b{display:block;font-size:14.5px;font-weight:700}
+  .lg-budget{margin-top:12px}
+  .lg-budget .bar{height:7px;border-radius:99px;background:rgba(255,255,255,.32);overflow:hidden}
+  .lg-budget .bar i{display:block;height:100%;border-radius:99px;background:#fff;transition:width .3s}
+  .lg-budget .bl{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;opacity:.95}
+  .lg-card{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:13px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .lg-card h2{margin:0 0 8px;font-size:13.5px;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+  .lg-card h2 button{border:0;background:none;font-size:11.5px;color:var(--c2);font-weight:600;padding:0}
+  .lg-type{display:inline-flex;background:#fdf1ea;border-radius:10px;padding:3px;margin-bottom:9px}
+  .lg-type button{border:0;background:transparent;padding:5px 14px;border-radius:8px;font-size:12.5px;font-weight:700;color:var(--muted)}
+  .lg-type button.is-on{background:#fff;color:var(--c2);box-shadow:0 2px 6px rgba(160,70,20,.16)}
+  .lg-amt{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid var(--line);padding:2px 2px 6px;margin-bottom:10px}
+  .lg-amt span{font-size:20px;font-weight:700;color:var(--ink)}
+  .lg-amt input{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:30px;font-weight:800;color:var(--ink);letter-spacing:.01em}
+  .lg-amt input::placeholder{color:#d9c5b8;font-weight:600}
+  .lg-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+  .lg-cat{border:1px solid var(--line);background:#fff;border-radius:11px;padding:7px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--text)}
+  .lg-cat i{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#fff;background:var(--cc,#ff8a5b)}
+  .lg-cat.is-on{border-color:var(--cc,#ff8a5b);background:#fff7f2;box-shadow:0 0 0 2px rgba(255,122,69,.14);font-weight:700;color:var(--ink)}
+  .lg-note{display:flex;gap:7px;margin-bottom:10px}
+  .lg-note input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fffdfb;color:var(--ink);outline:none}
+  .lg-note input:focus{border-color:var(--c)}
+  .lg-save{width:100%;border:0;border-radius:13px;padding:12px;background:linear-gradient(135deg,#ff8a5b,#e85d2a);color:#fff;font-weight:800;font-size:15px;box-shadow:0 10px 22px rgba(232,93,42,.28)}
+  .lg-save:active{transform:translateY(1px)}
+  .lg-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .lg-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:13px;background:#fff}
+  .lg-item .ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none;background:var(--cc,#ff8a5b)}
+  .lg-item .mid{flex:1;min-width:0}
+  .lg-item .mid b{display:block;font-size:13.5px;color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lg-item .mid span{font-size:11px;color:var(--muted)}
+  .lg-item .val{font-weight:800;font-size:14px;color:var(--ink);flex:none}
+  .lg-item .val.inc{color:var(--ok)}
+  .lg-item .del{border:0;background:none;color:#c9b3a6;font-size:16px;padding:2px 0 2px 4px;line-height:1}
+  .lg-stats{display:flex;flex-direction:column;gap:8px}
+  .lg-stat{display:grid;grid-template-columns:70px 1fr 54px;gap:8px;align-items:center;font-size:12px}
+  .lg-stat .b{height:8px;border-radius:99px;background:#f6e6dc;overflow:hidden}
+  .lg-stat .b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff9a6d,#e85d2a)}
+  .lg-stat b{text-align:right;font-size:11.5px;color:var(--ink)}
+  .lg-empty{font-size:12.5px;color:var(--muted);text-align:center;padding:14px 6px}
+  .lg-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);background:rgba(42,26,18,.92);color:#fff;padding:9px 16px;border-radius:99px;font-size:12.5px;opacity:0;pointer-events:none;transition:all .22s;z-index:9}
+  .lg-toast.is-on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .lg-setup{display:flex;gap:7px;align-items:center}
+  .lg-setup input{width:84px;border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-size:12px;color:var(--ink);background:#fffdfb}
+  @media(min-width:520px){.lg{padding-top:22px}}
+</style>
+</head>
+<body>
+<div class="lg">
+  <div class="lg-top">
+    <div><h1>随手记账</h1><span>数据只存在本机 · 离线可用</span></div>
+    <button type="button" id="lgExport" style="border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 11px;font-size:12px;color:var(--c2);font-weight:700">导出 CSV</button>
+  </div>
+
+  <div class="lg-month">
+    <button type="button" id="lgPrev" aria-label="上个月">‹</button>
+    <b id="lgMonth">—</b>
+    <button type="button" id="lgNext" aria-label="下个月">›</button>
+  </div>
+
+  <section class="lg-hero" aria-label="本月概览">
+    <small>本月支出</small>
+    <div class="big" id="lgExpense">¥0</div>
+    <div class="row">
+      <div>本月收入<b id="lgIncome">¥0</b></div>
+      <div>本月结余<b id="lgBalance">¥0</b></div>
+    </div>
+    <div class="lg-budget">
+      <div class="bl"><span id="lgBudgetTxt">预算 ¥3000</span><span id="lgBudgetLeft">剩余 ¥3000</span></div>
+      <div class="bar"><i id="lgBudgetBar" style="width:0%"></i></div>
+    </div>
+  </section>
+
+  <section class="lg-card" aria-labelledby="lgAddTitle">
+    <h2 id="lgAddTitle">记一笔 <span class="lg-setup"><label for="lgBudget" style="font-size:11px;color:var(--muted)">月预算</label><input id="lgBudget" type="number" min="0" step="100" inputmode="numeric" aria-label="月度预算"></span></h2>
+    <div class="lg-type" role="group" aria-label="收支类型">
+      <button type="button" id="lgTypeExp" class="is-on" aria-pressed="true">支出</button>
+      <button type="button" id="lgTypeInc" aria-pressed="false">收入</button>
+    </div>
+    <div class="lg-amt"><span>¥</span><input id="lgAmount" type="text" inputmode="decimal" placeholder="0.00" maxlength="9" aria-label="金额"></div>
+    <div class="lg-cats" id="lgCats" role="group" aria-label="选择分类"></div>
+    <div class="lg-note">
+      <input id="lgNote" type="text" maxlength="24" placeholder="备注（可选，例如：午饭）" aria-label="备注">
+    </div>
+    <button type="button" class="lg-save" id="lgSave">保存这一笔</button>
+  </section>
+
+  <section class="lg-card" aria-labelledby="lgStatsTitle">
+    <h2 id="lgStatsTitle">本月支出分类</h2>
+    <div class="lg-stats" id="lgStats"></div>
+  </section>
+
+  <section class="lg-card" aria-labelledby="lgListTitle">
+    <h2 id="lgListTitle">本月明细 <span id="lgCount" style="font-weight:500;font-size:11.5px;color:var(--muted)"></span></h2>
+    <ul class="lg-list" id="lgList"></ul>
+  </section>
+</div>
+<div class="lg-toast" id="lgToast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'linkseep.app.ledger.v1';
+  var CATS = [
+    { id: 'food', name: '餐饮', ch: '餐', color: '#ff7a45' },
+    { id: 'traffic', name: '交通', ch: '行', color: '#3b82f6' },
+    { id: 'shop', name: '购物', ch: '购', color: '#a855f7' },
+    { id: 'home', name: '居住', ch: '住', color: '#0e9384' },
+    { id: 'fun', name: '娱乐', ch: '乐', color: '#f59e0b' },
+    { id: 'health', name: '医疗', ch: '医', color: '#e11d48' },
+    { id: 'salary', name: '工资', ch: '薪', color: '#16a34a' },
+    { id: 'other', name: '其他', ch: '他', color: '#64748b' }
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function catOf(id) { for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i]; return CATS[7]; }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function money(n) { return '¥' + (Math.round(n * 100) / 100).toLocaleString('zh-CN', { maximumFractionDigits: 2 }); }
+
+  var mem = null;
+  function load() {
+    if (mem) return mem;
+    var data = { v: 1, budget: 3000, records: [] };
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && Array.isArray(raw.records)) data = { v: 1, budget: Number(raw.budget) > 0 ? Number(raw.budget) : 3000, records: raw.records };
+    } catch (e) {}
+    if (!data.records.length) {
+      var t = new Date();
+      function dstr(off) { var d = new Date(t.getFullYear(), t.getMonth(), t.getDate() - off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+      data.records = [
+        { id: 'r1', type: 'expense', amount: 32.5, cat: 'food', note: '午饭 · 牛肉面', date: dstr(0) },
+        { id: 'r2', type: 'expense', amount: 6, cat: 'traffic', note: '地铁通勤', date: dstr(0) },
+        { id: 'r3', type: 'expense', amount: 128, cat: 'shop', note: '日用品补货', date: dstr(1) },
+        { id: 'r4', type: 'income', amount: 8000, cat: 'salary', note: '本月工资', date: dstr(2) }
+      ];
+    }
+    mem = data;
+    return data;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+  function toast(msg) { var t = $('lgToast'); t.textContent = msg; t.classList.add('is-on'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('is-on'); }, 1600); }
+
+  var type = 'expense', cat = 'food';
+  var view = new Date();
+
+  function renderCats() {
+    $('lgCats').innerHTML = CATS.map(function (c) {
+      var hide = (type === 'income' && c.id !== 'salary' && c.id !== 'other') || (type === 'expense' && c.id === 'salary');
+      return '<button type="button" class="lg-cat' + (c.id === cat ? ' is-on' : '') + '" data-cat="' + c.id + '" style="--cc:' + c.color + '" aria-pressed="' + (c.id === cat) + '"' + (hide ? ' hidden' : '') + '><i aria-hidden="true">' + c.ch + '</i>' + c.name + '</button>';
+    }).join('');
+  }
+  function ym(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+
+  function render() {
+    var data = load();
+    $('lgMonth').textContent = view.getFullYear() + ' 年 ' + (view.getMonth() + 1) + ' 月';
+    $('lgBudget').value = data.budget;
+    var monthPrefix = ym(view);
+    var list = data.records.filter(function (r) { return String(r.date).slice(0, 7) === monthPrefix; });
+    var sumOut = 0, sumIn = 0;
+    list.forEach(function (r) { if (r.type === 'income') sumIn += Number(r.amount) || 0; else sumOut += Number(r.amount) || 0; });
+    $('lgExpense').textContent = money(sumOut);
+    $('lgIncome').textContent = money(sumIn);
+    $('lgBalance').textContent = money(sumIn - sumOut);
+    var used = data.budget > 0 ? Math.min(100, Math.round(sumOut / data.budget * 100)) : 0;
+    $('lgBudgetTxt').textContent = '预算 ' + money(data.budget);
+    $('lgBudgetLeft').textContent = sumOut > data.budget ? '已超支 ' + money(sumOut - data.budget) : '剩余 ' + money(data.budget - sumOut);
+    $('lgBudgetBar').style.width = used + '%';
+    $('lgCount').textContent = list.length ? '共 ' + list.length + ' 笔' : '';
+
+    // 分类统计
+    var by = {};
+    list.forEach(function (r) { if (r.type !== 'expense') return; by[r.cat] = (by[r.cat] || 0) + Number(r.amount); });
+    var arr = Object.keys(by).map(function (k) { return { id: k, val: by[k] }; }).sort(function (a, b) { return b.val - a.val; });
+    if (!arr.length) { $('lgStats').innerHTML = '<p class="lg-empty">本月还没有支出记录</p>'; }
+    else {
+      var max = arr[0].val;
+      $('lgStats').innerHTML = arr.map(function (x) {
+        var c = catOf(x.id);
+        return '<div class="lg-stat"><span>' + c.name + '</span><div class="b"><i style="width:' + Math.max(6, Math.round(x.val / max * 100)) + '%;background:' + c.color + '"></i></div><b>' + money(x.val) + '</b></div>';
+      }).join('');
+    }
+
+    // 明细
+    list = list.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    if (!list.length) { $('lgList').innerHTML = '<li class="lg-empty">这个月还没有记录，先记一笔吧。</li>'; }
+    else {
+      $('lgList').innerHTML = list.map(function (r) {
+        var c = catOf(r.cat);
+        var sign = r.type === 'income' ? '+' : '-';
+        return '<li class="lg-item" data-id="' + esc(r.id) + '"><span class="ico" style="--cc:' + c.color + '" aria-hidden="true">' + c.ch + '</span>' +
+          '<span class="mid"><b>' + esc(r.note || c.name) + '</b><span>' + c.name + ' · ' + esc(String(r.date).slice(5)) + '</span></span>' +
+          '<span class="val' + (r.type === 'income' ? ' inc' : '') + '">' + sign + money(r.amount).slice(1) + '</span>' +
+          '<button type="button" class="del" data-del="' + esc(r.id) + '" aria-label="删除这笔记录">×</button></li>';
+      }).join('');
+    }
+    renderCats();
+  }
+
+  function addRecord() {
+    var raw = $('lgAmount').value.replace(/[^\d.]/g, '');
+    var amt = parseFloat(raw);
+    if (!isFinite(amt) || amt <= 0) { toast('请输入有效金额'); $('lgAmount').focus(); return; }
+    if (amt > 9999999) { toast('金额太大了'); return; }
+    var data = load();
+    data.records.push({
+      id: 'r' + Date.now() + Math.floor(Math.random() * 100),
+      type: type, amount: Math.round(amt * 100) / 100, cat: cat,
+      note: $('lgNote').value.trim() || (type === 'income' ? '一笔收入' : catOf(cat).name + '支出'),
+      date: todayStr()
+    });
+    save();
+    $('lgAmount').value = '';
+    $('lgNote').value = '';
+    view = new Date();
+    render();
+    toast('已记下 ' + (type === 'income' ? '+' : '-') + money(amt));
+  }
+
+  function exportCsv() {
+    var data = load();
+    var rows = [['日期', '类型', '分类', '金额', '备注']];
+    data.records.forEach(function (r) { rows.push([r.date, r.type === 'income' ? '收入' : '支出', catOf(r.cat).name, r.amount, r.note || '']); });
+    var csv = '\ufeff' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    try {
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '随手记账-' + todayStr() + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      toast('已导出 CSV 文件');
+    } catch (e) { toast('当前环境不支持导出'); }
+  }
+
+  $('lgTypeExp').addEventListener('click', function () { type = 'expense'; cat = cat === 'salary' ? 'food' : cat; this.classList.add('is-on'); this.setAttribute('aria-pressed', 'true'); $('lgTypeInc').classList.remove('is-on'); $('lgTypeInc').setAttribute('aria-pressed', 'false'); renderCats(); });
+  $('lgTypeInc').addEventListener('click', function () { type = 'income'; cat = cat === 'salary' || cat === 'other' ? cat : 'salary'; this.classList.add('is-on'); this.setAttribute('aria-pressed', 'true'); $('lgTypeExp').classList.remove('is-on'); $('lgTypeExp').setAttribute('aria-pressed', 'false'); renderCats(); });
+  $('lgCats').addEventListener('click', function (e) {
+    var b = e.target.closest('.lg-cat');
+    if (!b) return;
+    cat = b.getAttribute('data-cat');
+    renderCats();
+  });
+  $('lgSave').addEventListener('click', addRecord);
+  $('lgAmount').addEventListener('keydown', function (e) { if (e.key === 'Enter') addRecord(); });
+  $('lgNote').addEventListener('keydown', function (e) { if (e.key === 'Enter') addRecord(); });
+  $('lgList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-del]');
+    if (!b) return;
+    var data = load();
+    data.records = data.records.filter(function (r) { return r.id !== b.getAttribute('data-del'); });
+    save(); render(); toast('已删除这笔记录');
+  });
+  $('lgPrev').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); });
+  $('lgNext').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); });
+  $('lgBudget').addEventListener('change', function () {
+    var v = parseFloat(this.value);
+    var data = load();
+    data.budget = isFinite(v) && v > 0 ? Math.round(v) : 3000;
+    save(); render();
+  });
+  $('lgExport').addEventListener('click', exportCsv);
+
+  render();
+  try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('../../sw.js').catch(function () {}); } catch (e) {}
+})();
+</script>
+</body>
+</html>

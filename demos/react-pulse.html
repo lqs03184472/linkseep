@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulseBoard · React 运营数据看板 Demo</title>
+<style>
+  :root{--bg:#0b1220;--panel:#111b2e;--panel2:#16233a;--line:rgba(148,177,225,.16);--ink:#eef4ff;--text:#c5d3e8;--muted:#8ea1bf;--accent:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:radial-gradient(900px 500px at 85% -10%,rgba(56,189,248,.18),transparent 60%),var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+  button{font:inherit;cursor:pointer}
+  .pb{max-width:1180px;margin:0 auto;padding:18px 16px 30px}
+  .pb-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .pb-brand{display:flex;align-items:center;gap:11px}
+  .pb-logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#38bdf8,#2563eb);display:grid;place-items:center;color:#04121f;font-weight:900;box-shadow:0 8px 22px rgba(56,189,248,.35)}
+  .pb-brand h1{margin:0;font-size:17px;color:var(--ink)}
+  .pb-brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+  .pb-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pb-seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+  .pb-seg button{border:0;background:transparent;color:var(--muted);padding:6px 11px;border-radius:7px;font-size:12.5px;font-weight:600}
+  .pb-seg button.is-on{background:rgba(56,189,248,.18);color:#bfeaff}
+  .pb-live{padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
+  .pb-live i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  .pb-live.is-on{border-color:rgba(52,211,153,.55);color:#a7f3d0;background:rgba(52,211,153,.08)}
+  .pb-live.is-on i{background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.18);animation:pbPulse 1.2s infinite}
+  @keyframes pbPulse{50%{opacity:.35}}
+  .pb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:12px}
+  .pb-kpi{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:15px;padding:13px 14px}
+  .pb-kpi span{display:block;font-size:11.5px;color:var(--muted)}
+  .pb-kpi b{display:block;font-size:24px;color:var(--ink);line-height:1.25;margin:3px 0 2px;letter-spacing:.01em}
+  .pb-kpi em{font-style:normal;font-size:11.5px;font-weight:600}
+  .pb-kpi em.up{color:var(--ok)}
+  .pb-kpi em.down{color:var(--bad)}
+  .pb-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px}
+  .pb-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .pb-card h2{margin:0 0 2px;font-size:13.5px;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .pb-card h2 small{font-weight:500;font-size:11px;color:var(--muted)}
+  .pb-sub{margin:0 0 8px;font-size:11.5px;color:var(--muted)}
+  .pb-chart{width:100%;height:auto;display:block}
+  .pb-bars{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+  .pb-bar-row{display:grid;grid-template-columns:66px 1fr 52px;align-items:center;gap:8px;font-size:12px}
+  .pb-bar-row span:first-child{color:var(--text)}
+  .pb-bar{height:9px;border-radius:99px;background:rgba(148,177,225,.13);overflow:hidden}
+  .pb-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#6366f1);transition:width .35s}
+  .pb-bar-row b{text-align:right;color:var(--ink);font-weight:600;font-size:11.5px}
+  .pb-side{display:flex;flex-direction:column;gap:12px}
+  .pb-orders{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;min-height:112px}
+  .pb-orders li{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px}
+  .pb-orders li b{color:var(--ink);font-weight:600}
+  .pb-orders li em{font-style:normal;color:var(--ok);font-weight:700}
+  .pb-orders .pb-none{justify-content:center;color:var(--muted);background:transparent;border-style:dashed}
+  .pb-alerts{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .pb-alerts li{font-size:12px;padding:7px 10px;border-radius:10px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.22);color:#bfe6ff}
+  .pb-alerts li.warn{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.26);color:#fde3a7}
+  .pb-foot{margin-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+  @media(max-width:880px){.pb-grid{grid-template-columns:1fr}.pb-kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="../vendor/react.production.min.js"></script>
+<script src="../vendor/react-dom.production.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var h = React.createElement;
+  var useState = React.useState, useEffect = React.useEffect, useMemo = React.useMemo, useRef = React.useRef;
+
+  var RANGES = [
+    { id: '7', name: '近 7 天', days: 7 },
+    { id: '30', name: '近 30 天', days: 30 },
+    { id: '90', name: '近 90 天', days: 90 }
+  ];
+  var CHANNELS = [
+    { name: '自然搜索', share: 0.34 },
+    { name: '社交媒体', share: 0.26 },
+    { name: '直播带货', share: 0.22 },
+    { name: '老客复购', share: 0.18 }
+  ];
+  var NAMES = ['陈女士', '周先生', '小满', '林同学', '阿哲', '王女士', '赵先生', '苏小姐'];
+
+  function buildSeries(days, liveAdd) {
+    var arr = [];
+    for (var i = 0; i < days; i++) {
+      var base = 8200 + Math.sin(i * 0.55) * 1400 + Math.cos(i * 0.21 + 1) * 700;
+      if (i % 7 === 5) base *= 1.22;
+      if (i % 7 === 6) base *= 0.86;
+      arr.push(Math.round(base + (i === days - 1 ? liveAdd : 0)));
+    }
+    return arr;
+  }
+  function fmtMoney(n) {
+    if (n >= 10000) return '¥' + (n / 10000).toFixed(2) + ' 万';
+    return '¥' + Math.round(n).toLocaleString('zh-CN');
+  }
+  function fmtNum(n) { return Math.round(n).toLocaleString('zh-CN'); }
+
+  function App() {
+    var rangeState = useState('7');
+    var range = rangeState[0], setRange = rangeState[1];
+    var liveState = useState(false);
+    var live = liveState[0], setLive = liveState[1];
+    var tickState = useState(0);
+    var tick = tickState[0], setTick = tickState[1];
+    var extraState = useState(0);
+    var extra = extraState[0], setExtra = extraState[1];
+    var ordersState = useState([]);
+    var orders = ordersState[0], setOrders = ordersState[1];
+    var idRef = useRef(1840);
+
+    var days = RANGES.filter(function (r) { return r.id === range; })[0].days;
+
+    useEffect(function () {
+      if (!live) return;
+      var timer = setInterval(function () {
+        var amt = 120 + Math.round(Math.random() * 680);
+        idRef.current += 1;
+        var id = 'LS' + idRef.current;
+        var who = NAMES[Math.floor(Math.random() * NAMES.length)];
+        var ch = CHANNELS[Math.floor(Math.random() * CHANNELS.length)].name;
+        setExtra(function (v) { return v + amt; });
+        setTick(function (v) { return v + 1; });
+        setOrders(function (list) { return [{ id: id, who: who, ch: ch, amt: amt }].concat(list).slice(0, 4); });
+      }, 2000);
+      return function () { clearInterval(timer); };
+    }, [live]);
+
+    var view = useMemo(function () {
+      var series = buildSeries(days, extra);
+      var gmv = series.reduce(function (a, b) { return a + b; }, 0);
+      var ordersN = Math.round(gmv / 168);
+      var conv = 3.1 + Math.sin(tick * 0.6) * 0.08 + (live ? 0.12 : 0);
+      var aov = gmv / ordersN;
+      var prev = buildSeries(days, 0).reduce(function (a, b) { return a + b; }, 0);
+      var gmvChg = ((gmv - prev) / prev) * 100;
+      return { series: series, gmv: gmv, orders: ordersN, conv: conv, aov: aov, gmvChg: gmvChg };
+    }, [days, extra, tick, live]);
+
+    var chart = useMemo(function () {
+      var data = view.series;
+      var W = 560, H = 176, PX = 10, PY = 16;
+      var max = Math.max.apply(null, data), min = Math.min.apply(null, data);
+      var span = Math.max(max - min, 1);
+      var pts = data.map(function (v, i) {
+        var x = PX + (W - PX * 2) * (data.length === 1 ? 0.5 : i / (data.length - 1));
+        var y = PY + (H - PY * 2) * (1 - (v - min) / span);
+        return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+      });
+      var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + p[1]; }).join(' ');
+      var area = line + ' L' + pts[pts.length - 1][0] + ' ' + (H - 6) + ' L' + pts[0][0] + ' ' + (H - 6) + ' Z';
+      var last = pts[pts.length - 1];
+      return { W: W, H: H, pts: pts, line: line, area: area, last: last };
+    }, [view]);
+
+    var channelData = useMemo(function () {
+      return CHANNELS.map(function (c) {
+        return { name: c.name, val: view.gmv * c.share, pct: Math.round(c.share * 100) };
+      });
+    }, [view]);
+
+    var kpiDelta = [
+      { label: '成交总额 GMV', value: fmtMoney(view.gmv), delta: (view.gmvChg >= 0 ? '+' : '') + view.gmvChg.toFixed(1) + '%', up: view.gmvChg >= 0 },
+      { label: '支付订单', value: fmtNum(view.orders), delta: live ? '实时 +1' : '+6.4%', up: true },
+      { label: '转化率', value: view.conv.toFixed(2) + '%', delta: live ? '实时刷新' : '+0.28pt', up: true },
+      { label: '客单价', value: '¥' + view.aov.toFixed(1), delta: '-1.2%', up: false }
+    ];
+
+    var alerts = [
+      { cls: '', text: '「直播带货」渠道转化率连续 2 天高于均值，建议追加投放预算。' },
+      { cls: 'warn', text: '今日 14:00–15:00 出现 3 笔退款，客单价环比下降 1.2%，请运营复核。' }
+    ];
+
+    return h('div', { className: 'pb' },
+      h('div', { className: 'pb-top' },
+        h('div', { className: 'pb-brand' },
+          h('div', { className: 'pb-logo', 'aria-hidden': 'true' }, 'P'),
+          h('div', null,
+            h('h1', null, 'PulseBoard · 运营数据看板'),
+            h('p', null, 'React 18 Hooks · 纯 SVG 图表 · 数据为本地模拟')
+          )
+        ),
+        h('div', { className: 'pb-ctrl' },
+          h('div', { className: 'pb-seg', role: 'group', 'aria-label': '选择时间范围' },
+            RANGES.map(function (r) {
+              return h('button', {
+                key: r.id, type: 'button', className: range === r.id ? 'is-on' : '',
+                'aria-pressed': range === r.id ? 'true' : 'false',
+                'data-pb-range': r.id,
+                onClick: function () { setRange(r.id); }
+              }, r.name);
+            })
+          ),
+          h('button', {
+            type: 'button', id: 'pbLive', className: 'pb-live' + (live ? ' is-on' : ''),
+            'aria-pressed': live ? 'true' : 'false',
+            onClick: function () { setLive(!live); if (live) { setOrders([]); } }
+          }, h('i', { 'aria-hidden': 'true' }), live ? '实时模式：已开启' : '开启实时模式')
+        )
+      ),
+      h('div', { className: 'pb-kpis' },
+        kpiDelta.map(function (k) {
+          return h('div', { className: 'pb-kpi', key: k.label },
+            h('span', null, k.label),
+            h('b', null, k.value),
+            h('em', { className: k.up ? 'up' : 'down' }, (k.up ? '▲ ' : '▼ ') + k.delta)
+          );
+        })
+      ),
+      h('div', { className: 'pb-grid' },
+        h('section', { className: 'pb-card', 'aria-labelledby': 'pbTrendTitle' },
+          h('h2', { id: 'pbTrendTitle' }, '成交额趋势', h('small', null, days + ' 天')),
+          h('p', { className: 'pb-sub' }, '按日汇总的成交金额，悬停圆点可查看当日数值'),
+          h('svg', { className: 'pb-chart', viewBox: '0 0 ' + chart.W + ' ' + chart.H, role: 'img', 'aria-label': '近 ' + days + ' 天成交额趋势折线图' },
+            h('defs', null,
+              h('linearGradient', { id: 'pbFill', x1: '0', y1: '0', x2: '0', y2: '1' },
+                h('stop', { offset: '0%', stopColor: '#38bdf8', stopOpacity: '.32' }),
+                h('stop', { offset: '100%', stopColor: '#38bdf8', stopOpacity: '0' })
+              )
+            ),
+            [0.25, 0.5, 0.75].map(function (p) {
+              return h('line', { key: p, x1: 10, x2: chart.W - 10, y1: Math.round(chart.H * p), y2: Math.round(chart.H * p), stroke: 'rgba(148,177,225,.12)', strokeDasharray: '3 4' });
+            }),
+            h('path', { d: chart.area, fill: 'url(#pbFill)' }),
+            h('path', { d: chart.line, fill: 'none', stroke: '#38bdf8', strokeWidth: '2.4', strokeLinejoin: 'round', strokeLinecap: 'round' }),
+            chart.pts.map(function (p, i) {
+              var v = view.series[i];
+              return h('circle', { key: i, cx: p[0], cy: p[1], r: i === chart.pts.length - 1 ? 4 : 2.2, fill: i === chart.pts.length - 1 ? '#e0f2fe' : '#38bdf8' },
+                h('title', null, '第 ' + (i + 1) + ' 天：¥' + v.toLocaleString('zh-CN'))
+              );
+            }),
+            h('text', { x: chart.last[0] - 4, y: Math.max(12, chart.last[1] - 9), textAnchor: 'end', fontSize: '11', fill: '#bfeaff', fontWeight: '700' }, fmtMoney(view.series[view.series.length - 1]))
+          ),
+          h('div', { className: 'pb-bars' },
+            channelData.map(function (c) {
+              return h('div', { className: 'pb-bar-row', key: c.name },
+                h('span', null, c.name),
+                h('div', { className: 'pb-bar' }, h('i', { style: { width: c.pct + '%' } })),
+                h('b', null, c.pct + '%')
+              );
+            })
+          ),
+          h('p', { className: 'pb-sub', style: { marginTop: '10px', marginBottom: 0 } }, '渠道成交占比（按 GMV 折算）')
+        ),
+        h('div', { className: 'pb-side' },
+          h('section', { className: 'pb-card', 'aria-labelledby': 'pbOrderTitle' },
+            h('h2', { id: 'pbOrderTitle' }, '实时订单', h('small', null, live ? '每 2 秒模拟 1 笔' : '未开启')),
+            live
+              ? h('ul', { className: 'pb-orders' }, orders.length
+                  ? orders.map(function (o) {
+                      return h('li', { key: o.id }, h('span', null, h('b', null, o.who), ' · ' + o.ch), h('em', null, '+¥' + o.amt));
+                    })
+                  : h('li', { className: 'pb-none' }, '等待第一笔实时订单…'))
+              : h('ul', { className: 'pb-orders' }, h('li', { className: 'pb-none' }, '点击右上角「开启实时模式」查看订单流入'))
+          ),
+          h('section', { className: 'pb-card', 'aria-labelledby': 'pbAlertTitle' },
+            h('h2', { id: 'pbAlertTitle' }, '运营提示', h('small', null, alerts.length + ' 条')),
+            h('ul', { className: 'pb-alerts' },
+              alerts.map(function (a, i) { return h('li', { key: i, className: a.cls }, a.text); })
+            )
+          )
+        )
+      ),
+      h('div', { className: 'pb-foot' },
+        h('span', null, '提示：切换时间范围会即时重算指标与折线；开启实时模式后每 2 秒模拟一笔新订单。'),
+        h('span', null, 'React ' + React.version + ' · 无外部图表库 · 无网络请求')
+      )
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+})();
+</script>
+</body>
+</html>

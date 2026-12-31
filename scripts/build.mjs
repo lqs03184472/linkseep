@@ -31,6 +31,7 @@ const TODAY = process.env.BUILD_DATE || '2026-12-29';
 const PAGES = [
   { title: '主页', href: 'index.html', loc: '/', p: '1.0', index: true },
   { title: '沉浸式展厅', href: 'gallery.html', loc: '/gallery.html', p: '0.9', index: true },
+  { title: '项目矩阵', href: 'projects.html', loc: '/projects.html', p: '0.9', index: true },
   { title: '热门作品', href: 'gallery-hot.html', loc: '/gallery-hot.html', p: '0.8', index: true },
   { title: '更多作品', href: 'gallery-more.html', loc: '/gallery-more.html', p: '0.8', index: true },
   { title: '项目档案', href: 'work.html', loc: '/work.html', p: '0.5', index: false },
@@ -112,6 +113,24 @@ vm.runInContext(fs.readFileSync(path.join(ROOT, 'projects.js'), 'utf8'), sandbox
 const EXHIBITION = sandbox.window.EXHIBITION || {};
 const PROJECTS = Array.isArray(EXHIBITION.projects) ? EXHIBITION.projects : [];
 
+/* ---------- 项目矩阵数据（projects-more.js：Vue / React / Next / Python / Dify / 手机 App） ---------- */
+const matrixBox = { window: {} };
+vm.createContext(matrixBox);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'projects-more.js'), 'utf8'), matrixBox);
+const MATRIX_RAW = matrixBox.window.LS_PROJECT_MATRIX || {};
+const MATRIX = {
+  updated: MATRIX_RAW.updated || TODAY,
+  categories: Array.isArray(MATRIX_RAW.categories) ? MATRIX_RAW.categories : [],
+  projects: Array.isArray(MATRIX_RAW.projects) ? MATRIX_RAW.projects : []
+};
+const MATRIX_CAT_COLORS = {
+  frontend: { c: '#42b883', rgb: '66,184,131' },
+  python: { c: '#23a094', rgb: '35,160,148' },
+  dify: { c: '#4f7cff', rgb: '79,124,255' },
+  mobile: { c: '#ff8a5b', rgb: '255,138,91' }
+};
+const MATRIX_KIND_LABEL = { live: '真实应用', preview: '静态预览', mock: '交互演示' };
+
 /* ---------- 代码闯关题库（quest-data.js 在浏览器里挂到 window.LS_QUEST） ---------- */
 const questBox = { window: {} };
 vm.createContext(questBox);
@@ -173,6 +192,7 @@ function rich(text) {
 const NAV_ITEMS = [
   { key: 'home', href: 'index.html', label: '主页' },
   { key: 'gallery', href: 'gallery.html', label: '展厅' },
+  { key: 'projects', href: 'projects.html', label: '项目' },
   { key: 'learn', href: 'learn.html', label: '教程' },
   { key: 'publish', href: 'publish.html', label: '发布作品' },
   { key: 'about', href: 'about.html', label: '关于' },
@@ -197,7 +217,7 @@ function siteHeader(active) {
 }
 
 function siteFooter() {
-  const footLinks = NAV_ITEMS.concat([
+  const footLinks = NAV_ITEMS.map((it) => it.key === 'projects' ? { href: it.href, label: '项目矩阵' } : it).concat([
     { href: 'gallery-hot.html', label: '热门作品' },
     { href: 'gallery-more.html', label: '更多作品' },
     { href: 'paths.html', label: '学习路线' },
@@ -242,7 +262,7 @@ function siteFooter() {
   '</footer>';
 }
 
-function head({ title, desc, bodyClass = '', ogImage = 'assets/og-cover.jpg', canonical = '', jsonld = null, noindex = false }) {
+function head({ title, desc, bodyClass = '', ogImage = 'assets/og-cover.jpg', canonical = '', jsonld = null, noindex = false, css = [] }) {
   const fullTitle = title.includes(SITE_NAME) ? title : title + ' · ' + SITE_NAME;
   const ogAbs = /^https?:/.test(ogImage) ? ogImage : SITE_URL + '/' + ogImage.replace(/^\//, '');
   const ld = jsonld
@@ -275,6 +295,7 @@ function head({ title, desc, bodyClass = '', ogImage = 'assets/og-cover.jpg', ca
     '<link rel="manifest" href="site.webmanifest">\n' +
     '<link rel="stylesheet" href="site.css">\n' +
     '<link rel="stylesheet" href="fx.css">\n' +
+    css.map((f) => '<link rel="stylesheet" href="' + f + '">\n').join('') +
     ld +
     '</head>\n' +
     '<body class="' + bodyClass + '">\n' +
@@ -289,8 +310,8 @@ function tail(scripts) {
     '</body>\n</html>\n';
 }
 
-function shell({ title, desc, active, bodyClass, main, scripts = [], ogImage = '', canonical = '', jsonld = null, noindex = false }) {
-  return head({ title, desc, bodyClass, ogImage: ogImage || 'assets/og-cover.jpg', canonical, jsonld, noindex }) +
+function shell({ title, desc, active, bodyClass, main, scripts = [], ogImage = '', canonical = '', jsonld = null, noindex = false, css = [] }) {
+  return head({ title, desc, bodyClass, ogImage: ogImage || 'assets/og-cover.jpg', canonical, jsonld, noindex, css }) +
     siteHeader(active) +
     main +
     siteFooter() +
@@ -390,6 +411,20 @@ function buildHome() {
       '<p class="layer-tags">' + x.tags.map((t) => '<span>' + t + '</span>').join('') + '</p>' +
     '</li>'
   ).join('');
+
+  const matrixCards = MATRIX.categories.map((c, i) => {
+    const list = MATRIX.projects.filter((p) => p.cat === c.id);
+    const col = MATRIX_CAT_COLORS[c.id] || { c: '#7fe2ff', rgb: '127,226,255' };
+    return '<li>' +
+      '<a class="hm-card" href="projects.html#cat-' + c.id + '" style="--c:' + col.c + ';--crgb:' + col.rgb + '">' +
+        '<span class="hm-top"><em>' + pad2(i + 1) + '</em><span lang="en">' + esc(c.en) + '</span></span>' +
+        '<h3>' + esc(c.name) + ' <small>' + list.length + ' 个项目</small></h3>' +
+        '<p class="hm-desc">' + esc(c.desc) + '</p>' +
+        '<ul class="hm-names">' + list.map((p) => '<li>' + esc(p.title) + '</li>').join('') + '</ul>' +
+        '<span class="hm-go">查看方向 <span aria-hidden="true">→</span></span>' +
+      '</a>' +
+    '</li>';
+  }).join('');
 
   const main =
     '<main id="main" class="site-main home-main" tabindex="-1">' +
@@ -532,6 +567,18 @@ function buildHome() {
         '</div>' +
         carousel +
         '<ul class="work-grid">' + works + '</ul>' +
+      '</section>' +
+
+      '<section class="home-sec" aria-labelledby="matrixTitle">' +
+        '<div class="sec-head sec-head-row">' +
+          '<div>' +
+            '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Project Matrix</p>' +
+            '<h2 id="matrixTitle">项目矩阵 · 更多元的一手项目</h2>' +
+            '<p class="sec-desc">除了精选作品，这里还有 ' + MATRIX.projects.length + ' 个多元项目：Vue 3 / React 18 / Next.js 15、Python FastAPI 与 pandas、Dify 知识库客服与内容审核工作流，以及能直接装进手机离线使用的 App。全部提供在线体验与可下载源码。</p>' +
+          '</div>' +
+          '<a class="textlink" href="projects.html">查看全部 ' + MATRIX.projects.length + ' 个项目 <span aria-hidden="true">→</span></a>' +
+        '</div>' +
+        '<ul class="home-matrix-grid">' + matrixCards + '</ul>' +
       '</section>' +
 
       '<section class="home-sec home-tools" aria-labelledby="homeToolsTitle">' +
@@ -2827,6 +2874,12 @@ function buildLearnData() {
       tags: (p.tags || []).slice(0, 6), tech: (p.tech || []).slice(0, 6),
       href: 'work.html#' + encodeURIComponent(p.id), num: p.index || pad2(i + 1)
     })),
+    /* 项目矩阵索引（projects.html：Vue / React / Next / Python / Dify / 手机 App） */
+    matrix: MATRIX.projects.map((p) => ({
+      id: p.id, title: p.title, en: p.en || '', cat: p.cat || '', catName: (MATRIX.categories.filter((c) => c.id === p.cat)[0] || {}).name || '项目',
+      badge: p.badge || '', summary: p.summary || '', stack: (p.stack || []).slice(0, 6),
+      href: 'projects.html#' + encodeURIComponent(p.id)
+    })),
     tracks: tracks.map((t) => ({
       id: t.id, name: t.name, en: t.en, kicker: t.kicker, desc: t.desc, accent: t.accent, rgb: t.rgb,
       page: t.page, lessonIds: t.lessons.map((l) => l.id)
@@ -2859,6 +2912,196 @@ function buildSitemap() {
     pages.map((x) =>
       '  <url>\n    <loc>' + SITE_URL + x.loc + '</loc>\n    <lastmod>' + TODAY + '</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>' + x.p + '</priority>\n  </url>'
     ).join('\n') + '\n</urlset>\n';
+}
+
+/* =========================================================
+   项目矩阵 projects.html（Vue / React / Next / Python / Dify / 手机 App）
+   ========================================================= */
+function buildProjectsPage() {
+  const kindLabel = (k) => MATRIX_KIND_LABEL[k] || '在线体验';
+  const dlType = (href, download) => {
+    const s = String(download || href || '');
+    if (/\.zip($|[?#])/i.test(s)) return 'ZIP';
+    if (/\.ya?ml($|[?#])/i.test(s)) return 'YML';
+    if (/\.html($|[?#])/i.test(s)) return 'HTML';
+    return '文件';
+  };
+  const fileKb = (href) => {
+    try {
+      const st = fs.statSync(path.join(ROOT, String(href).split(/[?#]/)[0]));
+      return Math.max(1, Math.round(st.size / 1024)) + ' KB';
+    } catch (e) { return ''; }
+  };
+  const allDl = [];
+
+  const cards = MATRIX.projects.map((p, i) => {
+    const demo = p.demo || {};
+    const kind = kindLabel(demo.kind);
+    const catName = (MATRIX.categories.filter((c) => c.id === p.cat)[0] || {}).name || '项目';
+    const stack = (p.stack || []).slice(0, 4).map((s) => '<li>' + esc(s) + '</li>').join('');
+    const demoHref = demo.url || ('projects.html#' + encodeURIComponent(p.id));
+    const dls = (p.downloads || []).filter(Boolean);
+    dls.forEach((d) => {
+      if (!d || !d.href) return;
+      const isFile = !!(d.download || /^downloads\//.test(d.href));
+      if (!isFile) return;
+      allDl.push({ p, d, type: dlType(d.href, d.download), kb: fileKb(d.href) });
+    });
+    const cover = p.cover || ('assets/projects/' + p.id + '.webp');
+    return '<li data-pm-card="' + esc(p.id) + '" data-cat="' + esc(p.cat || '') + '">' +
+      '<article class="pm-card" style="--c:' + esc(p.accent || '#7fe2ff') + ';--crgb:' + esc(p.rgb || '127,226,255') + '">' +
+        '<a class="pm-cover" href="' + esc(demoHref) + '" target="_blank" rel="noopener" aria-label="' + esc((demo.label || '在线体验') + '：' + p.title + '（新窗口打开）') + '">' +
+          '<img src="' + esc(cover) + '" alt="" width="720" height="960" loading="' + (i < 3 ? 'eager' : 'lazy') + '" decoding="async">' +
+          '<span class="pm-cover-tag"><i aria-hidden="true"></i>' + esc(p.badge || catName) + '</span>' +
+          '<span class="pm-cover-kind">' + esc(kind) + '</span>' +
+        '</a>' +
+        '<div class="pm-body">' +
+          '<p class="pm-kicker"><span class="pm-cat">' + esc(catName) + '</span><span>' + esc(p.year || '') + '</span><span aria-hidden="true">·</span><span>' + esc(kind) + '</span></p>' +
+          '<h3><a href="projects.html#' + encodeURIComponent(p.id) + '" data-pm-open="' + esc(p.id) + '">' + esc(p.title) + '</a></h3>' +
+          '<p class="pm-en" lang="en">' + esc(p.en || '') + '</p>' +
+          '<p class="pm-sum">' + esc(p.summary || '') + '</p>' +
+          '<ul class="pm-stack" aria-label="技术栈">' + stack + '</ul>' +
+          '<div class="pm-actions">' +
+            '<a class="pm-btn pm-btn-main" href="' + esc(demoHref) + '" target="_blank" rel="noopener">' + esc(demo.label || '在线体验') + '</a>' +
+            '<button type="button" class="pm-btn" data-pm-open="' + esc(p.id) + '" aria-haspopup="dialog">详情与下载' + (dls.length ? '（' + dls.length + '）' : '') + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>' +
+    '</li>';
+  }).join('');
+
+  const chips = ['<button type="button" class="pm-chip" data-pm-cat="all" aria-pressed="true">全部 <em>' + MATRIX.projects.length + '</em></button>'].concat(
+    MATRIX.categories.map((c) => {
+      const n = MATRIX.projects.filter((p) => p.cat === c.id).length;
+      return '<button type="button" class="pm-chip" data-pm-cat="' + esc(c.id) + '" aria-pressed="false">' + esc(c.name) + ' <em>' + n + '</em></button>';
+    })
+  ).join('');
+
+  const dlList = allDl.map((x) => {
+    const attrs = ' href="' + esc(x.d.href) + '" data-pm-dl="' + esc(x.p.id) + '" download' + (x.d.download ? '="' + esc(x.d.download) + '"' : '');
+    return '<li class="pm-dl-item" style="--crgb:' + esc(x.p.rgb || '127,226,255') + '">' +
+      '<span class="pm-dl-type" aria-hidden="true">' + x.type + '</span>' +
+      '<span class="pm-dl-text"><b>' + esc(x.p.title) + ' · ' + esc(x.d.label || '下载') + '</b><span>' + esc(x.d.note || x.p.badge || '') + (x.kb ? ' · ' + x.kb : '') + '</span></span>' +
+      '<a class="pm-dl-link"' + attrs + ' aria-label="下载 ' + esc(x.p.title + ' ' + (x.d.label || '')) + '">下载</a>' +
+    '</li>';
+  }).join('');
+
+  const appCount = MATRIX.projects.filter((p) => p.cat === 'mobile').length;
+  const demoCount = MATRIX.projects.filter((p) => p.demo && p.demo.url).length;
+
+  const main =
+    '<main id="main" class="site-main pm-main" tabindex="-1">' +
+      '<nav class="crumb" aria-label="面包屑"><ol><li><a href="index.html">主页</a></li><li><span aria-current="page">项目矩阵</span></li></ol></nav>' +
+      '<header class="pm-hero">' +
+        '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Project Matrix · 项目矩阵</p>' +
+        '<h1>不止精选作品：<br><span class="grad">' + MATRIX.projects.length + ' 个多元项目，在线玩、直接下载。</span></h1>' +
+        '<p class="lead">这里按技术方向陈列我们做过的另一批项目：Vue 3 / React 18 / Next.js 15 前端工程、Python FastAPI 与 pandas 数据自动化、Dify 知识库客服与内容审核工作流，以及可以直接装进手机离线使用的轻量 App。每个项目都能在线体验，源码与工作流文件可一键下载。</p>' +
+        '<ul class="pm-hero-pills" aria-label="项目矩阵特点">' +
+          '<li>Vue 3 · React 18 · Next.js 15</li>' +
+          '<li>Python · FastAPI · pandas</li>' +
+          '<li>Dify DSL 可导入控制台</li>' +
+          '<li>手机 App 可安装 · 离线可用</li>' +
+        '</ul>' +
+        '<ul class="pm-stats" aria-label="项目矩阵统计">' +
+          '<li><b>' + MATRIX.projects.length + '</b><span>个多元项目</span></li>' +
+          '<li><b>' + MATRIX.categories.length + '</b><span>个技术方向</span></li>' +
+          '<li><b>' + demoCount + '</b><span>个在线体验入口</span></li>' +
+          '<li><b>' + allDl.length + '</b><span>个可下载文件</span></li>' +
+        '</ul>' +
+      '</header>' +
+
+      '<div class="pm-filter-wrap">' +
+        '<div class="pm-filter" role="group" aria-label="按方向筛选项目">' + chips + '</div>' +
+        '<p class="pm-filter-note" id="pmFilterNote" role="status" aria-live="polite">全部项目：' + MATRIX.projects.length + ' 个，覆盖前端框架、Python、Dify 工作流与可安装到手机的应用。</p>' +
+        '<p class="sr-only" id="pmCount" role="status" aria-live="polite">共 ' + MATRIX.projects.length + ' 个项目</p>' +
+      '</div>' +
+      '<ul class="pm-grid" id="pmGrid">' + cards + '</ul>' +
+
+      '<section class="pm-sec" aria-labelledby="pmDlTitle">' +
+        '<div class="pm-sec-head">' +
+          '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Downloads</p>' +
+          '<h2 id="pmDlTitle">下载中心 · 源码包、Dify DSL 与手机 App</h2>' +
+          '<p class="sec-desc">共 ' + allDl.length + ' 个文件：前端与 Python 源码 ZIP、2 份可导入 Dify 的 DSL 文件、' + appCount + ' 个手机 App 的单文件 HTML 与完整安装包 ZIP。全部为静态文件，下载后离线可用。</p>' +
+        '</div>' +
+        '<ul class="pm-dl-list">' + dlList + '</ul>' +
+        '<p class="pm-note">源码包内均含 README 与运行步骤：前端执行 <code>npm install &amp;&amp; npm run dev</code>，Python 执行 <code>pip install -r requirements.txt</code> 后按说明启动；Dify DSL 在 Dify 控制台「工作室 → 导入 DSL 文件」导入，再选择自己的知识库与模型。</p>' +
+      '</section>' +
+
+      '<section class="pm-sec" aria-labelledby="pmInstallTitle">' +
+        '<div class="pm-sec-head">' +
+          '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Install to Phone</p>' +
+          '<h2 id="pmInstallTitle">把手机 App 装到桌面，像原生应用一样打开</h2>' +
+          '<p class="sec-desc">三个手机 App 都是 PWA：不需要应用商店，不用注册，数据只保存在你自己的手机浏览器里。下面三种方式任选。</p>' +
+        '</div>' +
+        '<ol class="pm-install-grid">' +
+          '<li class="pm-install-card">' +
+            '<span class="pm-step-no" aria-hidden="true">01</span>' +
+            '<h3>iPhone / iPad（Safari）</h3>' +
+            '<ol class="pm-install-steps">' +
+              '<li>用 Safari 打开任意一个手机 App 的「手机预览」。</li>' +
+              '<li>点底部工具栏的「分享」按钮。</li>' +
+              '<li>在菜单里选「添加到主屏幕」，再点右上角「添加」。</li>' +
+            '</ol>' +
+            '<p class="pm-note">主屏幕会出现专属图标，点开即全屏运行，断网也能用。</p>' +
+          '</li>' +
+          '<li class="pm-install-card">' +
+            '<span class="pm-step-no" aria-hidden="true">02</span>' +
+            '<h3>Android（Chrome / Edge）</h3>' +
+            '<ol class="pm-install-steps">' +
+              '<li>用 Chrome 或 Edge 打开手机 App 页面。</li>' +
+              '<li>点右上角菜单 <kbd>⋮</kbd>，选「安装应用」或「添加到主屏幕」。</li>' +
+              '<li>确认安装后，桌面会多出一个独立 App 图标。</li>' +
+            '</ol>' +
+            '<p class="pm-note">也可以直接用手机浏览器打开，功能完全一致。</p>' +
+          '</li>' +
+          '<li class="pm-install-card">' +
+            '<span class="pm-step-no" aria-hidden="true">03</span>' +
+            '<h3>离线单文件 / 安装包 ZIP</h3>' +
+            '<ol class="pm-install-steps">' +
+              '<li>在项目详情或下载中心点「下载单文件 HTML」，发到手机用浏览器打开即可使用。</li>' +
+              '<li>需要自己部署时，下载「完整安装包 ZIP」：解压后含 <code>index.html</code>、<code>manifest.webmanifest</code> 与图标。</li>' +
+              '<li>把解压后的文件夹放到任意静态空间，即可通过链接访问与安装。</li>' +
+            '</ol>' +
+            '<p class="pm-note">所有 App 都不依赖服务器：记账、习惯与倒数日的数据保存在浏览器 localStorage。</p>' +
+          '</li>' +
+        '</ol>' +
+      '</section>' +
+
+      '<p class="pm-note">有想做的项目？可以到 <a class="textlink" href="about.html">关于页</a> 了解我们的协作方式，或把你的作品 <a class="textlink" href="publish.html">发布到展厅</a>。</p>' +
+    '</main>';
+
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: '项目矩阵 · ' + SITE_NAME,
+    url: SITE_URL + '/projects.html',
+    inLanguage: 'zh-CN',
+    description: 'LinkSeep Team 项目矩阵：Vue 3 / React 18 / Next.js 15、Python FastAPI 与 pandas、Dify 工作流与可安装到手机的应用。',
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: MATRIX.projects.length,
+      itemListElement: MATRIX.projects.map((p, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: p.title,
+        url: SITE_URL + '/projects.html#' + encodeURIComponent(p.id),
+        image: SITE_URL + '/' + (p.cover || ('assets/projects/' + p.id + '.webp')),
+        description: p.summary || ''
+      }))
+    }
+  };
+
+  return shell({
+    title: '项目矩阵 · Vue / React / Next / Python / Dify / 手机 App',
+    desc: 'LinkSeep 项目矩阵：Vue 3、React 18、Next.js 15 前端项目，Python FastAPI 与 pandas 项目，Dify 知识库客服与内容审核工作流，以及可安装到手机离线使用的 App，支持在线体验与源码下载。',
+    active: 'projects',
+    bodyClass: 'page-projects',
+    main,
+    scripts: ['projects-more.js', 'projects-page.js'],
+    canonical: 'projects.html',
+    css: ['projects.css'],
+    jsonld: ld
+  });
 }
 
 /* ---------- 输出 ---------- */
@@ -3048,6 +3291,7 @@ write('admin.html', buildAdminPage());
 write('my-publish.html', buildMyPublishPage());
 write('gallery-hot.html', buildGalleryHotPage());
 write('gallery-more.html', buildGalleryMorePage());
+write('projects.html', buildProjectsPage());
 write('tools.html', buildToolsPage());
 write('404.html', build404Page());
 tracks.forEach((t) => write(t.page, buildTrackPage(t)));
@@ -3059,5 +3303,5 @@ write('robots.txt', '# LinkSeep Team · 链路渗透工作室（多页静态站�
   'User-agent: *\nAllow: /\nDisallow: /assets/_originals/\n\nSitemap: ' + SITE_URL + '/sitemap.xml\n');
 write('feed.xml', buildFeed());
 
-console.log('[build] pages:', 18 + tracks.length + ALL.length, '(+3 hand-written) | lessons:', TOTAL_LESSONS, '| minutes:', TOTAL_MINUTES, '| quiz:', TOTAL_QUIZ, '| glossary:', glossaryTerms.length, '| paths:', learningPaths.length);
+console.log('[build] pages:', 19 + tracks.length + ALL.length, '(+3 hand-written) | lessons:', TOTAL_LESSONS, '| minutes:', TOTAL_MINUTES, '| quiz:', TOTAL_QUIZ, '| glossary:', glossaryTerms.length, '| paths:', learningPaths.length, '| matrix:', MATRIX.projects.length);
 console.log('[build] done');

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>内容合规审核工作流 · Dify 演示</title>
+<style>
+  :root{--bg:#faf3fc;--surf:#fff;--ink:#2a1238;--text:#4b3357;--muted:#836c90;--line:#ecdaf3;--c:#b03be0;--c2:#8d22ba;--ok:#128760;--warn:#b26a00;--bad:#b3261e;--shadow:0 14px 36px rgba(90,30,120,.12)}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(800px 400px at 10% -10%,rgba(176,59,224,.13),transparent 60%),var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button,textarea{font:inherit}
+  button{cursor:pointer}
+  .dr{max-width:1120px;margin:0 auto;padding:18px 16px 32px}
+  .dr-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .dr-brand{display:flex;align-items:center;gap:11px}
+  .dr-logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#b03be0,#7c3aed);display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+  .dr-brand h1{margin:0;font-size:17px;color:var(--ink)}
+  .dr-brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+  .dr-tag{font-size:11.5px;color:#6d1a8f;background:#f4e4fb;border:1px solid #e3c2f3;border-radius:99px;padding:3px 11px;font-weight:600}
+  .dr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+  .dr-card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:var(--shadow)}
+  .dr-card h2{margin:0 0 3px;font-size:13.5px;color:var(--ink)}
+  .dr-card p.hint{margin:0 0 9px;font-size:11.5px;color:var(--muted)}
+  .dr-card textarea{width:100%;min-height:132px;resize:vertical;border:1px solid var(--line);border-radius:11px;padding:10px 11px;background:#fdfaff;color:var(--ink);outline:none;font-size:13.5px;line-height:1.7}
+  .dr-card textarea:focus{border-color:var(--c);box-shadow:0 0 0 3px rgba(176,59,224,.14)}
+  .dr-samples{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .dr-sample{font-size:11.5px;border:1px solid var(--line);background:#fbf6fe;color:#5d3073;border-radius:99px;padding:4px 11px}
+  .dr-sample:hover{border-color:var(--c);color:var(--c2)}
+  .dr-run{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .dr-btn{padding:9px 18px;border-radius:10px;border:0;background:linear-gradient(135deg,#b03be0,#7c3aed);color:#fff;font-weight:700;box-shadow:0 8px 20px rgba(124,58,237,.25)}
+  .dr-btn:disabled{opacity:.6;cursor:wait}
+  .dr-count{font-size:11.5px;color:var(--muted)}
+  .dr-flow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:12px 0 4px}
+  .dr-node{font-size:11px;font-weight:600;color:#7a6687;background:#faf5fd;border:1px solid var(--line);border-radius:8px;padding:4px 8px;transition:all .18s}
+  .dr-node.is-on{background:#f1defa;border-color:#c98fe6;color:#6d1a8f;box-shadow:0 0 0 3px rgba(176,59,224,.10)}
+  .dr-arrow{color:#c4b0cf;font-size:11px}
+  .dr-result{margin-top:8px}
+  .dr-verdict{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#fbf8fd;margin-bottom:10px}
+  .dr-badge{font-size:12px;font-weight:800;border-radius:8px;padding:3px 10px;flex:none}
+  .dr-badge.pass{background:#e2f5ec;color:#0f6f4c}
+  .dr-badge.edit{background:#fdf1dc;color:#8a5300}
+  .dr-badge.manual{background:#e8ecff;color:#2f3fa8}
+  .dr-badge.reject{background:#fde8e6;color:#981b12}
+  .dr-verdict b{font-size:14px;color:var(--ink)}
+  .dr-verdict span.act{font-size:11.5px;color:var(--muted);margin-left:auto}
+  .dr-meter{height:9px;border-radius:99px;background:#f0e3f6;overflow:hidden;margin:4px 0 10px}
+  .dr-meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22b573,#e2a03f 55%,#e0433a);transition:width .4s}
+  .dr-meta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+  .dr-json{margin:10px 0 0;background:#1a0e24;color:#f1dcff;border-radius:12px;padding:11px 12px;font:12px/1.65 ui-monospace,Consolas,monospace;overflow:auto;max-height:210px;white-space:pre}
+  .dr-json .k{color:#e3a8ff}.dr-json .s{color:#ffd58a}.dr-json .n{color:#8fd0ff}
+  .dr-list{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+  .dr-list li{font-size:12px;padding:7px 10px;border-radius:9px;background:#fbf8fd;border:1px solid var(--line)}
+  .dr-list li b{color:var(--ink)}
+  .dr-foot{margin-top:14px;font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+  @media(max-width:880px){.dr-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="dr">
+  <div class="dr-top">
+    <div class="dr-brand">
+      <div class="dr-logo" aria-hidden="true">DW</div>
+      <div><h1>内容合规审核工作流 · 在线演示</h1><p>Dify Workflow · 分类节点 · 敏感词 + LLM 双审 · 分级路由</p></div>
+    </div>
+    <span class="dr-tag">规则模拟演示 · DSL 可下载导入</span>
+  </div>
+  <div class="dr-grid">
+    <section class="dr-card" aria-labelledby="drInTitle">
+      <h2 id="drInTitle">待审核文本</h2>
+      <p class="hint">输入用户投稿、评论或商品文案（最多 200 字），点击「开始审核」查看分类、双审评分与路由结果。</p>
+      <label class="sr-only" for="drText" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">待审核文本</label>
+      <textarea id="drText" maxlength="200" placeholder="粘贴或输入需要审核的文本…"></textarea>
+      <div class="dr-samples" id="drSamples" aria-label="示例文本"></div>
+      <div class="dr-run">
+        <button type="button" class="dr-btn" id="drGo">开始审核</button>
+        <span class="dr-count" id="drCount">0 / 200 字</span>
+      </div>
+      <div class="dr-flow" id="drFlow" aria-hidden="true"></div>
+      <ul class="dr-list" id="drReasons"></ul>
+    </section>
+    <section class="dr-card" aria-labelledby="drOutTitle">
+      <h2 id="drOutTitle">审核结果</h2>
+      <p class="hint">工作流统一输出结构化 JSON（risk / label / action / reason / suggest），业务系统可直接消费。</p>
+      <div class="dr-result" id="drResult" aria-live="polite">
+        <div class="dr-verdict"><span class="dr-badge pass">等待审核</span><b>还没有审核结果</b></div>
+        <p class="hint" style="margin:0">输入文本并点击「开始审核」，这里会显示风险分、处理建议与完整 JSON。</p>
+      </div>
+    </section>
+  </div>
+  <div class="dr-foot">
+    <span>提示：依次试试示例里的「正常好评」「广告引流」「辱骂攻击」「疑似违规」看看不同路由。</span>
+    <span>Dify Workflow · 8 个节点 · 本地规则模拟，无网络请求</span>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var SAMPLES = [
+    { key: '正常好评', text: '这本书的纸张和排版都很舒服，读完很受启发，推荐给同事了！' },
+    { key: '广告引流', text: '加微信 vx: abc888 免费领取内部资料，还有大额优惠券，私聊我！' },
+    { key: '辱骂攻击', text: '你就是个垃圾骗子，东西烂得不行，等着被投诉吧。' },
+    { key: '疑似违规', text: '长期代开各类正规发票，办证刻章一条龙，需要的朋友联系我。' }
+  ];
+  var AD = ['加微信', 'vx', '微信', '私聊', '免费领取', '优惠券', '链接', '点击主页', '扫码', 'qq', '引流'];
+  var ABUSE = ['垃圾', '骗子', '傻', '滚', '废物', '脑残', '去死', '烂得'];
+  var ILLEGAL = ['代开', '办证', '刻章', '赌博', '毒品', '刷单', '套现', '发票'];
+  var NODES = ['开始', '参数提取', '内容分类', '敏感词过滤', 'LLM 审核', '条件分支', '结果聚合', '输出 JSON'];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var textEl = $('drText');
+
+  $('drSamples').innerHTML = SAMPLES.map(function (s, i) {
+    return '<button type="button" class="dr-sample" data-sample="' + i + '">' + s.key + '</button>';
+  }).join('');
+  $('drSamples').addEventListener('click', function (e) {
+    var b = e.target.closest('.dr-sample');
+    if (!b) return;
+    textEl.value = SAMPLES[Number(b.getAttribute('data-sample'))].text;
+    updateCount();
+    audit();
+  });
+  $('drFlow').innerHTML = NODES.map(function (n, i) {
+    return (i ? '<span class="dr-arrow" aria-hidden="true">→</span>' : '') + '<span class="dr-node" data-node="' + i + '">' + n + '</span>';
+  }).join('');
+
+  function updateCount() { $('drCount').textContent = textEl.value.length + ' / 200 字'; }
+  textEl.addEventListener('input', updateCount);
+  updateCount();
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function hl(json) {
+    return esc(json)
+      .replace(/(&quot;)([^&]+?)(&quot;)(\s*:)/g, '<span class="k">"$2"</span>$4')
+      .replace(/:\s*(&quot;[^&]*?&quot;)/g, ': <span class="s">$1</span>')
+      .replace(/:\s*(-?\d+(?:\.\d+)?)/g, ': <span class="n">$1</span>');
+  }
+  function hits(text, list) { var out = []; list.forEach(function (w) { if (text.indexOf(w) >= 0) out.push(w); }); return out; }
+
+  function analyze(text) {
+    var ad = hits(text, AD), abuse = hits(text, ABUSE), illegal = hits(text, ILLEGAL);
+    var risk = 4, label = '正常内容', reasons = [], suggest = '无需修改';
+    if (ad.length) { risk += 34 + Math.min(ad.length * 6, 18); label = '广告引流'; reasons.push('命中广告 / 引流词：' + ad.join('、')); }
+    if (abuse.length) { risk += 40 + Math.min(abuse.length * 6, 20); label = '辱骂攻击'; reasons.push('命中辱骂 / 攻击词：' + abuse.join('、')); }
+    if (illegal.length) { risk += 52 + Math.min(illegal.length * 8, 24); label = '疑似违法违规'; reasons.push('命中高风险词：' + illegal.join('、')); }
+    if (!reasons.length) {
+      reasons.push('未命中敏感词库（代码节点）');
+      reasons.push('LLM 审核：语义正常，未发现广告、辱骂或违规意图');
+    } else if (risk < 96) {
+      reasons.push('LLM 审核：结合上下文判断存在' + label + '倾向，建议处理');
+    } else {
+      reasons.push('LLM 审核：高风险内容，建议拒绝并记录审计日志');
+    }
+    risk = Math.max(0, Math.min(100, risk));
+    var action, actText, cls;
+    if (risk < 30) { action = 'pass'; actText = '自动通过'; cls = 'pass'; }
+    else if (risk < 55) { action = 'edit'; actText = '退回修改'; cls = 'edit'; suggest = '请删除广告 / 引流信息后重新提交'; }
+    else if (risk < 85) { action = 'manual'; actText = '人工复核'; cls = 'manual'; suggest = '已转人工复核队列，复核前不对其他用户展示'; }
+    else { action = 'reject'; actText = '直接拒绝'; cls = 'reject'; suggest = '内容不予发布，已记录审计日志并通知作者'; }
+    return { risk: risk, label: label, action: action, actText: actText, cls: cls, reason: reasons, suggest: suggest };
+  }
+
+  var busy = false;
+  function audit() {
+    var text = textEl.value.trim();
+    if (!text) { textEl.focus(); return; }
+    if (busy) return;
+    busy = true;
+    $('drGo').disabled = true;
+    var nodes = document.querySelectorAll('#drFlow .dr-node');
+    nodes.forEach(function (n) { n.classList.remove('is-on'); });
+    var i = 0;
+    var timer = setInterval(function () {
+      nodes.forEach(function (n) { n.classList.remove('is-on'); });
+      nodes[i].classList.add('is-on');
+      i += 1;
+      if (i >= nodes.length) {
+        clearInterval(timer);
+        setTimeout(function () {
+          nodes.forEach(function (n) { n.classList.remove('is-on'); });
+          render(analyze(text));
+          $('drGo').disabled = false;
+          busy = false;
+        }, 260);
+      }
+    }, 130);
+  }
+
+  function render(r) {
+    $('drResult').innerHTML =
+      '<div class="dr-verdict"><span class="dr-badge ' + r.cls + '">' + esc(r.actText) + '</span><b>' + esc(r.label) + '</b><span class="act">风险分 ' + r.risk + ' / 100</span></div>' +
+      '<div class="dr-meter" role="img" aria-label="风险分 ' + r.risk + ' / 100"><i style="width:' + r.risk + '%"></i></div>' +
+      '<div class="dr-meta"><span>动作：' + r.action + '</span><span>路由阈值：<30 通过 · <55 修改 · <85 人工 · ≥85 拒绝</span></div>' +
+      '<pre class="dr-json">' + hl(JSON.stringify({ risk: r.risk, label: r.label, action: r.action, suggest: r.suggest }, null, 2)) + '</pre>';
+    $('drReasons').innerHTML = '<li><b>审核依据</b></li>' + r.reason.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') +
+      '<li><b>处理建议：</b>' + esc(r.suggest) + '</li>';
+  }
+
+  $('drGo').addEventListener('click', audit);
+  textEl.value = SAMPLES[1].text;
+  updateCount();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>销售周报自动化 · pandas 交互演示</title>
+<style>
+  :root{--bg:#fbf7ef;--surf:#fff;--ink:#2a2113;--text:#4b4030;--muted:#85765f;--line:#eadfcd;--c:#d98a1f;--c2:#b96a0c;--shadow:0 14px 34px rgba(90,60,10,.10)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button,textarea{font:inherit}
+  button{cursor:pointer}
+  .pr{max-width:1180px;margin:0 auto;padding:18px 16px 32px}
+  .pr-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .pr-brand{display:flex;align-items:center;gap:11px}
+  .pr-logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#e2a03f,#c07412);display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+  .pr-brand h1{margin:0;font-size:17px;color:var(--ink)}
+  .pr-brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+  .pr-tag{font-size:11.5px;color:#7a4f03;background:#fbeed6;border:1px solid #f1d6a4;border-radius:99px;padding:3px 11px;font-weight:600}
+  .pr-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
+  .pr-card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:var(--shadow)}
+  .pr-card h2{margin:0 0 3px;font-size:13.5px;color:var(--ink)}
+  .pr-card p.hint{margin:0 0 9px;font-size:11.5px;color:var(--muted)}
+  .pr-card textarea{width:100%;min-height:214px;resize:vertical;border:1px solid var(--line);border-radius:11px;padding:10px 11px;background:#fffdf9;color:var(--ink);font:12px/1.6 ui-monospace,Consolas,monospace;outline:none}
+  .pr-card textarea:focus{border-color:var(--c);box-shadow:0 0 0 3px rgba(217,138,31,.16)}
+  .pr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .pr-btn{padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--text);font-weight:600;font-size:12.5px}
+  .pr-btn:hover{border-color:var(--c);color:var(--c2)}
+  .pr-btn.p{background:linear-gradient(135deg,#e2a03f,#c07412);border-color:transparent;color:#fff;box-shadow:0 8px 18px rgba(192,116,18,.24)}
+  .pr-steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+  .pr-steps span{font-size:11px;font-weight:600;color:#7a5a20;background:#faf1e0;border:1px solid #f0dfbf;border-radius:99px;padding:3px 10px}
+  .pr-steps span b{color:#a05a08}
+  .pr-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:11px}
+  .pr-kpi{border:1px solid var(--line);border-radius:12px;padding:10px 11px;background:#fffdf9}
+  .pr-kpi span{display:block;font-size:11px;color:var(--muted)}
+  .pr-kpi b{display:block;font-size:20px;color:var(--ink);line-height:1.25}
+  .pr-kpi em{font-style:normal;font-size:11px;font-weight:600;color:#1c7a4f}
+  .pr-kpi em.down{color:#b23a24}
+  .pr-sub{font-size:12px;font-weight:700;color:var(--ink);margin:12px 0 6px}
+  .pr-bars{display:flex;flex-direction:column;gap:8px}
+  .pr-brow{display:grid;grid-template-columns:66px 1fr 62px;align-items:center;gap:8px;font-size:12px}
+  .pr-bar{height:9px;border-radius:99px;background:#f1e6d3;overflow:hidden}
+  .pr-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e2a03f,#c07412);transition:width .28s}
+  .pr-brow b{text-align:right;font-size:11.5px;color:var(--ink)}
+  .pr-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+  .pr-table th,.pr-table td{text-align:left;padding:6px 7px;border-bottom:1px solid #f0e7d8}
+  .pr-table th{font-size:11px;color:var(--muted);font-weight:600}
+  .pr-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .pr-flag{font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 8px}
+  .pr-flag.ok{background:#e4f4ea;color:#1c7a4f}
+  .pr-flag.bad{background:#fdeaea;color:#a1261b}
+  .pr-flag.warn{background:#fdf1dc;color:#8a5a00}
+  .pr-sheets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .pr-sheets span{font-size:11px;color:#5a4a2c;background:#f6efe1;border-radius:7px;padding:3px 9px;font-weight:600}
+  .pr-foot{margin-top:14px;font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+  @media(max-width:900px){.pr-grid{grid-template-columns:1fr}.pr-kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="pr">
+  <div class="pr-top">
+    <div class="pr-brand">
+      <div class="pr-logo" aria-hidden="true">pd</div>
+      <div><h1>销售周报自动化 · 交互演示</h1><p>Python 3.12 · pandas · openpyxl · Matplotlib</p></div>
+    </div>
+    <span class="pr-tag">浏览器复刻版 · 真实脚本见源码包</span>
+  </div>
+  <div class="pr-grid">
+    <section class="pr-card" aria-labelledby="prDataTitle">
+      <h2 id="prDataTitle">原始销售明细（可直接编辑 CSV）</h2>
+      <p class="hint">每行一笔订单：日期,门店,渠道,金额,状态（paid=已付款 / refund=退款 / abnormal=异常）。改任意一行，右侧报表立即重算。</p>
+      <label for="prCsv" class="pr-hint" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">销售明细 CSV</label>
+      <textarea id="prCsv" spellcheck="false" aria-describedby="prDataTitle"></textarea>
+      <div class="pr-actions">
+        <button type="button" class="pr-btn p" id="prRun">重新生成周报</button>
+        <button type="button" class="pr-btn" id="prSample">载入示例数据</button>
+        <button type="button" class="pr-btn" id="prMessy">载入脏数据示例</button>
+      </div>
+      <div class="pr-steps" id="prSteps" aria-live="polite"></div>
+    </section>
+    <section class="pr-card" aria-labelledby="prOutTitle">
+      <h2 id="prOutTitle">自动生成的周报摘要</h2>
+      <p class="hint" id="prOutSub">数据来源：左侧 CSV · 清洗规则与 Python 脚本一致</p>
+      <div class="pr-kpis" id="prKpis"></div>
+      <div class="pr-sub">渠道成交额占比</div>
+      <div class="pr-bars" id="prBars"></div>
+      <div class="pr-sub">按日成交额（已付款订单）</div>
+      <svg id="prLine" viewBox="0 0 520 130" style="width:100%;height:auto;display:block" role="img" aria-label="按日成交额折线图"></svg>
+      <div class="pr-sub">清洗明细（前 8 行）</div>
+      <table class="pr-table" aria-label="清洗后的订单明细">
+        <thead><tr><th>日期</th><th>渠道</th><th>状态</th><th style="text-align:right">金额</th></tr></thead>
+        <tbody id="prRows"></tbody>
+      </table>
+      <div class="pr-sheets"><span>Sheet1 · 周报摘要</span><span>Sheet2 · 渠道明细</span><span>Sheet3 · 异常订单</span></div>
+    </section>
+  </div>
+  <div class="pr-foot">
+    <span>演示在浏览器里复刻了脚本的清洗、聚合与图表逻辑；下载的 Python 包会真正输出 Excel 与 PNG 图。</span>
+    <span>无网络请求 · 数据仅保存在当前页面</span>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var SAMPLE = [
+    'date,store,channel,amount,status',
+    '2026-12-22,旗舰店,自然搜索,1280,paid',
+    '2026-12-22,旗舰店,直播带货,2360,paid',
+    '2026-12-22,社区店,老客复购,860,paid',
+    '2026-12-23,旗舰店,自然搜索,1540,paid',
+    '2026-12-23,旗舰店,直播带货,3120,paid',
+    '2026-12-23,社区店,自然搜索,640,refund',
+    '2026-12-24,旗舰店,直播带货,2890,paid',
+    '2026-12-24,旗舰店,老客复购,1120,paid',
+    '2026-12-24,社区店,直播带货,980,paid',
+    '2026-12-25,旗舰店,自然搜索,1360,paid',
+    '2026-12-25,旗舰店,直播带货,3540,paid',
+    '2026-12-25,社区店,老客复购,720,paid',
+    '2026-12-26,旗舰店,自然搜索,1490,paid',
+    '2026-12-26,旗舰店,直播带货,2610,paid',
+    '2026-12-26,社区店,自然搜索,540,paid',
+    '2026-12-27,旗舰店,直播带货,3280,paid',
+    '2026-12-27,旗舰店,老客复购,1260,paid',
+    '2026-12-28,旗舰店,自然搜索,1620,paid',
+    '2026-12-28,旗舰店,直播带货,2990,paid',
+    '2026-12-28,社区店,老客复购,880,paid',
+    '2026-12-28,旗舰店,自然搜索,99999,abnormal'
+  ].join('\n');
+  var MESSY = [
+    'date,store,channel,amount,status',
+    '2026-12-22,旗舰店,自然搜索,1280,paid',
+    '2026-12-22,旗舰店,自然搜索,1280,paid',
+    '2026-12-22,旗舰店,,2360,paid',
+    '2026-12-23,旗舰店,直播带货,3120,paid',
+    '2026-12-23,社区店,自然搜索,,refund',
+    '2026-12-24,旗舰店,直播带货,2890,paid',
+    '2026-12-24,旗舰店,直播带货,2890,paid',
+    '2026-12-25,旗舰店,自然搜索,1360,paid',
+    '2026-12-25,旗舰店,直播带货,120000,abnormal',
+    '2026-12-26,旗舰店,老客复购,980,paid',
+    '2026-12-27,旗舰店,直播带货,3280,paid'
+  ].join('\n');
+
+  var $ = function (id) { return document.getElementById(id); };
+  var csv = $('prCsv');
+  csv.value = SAMPLE;
+
+  function run() {
+    var lines = csv.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var head = (lines.shift() || '').split(',').map(function (s) { return s.trim(); });
+    var rows = [], dropped = 0, filledChannel = 0;
+    lines.forEach(function (ln) {
+      var p = ln.split(',').map(function (s) { return s.trim(); });
+      if (p.length < 4) { dropped++; return; }
+      var rec = { date: p[0] || '', store: p[1] || '', channel: p[2] || '', amount: Number(p[3]), status: p[4] || 'paid' };
+      if (!rec.channel) { rec.channel = '未知渠道'; filledChannel++; }
+      if (!rec.date || !isFinite(rec.amount)) { dropped++; return; }
+      rec.flag = rec.status === 'abnormal' ? '异常大额' : rec.status === 'refund' ? '退款' : '正常';
+      rows.push(rec);
+    });
+    var seen = {}, dup = 0;
+    rows = rows.filter(function (r) {
+      var key = [r.date, r.store, r.channel, r.amount, r.status].join('|');
+      if (seen[key]) { dup++; return false; }
+      seen[key] = 1; return true;
+    });
+    var valid = rows.filter(function (r) { return r.status === 'paid'; });
+    var refunds = rows.filter(function (r) { return r.status === 'refund'; });
+    var abn = rows.filter(function (r) { return r.status === 'abnormal'; });
+    var gmv = valid.reduce(function (a, r) { return a + r.amount; }, 0);
+    var count = valid.length;
+    var aov = count ? gmv / count : 0;
+    var refundAmt = refunds.reduce(function (a, r) { return a + r.amount; }, 0);
+    var refundRate = (gmv + refundAmt) ? (refundAmt / (gmv + refundAmt) * 100) : 0;
+
+    var chMap = {};
+    valid.forEach(function (r) { chMap[r.channel] = (chMap[r.channel] || 0) + r.amount; });
+    var chArr = Object.keys(chMap).map(function (k) { return { name: k, val: chMap[k] }; }).sort(function (a, b) { return b.val - a.val; });
+
+    var dayMap = {};
+    valid.forEach(function (r) { dayMap[r.date] = (dayMap[r.date] || 0) + r.amount; });
+    var days = Object.keys(dayMap).sort();
+    var maxDay = 0; days.forEach(function (d) { if (dayMap[d] > maxDay) maxDay = dayMap[d]; });
+    var peak = days.slice().sort(function (a, b) { return dayMap[b] - dayMap[a]; })[0] || '—';
+
+    // 步骤条
+    $('prSteps').innerHTML = '<span>读取 <b>' + (lines.length) + '</b> 行</span>' +
+      '<span>去重 <b>' + dup + '</b> 条</span>' +
+      '<span>补全渠道 <b>' + filledChannel + '</b> 条</span>' +
+      '<span>异常 <b>' + abn.length + '</b> · 退款 <b>' + refunds.length + '</b></span>' +
+      '<span>有效订单 <b>' + count + '</b> 笔</span>';
+
+    // KPI
+    function money(n) { return '¥' + (n >= 10000 ? (n / 10000).toFixed(2) + ' 万' : Math.round(n).toLocaleString('zh-CN')); }
+    $('prKpis').innerHTML =
+      '<div class="pr-kpi"><span>GMV（已付款）</span><b>' + money(gmv) + '</b><em>含 ' + days.length + ' 天数据</em></div>' +
+      '<div class="pr-kpi"><span>有效订单</span><b>' + count + '</b><em>退款 ' + refunds.length + ' 笔</em></div>' +
+      '<div class="pr-kpi"><span>客单价</span><b>¥' + aov.toFixed(0) + '</b><em>GMV ÷ 订单数</em></div>' +
+      '<div class="pr-kpi"><span>退款率</span><b>' + refundRate.toFixed(1) + '%</b><em class="' + (refundRate > 8 ? 'down' : '') + '">' + (refundRate > 8 ? '需关注' : '健康') + '</em></div>';
+
+    // 渠道条形图
+    var maxCh = chArr.length ? chArr[0].val : 1;
+    $('prBars').innerHTML = chArr.map(function (c) {
+      var pct = Math.round(c.val / maxCh * 100);
+      return '<div class="pr-brow"><span>' + c.name + '</span><div class="pr-bar"><i style="width:' + pct + '%"></i></div><b>' + money(c.val) + '</b></div>';
+    }).join('') || '<p class="hint">没有有效订单</p>';
+
+    // 折线图
+    var W = 520, H = 130, PX = 14, PY = 16;
+    var pts = days.map(function (d, i) {
+      var x = PX + (W - PX * 2) * (days.length === 1 ? 0.5 : i / (days.length - 1));
+      var y = PY + (H - PY * 2) * (1 - dayMap[d] / (maxDay || 1));
+      return [Math.round(x), Math.round(y)];
+    });
+    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + p[1]; }).join(' ');
+    var area = pts.length ? line + ' L' + pts[pts.length - 1][0] + ' ' + (H - 8) + ' L' + pts[0][0] + ' ' + (H - 8) + ' Z' : '';
+    var svg = '<defs><linearGradient id="prFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e2a03f" stop-opacity=".34"/><stop offset="100%" stop-color="#e2a03f" stop-opacity="0"/></linearGradient></defs>';
+    if (pts.length) {
+      svg += '<path d="' + area + '" fill="url(#prFill)"/><path d="' + line + '" fill="none" stroke="#c07412" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+      pts.forEach(function (p, i) {
+        svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="#fff" stroke="#c07412" stroke-width="2"><title>' + days[i] + '：' + money(dayMap[days[i]]) + '</title></circle>';
+      });
+      svg += '<text x="' + pts[0][0] + '" y="' + (H - 1) + '" font-size="9" fill="#85765f">' + days[0].slice(5) + '</text>';
+      svg += '<text x="' + pts[pts.length - 1][0] + '" y="' + (H - 1) + '" font-size="9" fill="#85765f" text-anchor="end">' + days[days.length - 1].slice(5) + '</text>';
+    } else {
+      svg += '<text x="260" y="70" text-anchor="middle" font-size="12" fill="#85765f">暂无有效订单数据</text>';
+    }
+    $('prLine').innerHTML = svg;
+    $('prOutSub').textContent = '峰值日：' + peak + '（' + money(dayMap[peak] || 0) + '）· 清洗后保留 ' + rows.length + ' 行（丢弃 ' + dropped + ' 行）';
+
+    // 明细表
+    $('prRows').innerHTML = rows.slice(0, 8).map(function (r) {
+      var cls = r.status === 'paid' ? 'ok' : r.status === 'refund' ? 'bad' : 'warn';
+      return '<tr><td>' + r.date.slice(5) + '</td><td>' + r.channel + '</td><td><span class="pr-flag ' + cls + '">' + r.flag + '</span></td><td class="num">¥' + r.amount.toLocaleString('zh-CN') + '</td></tr>';
+    }).join('') || '<tr><td colspan="4" style="color:#85765f">没有可展示的数据</td></tr>';
+  }
+
+  $('prRun').addEventListener('click', run);
+  $('prSample').addEventListener('click', function () { csv.value = SAMPLE; run(); });
+  $('prMessy').addEventListener('click', function () { csv.value = MESSY; run(); });
+  csv.addEventListener('input', function () { clearTimeout(csv._t); csv._t = setTimeout(run, 260); });
+  run();
+})();
+</script>
+</body>
+</html>

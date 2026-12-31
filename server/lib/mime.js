@@ -49,11 +49,15 @@ const MIME = {
   '.obj': 'text/plain; charset=utf-8',
   '.mpd': 'application/dash+xml',
   '.m3u8': 'application/vnd.apple.mpegurl',
-  '.ts': 'video/mp2t'
+  '.ts': 'video/mp2t',
+  '.zip': 'application/zip',
+  '.yml': 'text/yaml; charset=utf-8',
+  '.yaml': 'text/yaml; charset=utf-8'
 };
 
-/* 允许上传的扩展名（与 MIME 表一致的静态资源 + 少量常见文本） */
+/* 允许上传的扩展名（与 MIME 表一致的静态资源 + 少量常见文本）；下载型文件不进入上传白名单 */
 const ALLOWED_EXT = new Set(Object.keys(MIME));
+['.zip', '.yml', '.yaml'].forEach((e) => ALLOWED_EXT.delete(e));
 
 /* 明确拒绝的危险类型（即便被误加入 MIME 表也先拦截） */
 const BLOCKED_EXT = new Set([

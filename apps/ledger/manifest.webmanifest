@@ -1,0 +1,19 @@
+{
+  "name": "随手记账 · 3 秒记一笔",
+  "short_name": "随手记账",
+  "description": "轻量记账 App：收入支出分类、月度预算、分类统计与 CSV 导出，数据只保存在本机，离线可用。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff8f4",
+  "theme_color": "#ff7a45",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

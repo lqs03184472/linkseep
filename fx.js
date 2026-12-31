@@ -297,12 +297,21 @@
 
     var groups = [
       { key: 'page', name: '站点页面', items: pageItems },
+      { key: 'matrix', name: '项目矩阵', items: [] },
       { key: 'web', name: '网站开发', items: [] },
       { key: 'dify', name: 'Dify 工作流', items: [] },
       { key: 'tips', name: '实用小技巧', items: [] }
     ];
     var byKey = {};
     groups.forEach(function (g) { byKey[g.key] = g; });
+    (catalog.matrix || []).forEach(function (m) {
+      if (!m || !m.title) return;
+      var metaBits = ['项目矩阵', m.catName || '项目', m.badge || ''].filter(Boolean);
+      byKey.matrix.items.push({
+        title: m.title, meta: metaBits.join(' · '), href: m.href || ('projects.html#' + encodeURIComponent(m.id)),
+        hay: [m.title, m.en, m.catName, m.badge, (m.stack || []).join(' '), m.summary, '项目矩阵 项目 源码 下载'].join(' ').toLowerCase()
+      });
+    });
     (catalog.tracks || []).forEach(function (t) {
       if (!byKey[t.id]) return;
       (t.lessonIds || []).forEach(function (id) {

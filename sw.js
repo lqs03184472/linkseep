@@ -5,7 +5,7 @@
    · 运行时按需缓存其余同源资源
    · 修改任何静态资源后，请把 VERSION 加一，旧缓存会在 activate 时清理
    ========================================================= */
-const VERSION = 'linkseep-v34';
+const VERSION = 'linkseep-v35';
 const CORE = [
   './404.html',
   './about.html',
@@ -54,6 +54,7 @@ const CORE = [
   './my-publish.html',
   './paths.html',
   './playground.html',
+  './projects.html',
   './publish.html',
   './quest.html',
   './record.html',
@@ -65,6 +66,7 @@ const CORE = [
   './gallery.css',
   './styles.css',
   './publish.css',
+  './projects.css',
   './learn-data.js',
   './site.js',
   './theme.js',
@@ -80,6 +82,8 @@ const CORE = [
   './record.js',
   './glossary.js',
   './projects.js',
+  './projects-more.js',
+  './projects-page.js',
   './work-labs.js',
   './community.js',
   './pinyin.js',
@@ -155,7 +159,44 @@ const CORE = [
   './assets/work-04.webp',
   './assets/work-05.webp',
   './assets/demo-flora.mp4',
-  './assets/demo-tide.mp4'
+  './assets/demo-tide.mp4',
+  './assets/projects/app-countdown.webp',
+  './assets/projects/app-habit.webp',
+  './assets/projects/app-ledger.webp',
+  './assets/projects/dify-review.webp',
+  './assets/projects/dify-support.webp',
+  './assets/projects/next-aurora.webp',
+  './assets/projects/py-fastapi-oms.webp',
+  './assets/projects/py-sales-report.webp',
+  './assets/projects/react-pulse.webp',
+  './assets/projects/vue-flowboard.webp',
+  './demos/dify-review.html',
+  './demos/dify-support.html',
+  './demos/next-aurora.html',
+  './demos/python-api.html',
+  './demos/python-report.html',
+  './demos/react-pulse.html',
+  './demos/vue-flowboard.html',
+  './vendor/react-dom.production.min.js',
+  './vendor/react.production.min.js',
+  './vendor/vue.global.prod.js',
+  './downloads/dify-content-review.yml',
+  './downloads/dify-kb-support.yml',
+  './apps/countdown/icon-192.png',
+  './apps/countdown/icon-512.png',
+  './apps/countdown/icon-maskable-512.png',
+  './apps/countdown/index.html',
+  './apps/countdown/manifest.webmanifest',
+  './apps/habit/icon-192.png',
+  './apps/habit/icon-512.png',
+  './apps/habit/icon-maskable-512.png',
+  './apps/habit/index.html',
+  './apps/habit/manifest.webmanifest',
+  './apps/ledger/icon-192.png',
+  './apps/ledger/icon-512.png',
+  './apps/ledger/icon-maskable-512.png',
+  './apps/ledger/index.html',
+  './apps/ledger/manifest.webmanifest'
 ];
 
 self.addEventListener('install', (event) => {

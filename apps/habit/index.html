@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14b8a6">
+<title>每日习惯 · 安静记录每一次坚持</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{--c:#14b8a6;--c2:#0f8a7e;--bg:#f1faf8;--surf:#fff;--ink:#0f2a26;--text:#2f4a45;--muted:#6b8580;--line:#d8ece8;--ok:#0f8a6a;--shadow:0 12px 28px rgba(15,100,90,.10)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+  button,input{font:inherit}
+  button{cursor:pointer}
+  .hb{max-width:480px;margin:0 auto;padding:14px 14px calc(26px + env(safe-area-inset-bottom))}
+  .hb-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .hb-top h1{margin:0;font-size:18px;color:var(--ink)}
+  .hb-top span{font-size:11.5px;color:var(--muted)}
+  .hb-hero{background:linear-gradient(140deg,#2dd4bf,#0f8a7e);color:#fff;border-radius:20px;padding:16px 17px;box-shadow:0 14px 30px rgba(15,138,126,.26);margin-bottom:12px}
+  .hb-hero small{display:block;font-size:11.5px;opacity:.92}
+  .hb-hero .big{font-size:28px;font-weight:800;line-height:1.25;margin:2px 0 8px}
+  .hb-hero .row{display:flex;gap:18px;font-size:12px}
+  .hb-hero .row b{display:block;font-size:15px;font-weight:700}
+  .hb-card{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:13px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .hb-card h2{margin:0 0 9px;font-size:13.5px;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+  .hb-add{display:flex;gap:7px}
+  .hb-add input{flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:10px 11px;background:#fbfffe;color:var(--ink);outline:none}
+  .hb-add input:focus{border-color:var(--c);box-shadow:0 0 0 3px rgba(20,184,166,.14)}
+  .hb-add button{border:0;border-radius:11px;padding:0 16px;background:linear-gradient(135deg,#2dd4bf,#0f8a7e);color:#fff;font-weight:700;font-size:13.5px;box-shadow:0 8px 18px rgba(15,138,126,.24)}
+  .hb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .hb-item{border:1px solid var(--line);border-radius:15px;padding:11px 12px;background:#fff}
+  .hb-item-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+  .hb-dot{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none}
+  .hb-item-head .nm{flex:1;min-width:0}
+  .hb-item-head .nm b{display:block;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hb-item-head .nm span{font-size:11px;color:var(--muted)}
+  .hb-item-head .del{border:0;background:none;color:#b9cfca;font-size:17px;line-height:1;padding:2px 2px 2px 6px}
+  .hb-week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+  .hb-day{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .hb-day em{font-style:normal;font-size:10.5px;color:var(--muted)}
+  .hb-day button{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:#a9c2bd;font-size:11px;line-height:1;display:grid;place-items:center;padding:0}
+  .hb-day button.is-on{background:var(--hc,#14b8a6);border-color:var(--hc,#14b8a6);color:#fff;font-weight:800}
+  .hb-day button.is-today{box-shadow:0 0 0 3px rgba(20,184,166,.16)}
+  .hb-day.is-today em{color:var(--ink);font-weight:700}
+  .hb-total{display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding-top:8px;border-top:1px dashed #e0efec;font-size:11.5px;color:var(--muted)}
+  .hb-total b{color:var(--ink)}
+  .hb-empty{font-size:12.5px;color:var(--muted);text-align:center;padding:16px 6px}
+  .hb-tools{display:flex;gap:8px;flex-wrap:wrap}
+  .hb-tools button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-size:12px;color:var(--c2);font-weight:600}
+  .hb-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);background:rgba(15,42,38,.92);color:#fff;padding:9px 16px;border-radius:99px;font-size:12.5px;opacity:0;pointer-events:none;transition:all .22s;z-index:9}
+  .hb-toast.is-on{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(min-width:520px){.hb{padding-top:22px}}
+</style>
+</head>
+<body>
+<div class="hb">
+  <div class="hb-top">
+    <div><h1>每日习惯</h1><span>轻量打卡 · 数据只存本机</span></div>
+  </div>
+
+  <section class="hb-hero" aria-label="今日概览">
+    <small>今天已完成</small>
+    <div class="big" id="hbToday">0 / 0 个习惯</div>
+    <div class="row">
+      <div>累计打卡<b id="hbChecks">0 次</b></div>
+      <div>最长连续<b id="hbBest">0 天</b></div>
+      <div>坚持习惯<b id="hbCount">0 个</b></div>
+    </div>
+  </section>
+
+  <section class="hb-card" aria-labelledby="hbAddTitle">
+    <h2 id="hbAddTitle">添加一个想坚持的习惯</h2>
+    <div class="hb-add">
+      <label class="sr-only" for="hbName" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">习惯名称</label>
+      <input id="hbName" type="text" maxlength="16" placeholder="例如：喝够 8 杯水、读书 20 分钟" autocomplete="off">
+      <button type="button" id="hbAdd">添加</button>
+    </div>
+  </section>
+
+  <section class="hb-card" aria-labelledby="hbListTitle">
+    <h2 id="hbListTitle">我的习惯 <span style="font-weight:500;font-size:11.5px;color:var(--muted)">点圆点给最近 7 天打卡</span></h2>
+    <ul class="hb-list" id="hbList"></ul>
+  </section>
+
+  <section class="hb-card" aria-labelledby="hbToolTitle">
+    <h2 id="hbToolTitle">数据备份</h2>
+    <div class="hb-tools">
+      <button type="button" id="hbExport">导出 JSON 备份</button>
+      <button type="button" id="hbReset">恢复示例数据</button>
+    </div>
+    <p style="margin:8px 0 0;font-size:11.5px;color:var(--muted)">所有打卡记录保存在当前浏览器（localStorage），不上传服务器；卸载浏览器数据前记得先导出备份。</p>
+  </section>
+</div>
+<div class="hb-toast" id="hbToast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'linkseep.app.habit.v1';
+  var PALETTE = ['#14b8a6', '#3b82f6', '#a855f7', '#f59e0b', '#ec4899', '#22c55e', '#f97316', '#6366f1'];
+  var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function dstr(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function daysAgo(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return dstr(d); }
+  function today() { return daysAgo(0); }
+
+  function seed() {
+    return { v: 1, habits: [
+      { id: 'h1', name: '喝够 8 杯水', color: '#14b8a6', checks: [daysAgo(1), daysAgo(2), daysAgo(3), daysAgo(5)] },
+      { id: 'h2', name: '读书 20 分钟', color: '#a855f7', checks: [daysAgo(0), daysAgo(1), daysAgo(2), daysAgo(4), daysAgo(6)] },
+      { id: 'h3', name: '晨间拉伸 5 分钟', color: '#f59e0b', checks: [daysAgo(2), daysAgo(3)] }
+    ] };
+  }
+
+  var mem = null;
+  function load() {
+    if (mem) return mem;
+    var data = null;
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && Array.isArray(raw.habits)) data = raw;
+    } catch (e) {}
+    mem = data || seed();
+    return mem;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+  function toast(msg) { var t = $('hbToast'); t.textContent = msg; t.classList.add('is-on'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('is-on'); }, 1600); }
+
+  function streakOf(h) {
+    var set = {};
+    (h.checks || []).forEach(function (d) { set[d] = 1; });
+    var start = 0;
+    if (!set[today()]) {
+      if (!set[daysAgo(1)]) return 0;
+      start = 1;
+    }
+    var n = 0, i = start;
+    while (set[daysAgo(i)]) { n += 1; i += 1; }
+    return n;
+  }
+  function bestStreakOf(h) {
+    var arr = (h.checks || []).slice().sort();
+    var best = 0, cur = 0, prev = null;
+    arr.forEach(function (s) {
+      var d = new Date(s + 'T12:00:00');
+      if (prev && (d - prev) === 86400000) cur += 1; else cur = 1;
+      if (cur > best) best = cur;
+      prev = d;
+    });
+    return best;
+  }
+
+  function render() {
+    var data = load();
+    var t = today();
+    var habits = data.habits;
+    var doneToday = habits.filter(function (h) { return (h.checks || []).indexOf(t) >= 0; }).length;
+    var totalChecks = 0, bestAll = 0;
+    habits.forEach(function (h) {
+      totalChecks += (h.checks || []).length;
+      var b = bestStreakOf(h); if (b > bestAll) bestAll = b;
+    });
+    $('hbToday').textContent = doneToday + ' / ' + habits.length + ' 个习惯';
+    $('hbChecks').textContent = totalChecks + ' 次';
+    $('hbBest').textContent = bestAll + ' 天';
+    $('hbCount').textContent = habits.length + ' 个';
+
+    if (!habits.length) {
+      $('hbList').innerHTML = '<li class="hb-empty">还没有习惯，先在上面添加一个吧。</li>';
+      return;
+    }
+    $('hbList').innerHTML = habits.map(function (h) {
+      var streak = streakOf(h);
+      var best = bestStreakOf(h);
+      var days = '';
+      for (var off = 6; off >= 0; off--) {
+        var ds = daysAgo(off);
+        var d = new Date(ds + 'T12:00:00');
+        var on = (h.checks || []).indexOf(ds) >= 0;
+        days += '<div class="hb-day' + (off === 0 ? ' is-today' : '') + '"><em>' + (off === 0 ? '今' : WEEK[d.getDay()]) + '</em>' +
+          '<button type="button" class="' + (on ? 'is-on' : '') + (off === 0 ? ' is-today' : '') + '" data-habit="' + esc(h.id) + '" data-date="' + ds + '" style="--hc:' + esc(h.color) + '" aria-pressed="' + on + '" aria-label="' + esc(h.name) + ' ' + ds + (on ? ' 已打卡' : ' 未打卡') + '">' + (on ? '✓' : (d.getDate())) + '</button></div>';
+      }
+      return '<li class="hb-item" data-id="' + esc(h.id) + '" style="--hc:' + esc(h.color) + '">' +
+        '<div class="hb-item-head"><span class="hb-dot" style="background:' + esc(h.color) + '" aria-hidden="true">' + esc(h.name.slice(0, 1)) + '</span>' +
+        '<span class="nm"><b>' + esc(h.name) + '</b><span>' + (streak ? '连续 ' + streak + ' 天' : '今天还没打卡') + ' · 最长 ' + best + ' 天</span></span>' +
+        '<button type="button" class="del" data-del="' + esc(h.id) + '" aria-label="删除习惯 ' + esc(h.name) + '">×</button></div>' +
+        '<div class="hb-week">' + days + '</div>' +
+        '<div class="hb-total"><span>累计打卡 <b>' + (h.checks || []).length + '</b> 次</span><span>最近 7 天 <b>' + (h.checks || []).filter(function (x) { return x >= daysAgo(6) && x <= t; }).length + '</b> 次</span></div>' +
+        '</li>';
+    }).join('');
+  }
+
+  function addHabit() {
+    var name = $('hbName').value.trim();
+    if (!name) { toast('先写下习惯名称'); $('hbName').focus(); return; }
+    if (name.length > 16) name = name.slice(0, 16);
+    var data = load();
+    if (data.habits.some(function (h) { return h.name === name; })) { toast('这个习惯已经存在了'); return; }
+    var color = PALETTE[data.habits.length % PALETTE.length];
+    data.habits.push({ id: 'h' + Date.now(), name: name, color: color, checks: [] });
+    save();
+    $('hbName').value = '';
+    render();
+    toast('已添加「' + name + '」，今天就可以打卡');
+  }
+
+  function toggle(id, date) {
+    var data = load();
+    var h = data.habits.filter(function (x) { return x.id === id; })[0];
+    if (!h) return;
+    var i = h.checks.indexOf(date);
+    if (i >= 0) { h.checks.splice(i, 1); } else { h.checks.push(date); }
+    save();
+    render();
+    if (i < 0) toast(date === today() ? '今日打卡成功' : '已补卡 ' + date.slice(5));
+  }
+
+  function exportJson() {
+    try {
+      var blob = new Blob([JSON.stringify(load(), null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '每日习惯-备份-' + today() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      toast('已导出 JSON 备份');
+    } catch (e) { toast('当前环境不支持导出'); }
+  }
+
+  $('hbAdd').addEventListener('click', addHabit);
+  $('hbName').addEventListener('keydown', function (e) { if (e.key === 'Enter') addHabit(); });
+  $('hbList').addEventListener('click', function (e) {
+    var del = e.target.closest('[data-del]');
+    if (del) {
+      var data = load();
+      var h = data.habits.filter(function (x) { return x.id === del.getAttribute('data-del'); })[0];
+      data.habits = data.habits.filter(function (x) { return x.id !== del.getAttribute('data-del'); });
+      save(); render();
+      toast(h ? '已删除「' + h.name + '」' : '已删除');
+      return;
+    }
+    var btn = e.target.closest('button[data-habit]');
+    if (btn) toggle(btn.getAttribute('data-habit'), btn.getAttribute('data-date'));
+  });
+  $('hbExport').addEventListener('click', exportJson);
+  $('hbReset').addEventListener('click', function () {
+    mem = seed(); save(); render(); toast('已恢复示例数据');
+  });
+
+  render();
+  try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('../../sw.js').catch(function () {}); } catch (e) {}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,510 @@
+# =========================================================
+# LinkSeep · 项目矩阵 DSL：内容合规审核工作流（Dify Workflow）
+# 格式：Dify DSL 0.1.5 / 应用类型 workflow（工作流）
+# 用法：Dify 控制台 → 工作室 → 导入 DSL 文件 → 选择本文件
+#       导入后需完成三件事：
+#         1) 打开「内容分类」与「LLM 审核」节点，选择你已配置好的模型
+#         2) 打开「回写审核结果」HTTP 节点，把 URL 换成你的业务接口
+#         3) 用 200 条标注样本校准提示词与风险阈值
+#       流程：开始 → 参数提取（代码）→ 内容分类（分类器）→ 敏感词过滤（代码）
+#             → LLM 审核 → 规则命中分支 → 回写结果（HTTP）→ 汇总 → 输出 JSON
+# =========================================================
+app:
+  description: UGC 内容审核流水线：参数提取、内容分类、敏感词过滤、LLM 双审、分级路由与结果回写，统一输出结构化审核结论。
+  icon: 🛡️
+  icon_background: '#F3E8FF'
+  mode: workflow
+  name: 内容合规审核工作流（分级路由）
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+version: 0.1.5
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+          - local_file
+          - remote_url
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+      - data:
+          isInIteration: false
+          sourceType: start
+          targetType: code
+        id: edge-start-extract
+        source: start
+        sourceHandle: source
+        target: extract
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: code
+          targetType: question-classifier
+        id: edge-extract-classify
+        source: extract
+        sourceHandle: source
+        target: classify
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: code
+          targetType: code
+        id: edge-extract-words
+        source: extract
+        sourceHandle: source
+        target: words
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: question-classifier
+          targetType: llm
+        id: edge-classify-llm
+        source: classify
+        sourceHandle: source
+        target: llm_audit
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: code
+          targetType: llm
+        id: edge-words-llm
+        source: words
+        sourceHandle: source
+        target: llm_audit
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: llm
+          targetType: if-else
+        id: edge-llm-branch
+        source: llm_audit
+        sourceHandle: source
+        target: branch
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: http-request
+        id: edge-branch-callback
+        source: branch
+        sourceHandle: 'true'
+        target: callback
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: http-request
+          targetType: variable-aggregator
+        id: edge-callback-merge
+        source: callback
+        sourceHandle: source
+        target: merge
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: variable-aggregator
+        id: edge-branch-merge
+        source: branch
+        sourceHandle: 'false'
+        target: merge
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: variable-aggregator
+          targetType: end
+        id: edge-merge-end
+        source: merge
+        sourceHandle: source
+        target: end
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          desc: 业务系统传入待审核文本与场景
+          selected: false
+          title: 开始
+          type: start
+          variables:
+            - label: 待审核文本
+              max_length: 2000
+              options: []
+              required: true
+              type: paragraph
+              variable: text
+            - label: 业务场景
+              max_length: 48
+              options: []
+              required: false
+              type: text-input
+              variable: scene
+        height: 116
+        id: start
+        position:
+          x: 40
+          y: 320
+        positionAbsolute:
+          x: 40
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 220
+      - data:
+          code: |-
+            import re
+
+            def main(text_raw: str) -> dict:
+                text = (text_raw or '').replace('\u3000', ' ').strip()
+                text = re.sub(r'[ \t]+', ' ', text)
+                text = re.sub(r'\n{3,}', '\n\n', text)
+                # 统一全角数字与字母，便于后续规则命中
+                table = str.maketrans('０１２３４５６７８９ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ',
+                                      '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')
+                return {'output': text.translate(table)[:2000]}
+          code_language: python3
+          desc: 规范化空白与全半角字符，截断过长内容
+          outputs:
+            output:
+              children: null
+              type: string
+          selected: false
+          title: 参数提取
+          type: code
+          variables:
+            - value_selector:
+                - start
+                - text
+              variable: text_raw
+        height: 54
+        id: extract
+        position:
+          x: 320
+          y: 320
+        positionAbsolute:
+          x: 320
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 200
+      - data:
+          classes:
+            - id: normal
+              name: 正常内容
+            - id: ad
+              name: 广告引流
+            - id: abuse
+              name: 辱骂攻击
+            - id: illegal
+              name: 违法违规
+            - id: spam
+              name: 灌水无意义
+          desc: 先判断内容类型，决定后续审核侧重点
+          instruction: 判断这段用户投稿 / 评论属于哪一类内容。优先看真实意图，不要因为出现单个敏感字就归为违规；只输出一个分类。
+          model:
+            completion_params:
+              temperature: 0
+            mode: chat
+            name: gpt-4o-mini
+            provider: openai
+          query_variable_selector:
+            - extract
+            - output
+          selected: false
+          title: 内容分类
+          type: question-classifier
+          vision:
+            enabled: false
+        height: 220
+        id: classify
+        position:
+          x: 600
+          y: 200
+        positionAbsolute:
+          x: 600
+          y: 200
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 260
+      - data:
+          code: |-
+            AD = ['加微信', '加V', 'vx', 'VX', '刷单', '兼职日结', '代开发票', '低价出', '私聊下单', '二维码']
+            ABUSE = ['傻X', '傻x', '滚出', '去死', '废物', '垃圾人']
+            ILLEGAL = ['赌博', '博彩', '色情', '代考', '办证', '违禁品']
+
+            def main(text: str) -> dict:
+                t = text or ''
+                low = t.lower()
+                hits = []
+                for w in AD:
+                    if w.lower() in low:
+                        hits.append('ad:' + w)
+                for w in ABUSE:
+                    if w.lower() in low:
+                        hits.append('abuse:' + w)
+                for w in ILLEGAL:
+                    if w.lower() in low:
+                        hits.append('illegal:' + w)
+                if not hits:
+                    link_count = low.count('http://') + low.count('https://')
+                    repeat = any(low.count(ch) * 8 > max(len(low), 1) for ch in set(low) if ch.strip())
+                    if link_count >= 2:
+                        hits.append('ad:多链接')
+                    if repeat:
+                        hits.append('spam:重复字符')
+                if hits:
+                    return {'output': 'hit:' + ','.join(hits[:6])}
+                return {'output': 'clean'}
+          code_language: python3
+          desc: 敏感词与规则过滤：命中返回 hit:词表，未命中返回 clean
+          outputs:
+            output:
+              children: null
+              type: string
+          selected: false
+          title: 敏感词过滤
+          type: code
+          variables:
+            - value_selector:
+                - extract
+                - output
+              variable: text
+        height: 54
+        id: words
+        position:
+          x: 600
+          y: 460
+        positionAbsolute:
+          x: 600
+          y: 460
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 200
+      - data:
+          desc: 规则结果与分类结果一起交给模型综合评分，只允许输出合法 JSON
+          model:
+            completion_params:
+              temperature: 0.1
+            mode: chat
+            name: gpt-4o-mini
+            provider: openai
+          prompt_template:
+            - id: sys-prompt
+              role: system
+              text: |-
+                你是内容安全审核员。根据「待审核文本」「内容分类」「规则命中」给出风险评分与处理建议。
+
+                评分标准（risk 为 0–100 的整数）：
+                - 0–29：正常内容，无风险
+                - 30–54：轻微问题（如轻度引流、情绪化表达），建议修改后发布
+                - 55–84：明显违规（广告引流、辱骂攻击、违法违规），转人工复核
+                - 85–100：严重违规（赌博色情、诈骗、恐吓威胁），直接拒绝
+
+                action 取值只能是：pass（通过）/ edit（退回修改）/ manual（人工复核）/ reject（拒绝）。
+                只输出一个合法 JSON 对象，不要输出 Markdown 代码块或多余解释，格式：
+                {"risk": 0, "label": "正常内容", "reason": "不超过 60 字的原因", "suggest": "不超过 80 字的修改建议，通过时为空字符串", "action": "pass"}
+            - id: user-prompt
+              role: user
+              text: |-
+                待审核文本：
+                {{#extract.output#}}
+
+                业务场景：{{#start.scene#}}
+                内容分类：{{#classify.class_name#}}
+                规则命中：{{#words.output#}}
+          selected: false
+          title: LLM 审核
+          type: llm
+          variables: []
+          vision:
+            enabled: false
+        height: 98
+        id: llm_audit
+        position:
+          x: 920
+          y: 320
+        positionAbsolute:
+          x: 920
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 260
+      - data:
+          cases:
+            - case_id: 'true'
+              conditions:
+                - comparison_operator: contains
+                  id: cond-rule-hit
+                  value: hit
+                  varType: string
+                  variable_selector:
+                    - words
+                    - output
+              id: 'true'
+              logical_operator: and
+          desc: 规则命中直接进入人工复核回写，否则只记录模型审核结论
+          logical_operator: or
+          selected: false
+          title: 是否规则命中
+          type: if-else
+        height: 126
+        id: branch
+        position:
+          x: 1240
+          y: 320
+        positionAbsolute:
+          x: 1240
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 220
+      - data:
+          authorization:
+            config: null
+            type: no-auth
+          body:
+            data:
+              - key: ''
+                type: text
+                value: '{"text":"{{#extract.output#}}","category":"{{#classify.class_name#}}","rule_hit":"{{#words.output#}}","review":"{{#llm_audit.text#}}","need_manual":true}'
+            type: json
+          desc: 导入后把 URL 换成你的业务审核接口；规则命中时回写并标记需人工复核
+          headers: 'Content-Type:application/json'
+          method: post
+          params: ''
+          selected: false
+          ssl_verify: true
+          timeout:
+            connect: 10
+            max_connect_timeout: 0
+            max_read_timeout: 0
+            max_write_timeout: 0
+            read: 30
+            write: 10
+          title: 回写审核结果
+          type: http-request
+          url: https://your-biz.example.com/api/moderation/audit
+        height: 98
+        id: callback
+        position:
+          x: 1520
+          y: 180
+        positionAbsolute:
+          x: 1520
+          y: 180
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 260
+      - data:
+          desc: 汇总模型结论、规则命中和回写状态，供结束节点输出
+          output_type: string
+          selected: false
+          title: 汇总审核结果
+          type: variable-aggregator
+          variables:
+            - - llm_audit
+              - text
+            - - words
+              - output
+            - - classify
+              - class_name
+            - - callback
+              - status_code
+        height: 170
+        id: merge
+        position:
+          x: 1820
+          y: 320
+        positionAbsolute:
+          x: 1820
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 220
+      - data:
+          desc: 输出结构化审核结论，供业务系统直接消费
+          outputs:
+            - value_selector:
+                - llm_audit
+                - text
+              variable: audit
+            - value_selector:
+                - words
+                - output
+              variable: rule
+            - value_selector:
+                - classify
+                - class_name
+              variable: category
+            - value_selector:
+                - callback
+                - status_code
+              variable: callback_status
+            - value_selector:
+                - merge
+                - output
+              variable: merged
+          selected: false
+          title: 输出结果
+          type: end
+        height: 116
+        id: end
+        position:
+          x: 2100
+          y: 320
+        positionAbsolute:
+          x: 2100
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 240
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.66

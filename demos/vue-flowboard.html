@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowBoard · Vue 3 任务看板 Demo</title>
+<style>
+  :root{--c:#42b883;--c-dark:#2f9e6f;--bg:#f3f7f4;--surf:#fff;--ink:#14231c;--text:#33473d;--muted:#63776c;--line:#dfe9e3;--shadow:0 12px 30px rgba(18,60,40,.10)}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  .fb{max-width:1180px;margin:0 auto;padding:18px 16px 34px}
+  .fb-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .fb-brand{display:flex;align-items:center;gap:10px}
+  .fb-logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#42b883,#2f9e6f);display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:0 8px 18px rgba(47,158,111,.32)}
+  .fb-brand h1{margin:0;font-size:17px;color:var(--ink);letter-spacing:.01em}
+  .fb-brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+  .fb-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .fb-search{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:170px;color:var(--ink);outline:none}
+  .fb-search:focus{border-color:var(--c);box-shadow:0 0 0 3px rgba(66,184,131,.18)}
+  .fb-select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
+  .fb-btn{padding:9px 14px;border-radius:10px;border:1px solid transparent;background:#fff;color:var(--text);font-weight:600}
+  .fb-btn.ghost{border-color:var(--line)}
+  .fb-btn.ghost:hover{border-color:var(--c);color:var(--c-dark)}
+  .fb-btn.primary{background:var(--c);color:#fff;box-shadow:0 8px 18px rgba(47,158,111,.26)}
+  .fb-btn.primary:hover{background:var(--c-dark)}
+  .fb-btn.sm{padding:5px 9px;font-size:12px;border-radius:8px}
+  .fb-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .fb-stat{background:var(--surf);border:1px solid var(--line);border-radius:13px;padding:11px 13px}
+  .fb-stat b{display:block;font-size:21px;color:var(--ink);line-height:1.2}
+  .fb-stat span{font-size:11.5px;color:var(--muted)}
+  .fb-progress{height:6px;border-radius:99px;background:#e4efe9;overflow:hidden;margin-top:8px}
+  .fb-progress i{display:block;height:100%;background:linear-gradient(90deg,#42b883,#6fd3aa);transition:width .3s}
+  .fb-form{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr auto;gap:8px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px;box-shadow:var(--shadow)}
+  .fb-form label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted)}
+  .fb-form input,.fb-form select{padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);min-width:0}
+  .fb-form input:focus,.fb-form select:focus{outline:2px solid rgba(66,184,131,.45);outline-offset:1px}
+  .fb-form .fb-add{align-self:end;height:37px}
+  .fb-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+  .fb-col{background:#eaf2ee;border:1px solid #dbe8e1;border-radius:15px;padding:10px;min-height:220px;transition:background .16s,box-shadow .16s}
+  .fb-col.is-over{background:#e0f1e8;box-shadow:inset 0 0 0 2px rgba(66,184,131,.45)}
+  .fb-col-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 9px;font-size:13px;font-weight:700;color:var(--ink)}
+  .fb-col-head span{display:inline-flex;align-items:center;gap:6px}
+  .fb-dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .fb-count{font-size:11.5px;font-weight:600;color:var(--muted);background:#fff;border-radius:99px;padding:1px 8px;border:1px solid var(--line)}
+  .fb-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-bottom:8px;box-shadow:0 4px 12px rgba(20,60,40,.05);cursor:grab}
+  .fb-card:active{cursor:grabbing}
+  .fb-card.dragging{opacity:.45}
+  .fb-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .fb-card h3{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink);font-weight:700}
+  .fb-prio{flex:none;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px}
+  .fb-prio.p1{background:#fde8e4;color:#b23a24}
+  .fb-prio.p2{background:#fdf1dc;color:#946200}
+  .fb-prio.p3{background:#e4f4ec;color:#1e7a52}
+  .fb-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:9px}
+  .fb-chip{font-size:10.5px;color:#4c6156;background:#f0f5f2;border-radius:99px;padding:1px 8px}
+  .fb-owner{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
+  .fb-avatar{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;background:#5a8f77}
+  .fb-card-foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;border-top:1px dashed #e3ece7;padding-top:7px}
+  .fb-card-foot time{font-size:11px;color:#81958a}
+  .fb-moves{display:flex;gap:4px}
+  .fb-moves button{width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--muted);line-height:1}
+  .fb-moves button:hover:not(:disabled){border-color:var(--c);color:var(--c-dark)}
+  .fb-moves button:disabled{opacity:.35;cursor:not-allowed}
+  .fb-empty{font-size:12px;color:#8ba094;text-align:center;padding:16px 6px;border:1px dashed #cfdfd6;border-radius:10px}
+  .fb-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:11.5px;color:var(--muted)}
+  @media(max-width:900px){.fb-board{grid-template-columns:repeat(2,minmax(0,1fr))}.fb-form{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.fb-stats{grid-template-columns:repeat(2,1fr)}.fb-board{display:flex;overflow-x:auto;padding-bottom:6px}.fb-col{flex:0 0 78%;min-height:160px}.fb-form{grid-template-columns:1fr}.fb-search{min-width:0;flex:1}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="fb">
+    <div class="fb-top">
+      <div class="fb-brand">
+        <div class="fb-logo" aria-hidden="true">F</div>
+        <div><h1>FlowBoard · 任务看板</h1><p>Vue 3 组合式 API · 数据保存在当前浏览器</p></div>
+      </div>
+      <div class="fb-actions">
+        <label class="sr-only" for="fbSearch" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">搜索任务</label>
+        <input class="fb-search" id="fbSearch" v-model.trim="q" type="search" placeholder="搜索任务标题或标签…">
+        <select class="fb-select" v-model="ownerFilter" aria-label="按负责人筛选">
+          <option value="">全部负责人</option>
+          <option v-for="o in owners" :key="o" :value="o">{{ o }}</option>
+        </select>
+        <button type="button" class="fb-btn ghost" @click="resetDemo" title="恢复演示数据">重置演示</button>
+      </div>
+    </div>
+
+    <div class="fb-stats" aria-label="看板统计">
+      <div class="fb-stat"><b>{{ total }}</b><span>全部任务</span></div>
+      <div class="fb-stat"><b>{{ doneCount }}</b><span>已完成</span></div>
+      <div class="fb-stat"><b>{{ donePct }}%</b><span>完成率</span></div>
+      <div class="fb-stat"><b>{{ visible }}</b><span>当前筛选结果</span><div class="fb-progress"><i :style="{width: donePct + '%'}"></i></div></div>
+    </div>
+
+    <form class="fb-form" @submit.prevent="addTask">
+      <label>任务标题<input v-model.trim="draft.title" id="fbNewTitle" type="text" maxlength="40" placeholder="例如：接入登录接口" required></label>
+      <label>负责人
+        <select v-model="draft.owner" id="fbNewOwner">
+          <option v-for="o in owners" :key="o" :value="o">{{ o }}</option>
+        </select>
+      </label>
+      <label>优先级
+        <select v-model.number="draft.priority" id="fbNewPrio">
+          <option :value="1">高</option><option :value="2">中</option><option :value="3">低</option>
+        </select>
+      </label>
+      <label>放入列
+        <select v-model="draft.col" id="fbNewCol">
+          <option v-for="c in columns" :key="c.id" :value="c.id">{{ c.name }}</option>
+        </select>
+      </label>
+      <button type="submit" class="fb-btn primary fb-add" id="fbAddBtn">+ 添加任务</button>
+    </form>
+
+    <div class="fb-board" role="list" aria-label="任务看板">
+      <section v-for="col in columns" :key="col.id" class="fb-col" :class="{'is-over': overCol === col.id}"
+        :data-col="col.id" role="listitem" @dragover.prevent="overCol = col.id" @dragleave="onLeave($event, col.id)" @drop.prevent="onDrop(col.id)">
+        <div class="fb-col-head">
+          <span><i class="fb-dot" :style="{background: col.color}"></i>{{ col.name }}</span>
+          <span class="fb-count">{{ colTasks(col.id).length }}</span>
+        </div>
+        <article v-for="t in colTasks(col.id)" :key="t.id" class="fb-card" draggable="true"
+          :data-task="t.id" @dragstart="onDragStart($event, t.id)" @dragend="overCol = ''">
+          <div class="fb-card-top">
+            <h3>{{ t.title }}</h3>
+            <span class="fb-prio" :class="'p' + t.priority">{{ prioText(t.priority) }}</span>
+          </div>
+          <div class="fb-meta">
+            <span class="fb-owner"><i class="fb-avatar">{{ t.owner.slice(0, 1) }}</i>{{ t.owner }}</span>
+            <span class="fb-chip">{{ t.tag }}</span>
+          </div>
+          <div class="fb-card-foot">
+            <time>{{ t.due }}</time>
+            <div class="fb-moves">
+              <button type="button" :disabled="colIndex(t.col) === 0" :aria-label="'把「' + t.title + '」移到上一列'" @click="move(t, -1)">←</button>
+              <button type="button" :disabled="colIndex(t.col) === columns.length - 1" :aria-label="'把「' + t.title + '」移到下一列'" @click="move(t, 1)">→</button>
+              <button type="button" :aria-label="'删除「' + t.title + '」'" @click="remove(t)">×</button>
+            </div>
+          </div>
+        </article>
+        <p v-if="!colTasks(col.id).length" class="fb-empty">暂无任务，拖一张卡片到这里</p>
+      </section>
+    </div>
+
+    <div class="fb-foot">
+      <span>提示：可以直接拖拽卡片换列，也可以用卡片上的 ← / → 按钮；所有修改即时保存到本机。</span>
+      <span>Vue {{ vueVersion }} · 本地运行，无网络请求</span>
+    </div>
+  </div>
+</div>
+<script src="../vendor/vue.global.prod.js"></script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'linkseep.demo.flowboard.v1';
+  var columns = [
+    { id: 'todo', name: '待办', color: '#7c8f9a' },
+    { id: 'doing', name: '进行中', color: '#3b82f6' },
+    { id: 'review', name: '评审中', color: '#e0a020' },
+    { id: 'done', name: '已完成', color: '#42b883' }
+  ];
+  var owners = ['阿澈', '小满', '林可', '阿哲'];
+  var seed = [
+    { id: 't1', title: '整理首页需求清单', owner: '小满', priority: 2, col: 'todo', tag: '产品', due: '12-31' },
+    { id: 't2', title: '设计看板卡片样式', owner: '林可', priority: 1, col: 'doing', tag: '设计', due: '01-02' },
+    { id: 't3', title: '实现拖拽换列交互', owner: '阿澈', priority: 1, col: 'doing', tag: '前端', due: '01-03' },
+    { id: 't4', title: '补充空状态与键盘操作', owner: '阿哲', priority: 3, col: 'review', tag: '体验', due: '01-04' },
+    { id: 't5', title: '初始化 Vite + Vue 3 工程', owner: '阿澈', priority: 2, col: 'done', tag: '工程', due: '12-28' }
+  ];
+  function load() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && Array.isArray(raw.tasks)) return raw.tasks;
+    } catch (e) {}
+    return seed.map(function (t) { return Object.assign({}, t); });
+  }
+  var app = Vue.createApp({
+    setup: function () {
+      var tasks = Vue.ref(load());
+      var q = Vue.ref('');
+      var ownerFilter = Vue.ref('');
+      var overCol = Vue.ref('');
+      var dragId = Vue.ref('');
+      var draft = Vue.reactive({ title: '', owner: owners[0], priority: 2, col: 'todo' });
+      var seq = 10;
+
+      function save() {
+        try { localStorage.setItem(KEY, JSON.stringify({ v: 1, tasks: tasks.value })); } catch (e) {}
+      }
+      Vue.watch(tasks, save, { deep: true });
+
+      function colIndex(id) { for (var i = 0; i < columns.length; i++) if (columns[i].id === id) return i; return 0; }
+      function prioText(p) { return p === 1 ? '高' : p === 2 ? '中' : '低'; }
+      var filtered = Vue.computed(function () {
+        var kw = q.value.toLowerCase();
+        return tasks.value.filter(function (t) {
+          if (ownerFilter.value && t.owner !== ownerFilter.value) return false;
+          if (kw && (t.title + ' ' + t.tag).toLowerCase().indexOf(kw) < 0) return false;
+          return true;
+        });
+      });
+      function colTasks(id) { return filtered.value.filter(function (t) { return t.col === id; }); }
+      var total = Vue.computed(function () { return tasks.value.length; });
+      var doneCount = Vue.computed(function () { return tasks.value.filter(function (t) { return t.col === 'done'; }).length; });
+      var donePct = Vue.computed(function () { return total.value ? Math.round(doneCount.value / total.value * 100) : 0; });
+      var visible = Vue.computed(function () { return filtered.value.length; });
+
+      function addTask() {
+        if (!draft.title) return;
+        seq += 1;
+        tasks.value.push({
+          id: 't' + Date.now() + seq, title: draft.title.slice(0, 40), owner: draft.owner,
+          priority: draft.priority, col: draft.col, tag: '新任务',
+          due: new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }).replace('/', '-')
+        });
+        draft.title = '';
+      }
+      function move(t, dir) {
+        var next = colIndex(t.col) + dir;
+        if (next < 0 || next >= columns.length) return;
+        t.col = columns[next].id;
+      }
+      function remove(t) {
+        var i = tasks.value.indexOf(t);
+        if (i >= 0) tasks.value.splice(i, 1);
+      }
+      function onDragStart(e, id) {
+        dragId.value = id;
+        try { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
+        var el = e.currentTarget;
+        if (el && el.classList) el.classList.add('dragging');
+      }
+      function onLeave(e, id) {
+        if (overCol.value === id) overCol.value = '';
+      }
+      function onDrop(colId) {
+        var id = dragId.value;
+        if (!id) { try { id = ''; } catch (e) {} }
+        var t = tasks.value.filter(function (x) { return x.id === id; })[0];
+        if (t) t.col = colId;
+        overCol.value = '';
+        dragId.value = '';
+      }
+      function resetDemo() {
+        tasks.value = seed.map(function (t) { return Object.assign({}, t); });
+        q.value = ''; ownerFilter.value = '';
+      }
+
+      return {
+        columns: columns, owners: owners, tasks: tasks, q: q, ownerFilter: ownerFilter, overCol: overCol,
+        draft: draft, total: total, doneCount: doneCount, donePct: donePct, visible: visible,
+        colTasks: colTasks, colIndex: colIndex, prioText: prioText, addTask: addTask, move: move,
+        remove: remove, onDragStart: onDragStart, onLeave: onLeave, onDrop: onDrop, resetDemo: resetDemo,
+        vueVersion: Vue.version
+      };
+    }
+  });
+  app.mount('#app');
+})();
+</script>
+</body>
+</html>

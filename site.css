@@ -4425,3 +4425,48 @@ html[data-theme="light"] .layer-tags span{
   border-color:rgba(var(--crgb),.62);
   font-weight:600;
 }
+
+/* ============ 全站搜索 · 项目矩阵结果 ============ */
+.qs-item.is-proj .qs-num{color:#e4d9ff;background:rgba(160,120,255,.16);border-color:rgba(160,120,255,.34)}
+html[data-theme="light"] .qs-item.is-proj .qs-num{color:#35246f;background:rgba(122,92,214,.12);border-color:rgba(122,92,214,.3)}
+
+/* ============ 主页 · 项目矩阵（四方向入口卡片） ============ */
+.home-matrix-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.home-matrix-grid > li{display:flex;min-width:0}
+.hm-card{
+  display:flex;flex-direction:column;gap:8px;width:100%;height:100%;
+  padding:20px 20px 18px;border-radius:18px;
+  border:1px solid rgba(var(--crgb),.3);
+  background:linear-gradient(180deg,rgba(var(--crgb),.1),rgba(255,255,255,.03) 62%);
+  color:var(--text);text-decoration:none;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.hm-card:hover,.hm-card:focus-visible{transform:translateY(-4px);border-color:rgba(var(--crgb),.72);box-shadow:0 18px 44px rgba(0,0,0,.35);color:var(--text)}
+.hm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.hm-top em{
+  font-style:normal;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:9px;font-size:12px;letter-spacing:0;
+  color:#f4f9ff;background:rgba(var(--crgb),.2);border:1px solid rgba(var(--crgb),.5);
+}
+.hm-card h3{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:19px;color:#f5f9ff}
+.hm-card h3 small{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.hm-desc{margin:0;font-size:13px;line-height:1.65;color:var(--muted)}
+.hm-names{display:flex;flex-direction:column;gap:5px;margin:2px 0 0;padding:0;list-style:none;font-size:13px;color:var(--text)}
+.hm-names li{position:relative;padding-left:14px;line-height:1.55}
+.hm-names li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--c)}
+.hm-go{margin-top:auto;padding-top:10px;font-size:13px;font-weight:700;color:var(--c)}
+.hm-go span{display:inline-block;transition:transform .22s ease}
+.hm-card:hover .hm-go span{transform:translateX(4px)}
+html[data-theme="light"] .hm-card{
+  background:linear-gradient(180deg,rgba(var(--crgb),.13),#ffffff 58%);
+  border-color:rgba(var(--crgb),.42);
+  box-shadow:var(--shadow);
+}
+html[data-theme="light"] .hm-top em{color:#0b2f4a;background:rgba(var(--crgb),.2);border-color:rgba(var(--crgb),.55)}
+html[data-theme="light"] .hm-card h3{color:var(--ink)}
+html[data-theme="light"] .hm-card h3 small,html[data-theme="light"] .hm-desc{color:var(--muted)}
+html[data-theme="light"] .hm-names{color:var(--text)}
+html[data-theme="light"] .hm-go{color:color-mix(in srgb,var(--c) 58%,#0b1c33)}
+@media (max-width:1080px){.home-matrix-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.home-matrix-grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.hm-card,.hm-go span{transition:none}.hm-card:hover{transform:none}.hm-card:hover .hm-go span{transform:none}}

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ec4899">
+<title>倒数日 · 记住每个重要的日子</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{--c:#ec4899;--c2:#be185d;--bg:#fdf2f8;--surf:#fff;--ink:#30102a;--text:#552b49;--muted:#8f6d83;--line:#f6dbe9;--shadow:0 12px 28px rgba(150,30,100,.10)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  .cd{max-width:480px;margin:0 auto;padding:14px 14px calc(26px + env(safe-area-inset-bottom))}
+  .cd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .cd-top h1{margin:0;font-size:18px;color:var(--ink)}
+  .cd-top span{font-size:11.5px;color:var(--muted)}
+  .cd-card{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:13px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .cd-card h2{margin:0 0 9px;font-size:13.5px;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+  .cd-card h2 small{font-weight:500;font-size:11px;color:var(--muted)}
+  .cd-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cd-form label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);font-weight:600}
+  .cd-form input,.cd-form select{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fffafc;color:var(--ink);outline:none;min-width:0;font-size:13.5px}
+  .cd-form input:focus,.cd-form select:focus{border-color:var(--c);box-shadow:0 0 0 3px rgba(236,72,153,.14)}
+  .cd-form .full{grid-column:1/-1}
+  .cd-mode{display:inline-flex;background:#fdeaf3;border-radius:9px;padding:3px}
+  .cd-mode button{border:0;background:transparent;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;color:var(--muted)}
+  .cd-mode button.is-on{background:#fff;color:var(--c2);box-shadow:0 2px 6px rgba(160,30,100,.14)}
+  .cd-add{grid-column:1/-1;border:0;border-radius:12px;padding:11px;background:linear-gradient(135deg,#f472b6,#be185d);color:#fff;font-weight:800;font-size:14px;box-shadow:0 10px 22px rgba(190,24,93,.24)}
+  .cd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .cd-item{position:relative;border-radius:18px;padding:14px 15px;color:#fff;overflow:hidden;box-shadow:0 12px 26px rgba(100,20,70,.18);background:linear-gradient(135deg,var(--gc,#ec4899),var(--gc2,#be185d))}
+  .cd-item::after{content:"";position:absolute;right:-30px;top:-40px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
+  .cd-item .tag{display:inline-block;font-size:10.5px;font-weight:700;background:rgba(255,255,255,.22);border-radius:99px;padding:2px 9px;margin-bottom:6px}
+  .cd-item .pin{position:absolute;right:12px;top:12px;font-size:11px;background:rgba(255,255,255,.24);border-radius:99px;padding:2px 8px;font-weight:700}
+  .cd-item .num{display:flex;align-items:baseline;gap:6px;position:relative;z-index:1}
+  .cd-item .num b{font-size:44px;font-weight:800;line-height:1.05;letter-spacing:.01em}
+  .cd-item .num span{font-size:13px;font-weight:600;opacity:.95}
+  .cd-item .num.is-today b{font-size:30px}
+  .cd-item .ttl{font-size:16px;font-weight:800;margin-top:6px;position:relative;z-index:1}
+  .cd-item .meta{font-size:11.5px;opacity:.92;margin-top:2px;position:relative;z-index:1}
+  .cd-item .ops{display:flex;gap:6px;margin-top:10px;position:relative;z-index:1}
+  .cd-item .ops button{border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.14);color:#fff;border-radius:8px;padding:4px 10px;font-size:11.5px;font-weight:600}
+  .cd-item .ops button:hover{background:rgba(255,255,255,.26)}
+  .cd-empty{font-size:12.5px;color:var(--muted);text-align:center;padding:16px 6px}
+  .cd-tools{display:flex;gap:8px;flex-wrap:wrap}
+  .cd-tools button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-size:12px;color:var(--c2);font-weight:600}
+  .cd-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);background:rgba(48,16,42,.92);color:#fff;padding:9px 16px;border-radius:99px;font-size:12.5px;opacity:0;pointer-events:none;transition:all .22s;z-index:9}
+  .cd-toast.is-on{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(min-width:520px){.cd{padding-top:22px}}
+</style>
+</head>
+<body>
+<div class="cd">
+  <div class="cd-top">
+    <div><h1>倒数日</h1><span>记住每个重要的日子 · 数据只存本机</span></div>
+  </div>
+
+  <section class="cd-card" aria-labelledby="cdAddTitle">
+    <h2 id="cdAddTitle">添加一个日子 <small>当天会显示「就是今天」</small></h2>
+    <div class="cd-form">
+      <label class="full">名称
+        <input id="cdName" type="text" maxlength="20" placeholder="例如：产品上线日、妈妈生日" autocomplete="off">
+      </label>
+      <label>日期
+        <input id="cdDate" type="date">
+      </label>
+      <label>分类
+        <select id="cdCat">
+          <option value="anniversary">纪念日</option>
+          <option value="deadline">截止日</option>
+          <option value="exam">考试</option>
+          <option value="travel">旅行</option>
+          <option value="birthday">生日</option>
+        </select>
+      </label>
+      <div class="full" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div class="cd-mode" role="group" aria-label="计数模式">
+          <button type="button" class="is-on" id="cdModeDown" aria-pressed="true">倒数（还有几天）</button>
+          <button type="button" id="cdModeUp" aria-pressed="false">累计（已过几天）</button>
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text);font-weight:600"><input type="checkbox" id="cdPin" style="accent-color:#ec4899"> 置顶</label>
+      </div>
+      <button type="button" class="cd-add" id="cdAdd">添加到倒数日</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="cdListTitle">
+    <h2 id="cdListTitle" style="margin:0 2px 9px;font-size:13.5px;color:var(--ink)">我的日子 <small id="cdCount" style="font-weight:500;font-size:11.5px;color:var(--muted)"></small></h2>
+    <ul class="cd-list" id="cdList"></ul>
+  </section>
+
+  <section class="cd-card" aria-labelledby="cdToolTitle" style="margin-top:12px">
+    <h2 id="cdToolTitle">数据备份</h2>
+    <div class="cd-tools">
+      <button type="button" id="cdExport">导出 JSON 备份</button>
+      <button type="button" id="cdReset">恢复示例数据</button>
+    </div>
+    <p style="margin:8px 0 0;font-size:11.5px;color:var(--muted)">事件只保存在当前浏览器（localStorage），不上传服务器；换手机前记得先导出备份。</p>
+  </section>
+</div>
+<div class="cd-toast" id="cdToast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'linkseep.app.countdown.v1';
+  var CATS = {
+    anniversary: { name: '纪念日', c1: '#f472b6', c2: '#be185d' },
+    deadline: { name: '截止日', c1: '#fb7185', c2: '#be123c' },
+    exam: { name: '考试', c1: '#818cf8', c2: '#4f46e5' },
+    travel: { name: '旅行', c1: '#2dd4bf', c2: '#0f766e' },
+    birthday: { name: '生日', c1: '#fbbf24', c2: '#d97706' }
+  };
+  var WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function dateStr(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todayLocal() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function shift(days) { var d = todayLocal(); d.setDate(d.getDate() + days); return dateStr(d); }
+  function parseDate(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return null; return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])); }
+  function diffDays(s) {
+    var d = parseDate(s);
+    if (!d) return 0;
+    var t = todayLocal();
+    return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000);
+  }
+
+  function seed() {
+    return { v: 1, events: [
+      { id: 'e1', name: '产品 2.0 上线', date: shift(18), cat: 'deadline', mode: 'down', pinned: true },
+      { id: 'e2', name: '海岛旅行出发', date: shift(46), cat: 'travel', mode: 'down', pinned: false },
+      { id: 'e3', name: '年度体检', date: shift(0), cat: 'exam', mode: 'down', pinned: false },
+      { id: 'e4', name: '入职一周年', date: shift(-365), cat: 'anniversary', mode: 'up', pinned: false }
+    ] };
+  }
+
+  var mem = null;
+  function load() {
+    if (mem) return mem;
+    var data = null;
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && Array.isArray(raw.events)) data = raw;
+    } catch (e) {}
+    mem = data || seed();
+    return mem;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+  function toast(msg) { var t = $('cdToast'); t.textContent = msg; t.classList.add('is-on'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('is-on'); }, 1600); }
+
+  var mode = 'down';
+
+  function render() {
+    var data = load();
+    $('cdDate').value = $('cdDate').value || shift(7);
+    var list = data.events.map(function (e) { return { e: e, diff: diffDays(e.date) }; });
+    list.sort(function (a, b) {
+      if (!!a.e.pinned !== !!b.e.pinned) return a.e.pinned ? -1 : 1;
+      var ak = a.diff >= 0 ? a.diff : 100000 + Math.abs(a.diff);
+      var bk = b.diff >= 0 ? b.diff : 100000 + Math.abs(b.diff);
+      return ak - bk;
+    });
+    $('cdCount').textContent = '共 ' + list.length + ' 个日子';
+    if (!list.length) { $('cdList').innerHTML = '<li class="cd-empty">还没有记录，先添加一个重要日子吧。</li>'; return; }
+    $('cdList').innerHTML = list.map(function (x) {
+      var e = x.e, diff = x.diff;
+      var cat = CATS[e.cat] || CATS.anniversary;
+      var d = parseDate(e.date);
+      var num, unit, isToday = diff === 0;
+      if (e.mode === 'up') {
+        if (diff > 0) { num = diff; unit = '天后才到'; } else { num = Math.abs(diff); unit = diff === 0 ? '' : '天前开始'; }
+      } else {
+        if (diff > 0) { num = diff; unit = '天'; } else if (diff === 0) { num = 0; unit = ''; } else { num = 0; unit = ''; }
+      }
+      var head;
+      if (isToday) head = '<div class="num is-today"><b>就是今天</b></div>';
+      else if (e.mode === 'down' && diff < 0) head = '<div class="num"><b>' + Math.abs(diff) + '</b><span>天前已过</span></div>';
+      else head = '<div class="num"><b>' + num + '</b><span>' + unit + '</span></div>';
+      return '<li class="cd-item" data-id="' + esc(e.id) + '" style="--gc:' + cat.c1 + ';--gc2:' + cat.c2 + '">' +
+        (e.pinned ? '<span class="pin">置顶</span>' : '') +
+        '<span class="tag">' + cat.name + ' · ' + (e.mode === 'up' ? '累计' : '倒数') + '</span>' +
+        head +
+        '<div class="ttl">' + esc(e.name) + '</div>' +
+        '<div class="meta">' + e.date + (d ? ' · ' + WK[d.getDay()] : '') + '</div>' +
+        '<div class="ops"><button type="button" data-pin="' + esc(e.id) + '">' + (e.pinned ? '取消置顶' : '置顶') + '</button>' +
+        '<button type="button" data-mode="' + esc(e.id) + '">切到' + (e.mode === 'up' ? '倒数' : '累计') + '</button>' +
+        '<button type="button" data-del="' + esc(e.id) + '">删除</button></div></li>';
+    }).join('');
+  }
+
+  function addEvent() {
+    var name = $('cdName').value.trim();
+    var date = $('cdDate').value;
+    if (!name) { toast('先写下这个日子的名称'); $('cdName').focus(); return; }
+    if (!parseDate(date)) { toast('请选择日期'); $('cdDate').focus(); return; }
+    var data = load();
+    data.events.push({ id: 'e' + Date.now(), name: name.slice(0, 20), date: date, cat: $('cdCat').value, mode: mode, pinned: $('cdPin').checked });
+    save();
+    $('cdName').value = '';
+    $('cdPin').checked = false;
+    render();
+    toast('已添加「' + name.slice(0, 20) + '」');
+  }
+
+  function exportJson() {
+    try {
+      var blob = new Blob([JSON.stringify(load(), null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '倒数日-备份-' + dateStr(todayLocal()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      toast('已导出 JSON 备份');
+    } catch (e) { toast('当前环境不支持导出'); }
+  }
+
+  $('cdModeDown').addEventListener('click', function () { mode = 'down'; this.classList.add('is-on'); this.setAttribute('aria-pressed', 'true'); $('cdModeUp').classList.remove('is-on'); $('cdModeUp').setAttribute('aria-pressed', 'false'); });
+  $('cdModeUp').addEventListener('click', function () { mode = 'up'; this.classList.add('is-on'); this.setAttribute('aria-pressed', 'true'); $('cdModeDown').classList.remove('is-on'); $('cdModeDown').setAttribute('aria-pressed', 'false'); });
+  $('cdAdd').addEventListener('click', addEvent);
+  $('cdName').addEventListener('keydown', function (e) { if (e.key === 'Enter') addEvent(); });
+  $('cdList').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var data = load();
+    if (b.hasAttribute('data-del')) {
+      var id = b.getAttribute('data-del');
+      data.events = data.events.filter(function (x) { return x.id !== id; });
+      save(); render(); toast('已删除');
+    } else if (b.hasAttribute('data-pin')) {
+      var id2 = b.getAttribute('data-pin');
+      data.events.forEach(function (x) { if (x.id === id2) x.pinned = !x.pinned; });
+      save(); render();
+    } else if (b.hasAttribute('data-mode')) {
+      var id3 = b.getAttribute('data-mode');
+      data.events.forEach(function (x) { if (x.id === id3) x.mode = x.mode === 'up' ? 'down' : 'up'; });
+      save(); render();
+    }
+  });
+  $('cdExport').addEventListener('click', exportJson);
+  $('cdReset').addEventListener('click', function () { mem = seed(); save(); render(); toast('已恢复示例数据'); });
+
+  render();
+  try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('../../sw.js').catch(function () {}); } catch (e) {}
+})();
+</script>
+</body>
+</html>

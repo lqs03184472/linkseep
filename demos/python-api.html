@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StockFlow API · FastAPI 接口调试台</title>
+<style>
+  :root{--bg:#f2f8f7;--surf:#fff;--ink:#10231f;--text:#2f463f;--muted:#627b72;--line:#d9e8e3;--c:#0e9384;--c2:#0b766a;--get:#1d8f5f;--post:#2563eb;--code:#0d1f1c;--shadow:0 14px 34px rgba(16,60,50,.10)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button,select,input,textarea{font:inherit}
+  button{cursor:pointer}
+  .pa{max-width:1180px;margin:0 auto;padding:18px 16px 32px}
+  .pa-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .pa-brand{display:flex;align-items:center;gap:11px}
+  .pa-logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#0e9384,#0b5f75);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+  .pa-brand h1{margin:0;font-size:17px;color:var(--ink)}
+  .pa-brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+  .pa-tag{font-size:11.5px;color:#0b5f56;background:#e0f4f0;border:1px solid #bfe6df;border-radius:99px;padding:3px 11px;font-weight:600}
+  .pa-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start}
+  .pa-panel{background:var(--surf);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .pa-eps{padding:10px}
+  .pa-eps h2{margin:4px 8px 9px;font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:700}
+  .pa-ep{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;text-align:left;background:#fff;border:1px solid transparent;border-radius:10px;padding:8px 9px;margin-bottom:5px;color:var(--text)}
+  .pa-ep:hover{background:#f2faf8}
+  .pa-ep.is-on{background:#e6f6f2;border-color:#9fdcd1}
+  .pa-m{font-size:10px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:5px;color:#fff;flex:none}
+  .pa-m.GET{background:var(--get)}.pa-m.POST{background:var(--post)}
+  .pa-ep code{font:600 11.5px/1.4 ui-monospace,Consolas,monospace;color:var(--ink);word-break:break-all}
+  .pa-ep small{flex-basis:100%;font-size:11px;color:var(--muted);padding-left:2px}
+  .pa-main{padding:16px}
+  .pa-reqline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .pa-method{font:800 11px/1 ui-monospace,monospace;padding:6px 9px;border-radius:7px;color:#fff}
+  .pa-method.GET{background:var(--get)}.pa-method.POST{background:var(--post)}
+  .pa-path{font:600 13px/1.4 ui-monospace,Consolas,monospace;color:var(--ink);background:#f1f7f5;border:1px solid var(--line);border-radius:8px;padding:5px 9px}
+  .pa-desc{margin:0 0 12px;font-size:12.5px;color:var(--muted)}
+  .pa-form{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  .pa-form label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:600}
+  .pa-form select,.pa-form input{padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);min-width:130px}
+  .pa-send{padding:9px 18px;border-radius:10px;border:0;background:linear-gradient(135deg,#0e9384,#0b766a);color:#fff;font-weight:700;box-shadow:0 8px 18px rgba(14,147,132,.26)}
+  .pa-send:disabled{opacity:.6;cursor:wait}
+  .pa-send:hover:not(:disabled){filter:brightness(1.05)}
+  .pa-out{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .pa-block h3{margin:0 0 6px;font-size:11.5px;letter-spacing:.06em;color:var(--muted);font-weight:700}
+  .pa-code{margin:0;background:var(--code);color:#d7f3ec;border-radius:12px;padding:12px 13px;font:12px/1.65 ui-monospace,Consolas,"Cascadia Code",monospace;overflow:auto;max-height:280px;white-space:pre;tab-size:2}
+  .pa-code .k{color:#8fe3d3}.pa-code .s{color:#ffd58a}.pa-code .n{color:#9fc6ff}
+  .pa-res-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
+  .pa-status{font-weight:800;padding:2px 8px;border-radius:6px;font-size:11.5px}
+  .pa-status.ok{background:#e1f5ea;color:#156b40}
+  .pa-status.err{background:#fdeaea;color:#a1261b}
+  .pa-lat{color:var(--muted);font-size:11.5px}
+  .pa-foot{margin-top:14px;font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+  @media(max-width:860px){.pa-layout{grid-template-columns:1fr}.pa-out{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="pa">
+  <div class="pa-top">
+    <div class="pa-brand">
+      <div class="pa-logo" aria-hidden="true">{ }</div>
+      <div><h1>StockFlow · FastAPI 接口调试台</h1><p>Python 3.12 · FastAPI · SQLAlchemy 2 · JWT</p></div>
+    </div>
+    <span class="pa-tag">浏览器交互演示 · 真实接口见源码包</span>
+  </div>
+  <div class="pa-layout">
+    <aside class="pa-panel pa-eps" aria-label="接口列表">
+      <h2>接口目录</h2>
+      <div id="paEps"></div>
+    </aside>
+    <main class="pa-panel pa-main">
+      <div class="pa-reqline">
+        <span class="pa-method GET" id="paMethod">GET</span>
+        <code class="pa-path" id="paPath">/api/products</code>
+      </div>
+      <p class="pa-desc" id="paDesc"></p>
+      <div class="pa-form" id="paForm"></div>
+      <button type="button" class="pa-send" id="paSend">发送请求</button>
+      <div class="pa-out" style="margin-top:14px">
+        <div class="pa-block">
+          <h3>REQUEST BODY</h3>
+          <pre class="pa-code" id="paReqBody">{}</pre>
+        </div>
+        <div class="pa-block">
+          <div class="pa-res-bar"><h3 style="margin:0">RESPONSE</h3><span class="pa-status ok" id="paStatus">200 OK</span><span class="pa-lat" id="paLat">— ms</span></div>
+          <pre class="pa-code" id="paResBody">点击「发送请求」查看返回结果</pre>
+        </div>
+      </div>
+      <div class="pa-foot">
+        <span>提示：试试给「无线鼠标 M2」下单 4 件，库存只有 3 件会返回 409 库存不足。</span>
+        <span>当前库存与订单保存在页面内存，刷新后重置</span>
+      </div>
+    </main>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var products = [
+    { id: 1, sku: 'KB-001', name: '机械键盘 K8', stock: 12, price: 399 },
+    { id: 2, sku: 'MS-002', name: '无线鼠标 M2', stock: 3, price: 129 },
+    { id: 3, sku: 'HB-003', name: 'USB-C 扩展坞', stock: 0, price: 189 }
+  ];
+  var orders = [];
+  var logs = [];
+  var orderSeq = 1000;
+
+  var EPS = [
+    { id: 'products', method: 'GET', path: '/api/products', desc: '查询商品列表，返回库存与价格（演示：库存会在下单后实时变化）。', fields: [] },
+    { id: 'token', method: 'POST', path: '/api/auth/token', desc: 'OAuth2 密码流登录，返回 JWT access_token。演示账号：admin / demo1234。', fields: [
+      { key: 'username', label: 'username', type: 'text', value: 'admin' },
+      { key: 'password', label: 'password', type: 'text', value: 'demo1234' }
+    ] },
+    { id: 'order', method: 'POST', path: '/api/orders', desc: '创建订单并事务化扣减库存；库存不足返回 409，不存在的 SKU 返回 404。', fields: [
+      { key: 'sku', label: 'sku', type: 'select', options: ['KB-001', 'MS-002', 'HB-003'], value: 'KB-001' },
+      { key: 'qty', label: 'qty', type: 'number', value: 1, min: 1, max: 99 }
+    ] },
+    { id: 'stockin', method: 'POST', path: '/api/stock/in', desc: '商品入库，写入库存流水并增加可售库存。', fields: [
+      { key: 'sku', label: 'sku', type: 'select', options: ['KB-001', 'MS-002', 'HB-003'], value: 'MS-002' },
+      { key: 'qty', label: 'qty', type: 'number', value: 5, min: 1, max: 99 }
+    ] },
+    { id: 'orderget', method: 'GET', path: '/api/orders/{order_id}', desc: '按订单号查询详情（如 LS-1001）。可以先生成一个订单再来查询。', fields: [
+      { key: 'order_id', label: 'order_id', type: 'text', value: 'LS-1001' }
+    ] },
+    { id: 'stocklogs', method: 'GET', path: '/api/stock/logs', desc: '查询库存流水，每笔入库 / 出库都有记录。', fields: [
+      { key: 'sku', label: 'sku（留空=全部）', type: 'select', options: ['', 'KB-001', 'MS-002', 'HB-003'], value: '' }
+    ] }
+  ];
+
+  var cur = EPS[0];
+  var state = {};
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function findSku(sku) { for (var i = 0; i < products.length; i++) if (products[i].sku === sku) return products[i]; return null; }
+  function jsonPretty(obj) { return JSON.stringify(obj, null, 2); }
+  function hl(json) {
+    return esc(json)
+      .replace(/(&quot;)([^&]+?)(&quot;)(\s*:)/g, '<span class="k">"$2"</span>$4')
+      .replace(/:\s*(&quot;[^&]*?&quot;)/g, ': <span class="s">$1</span>')
+      .replace(/:\s*(-?\d+(?:\.\d+)?)/g, ': <span class="n">$1</span>');
+  }
+
+  function renderEps() {
+    var box = document.getElementById('paEps');
+    box.innerHTML = '';
+    EPS.forEach(function (ep) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pa-ep' + (ep.id === cur.id ? ' is-on' : '');
+      b.setAttribute('data-pa-ep', ep.id);
+      b.setAttribute('aria-pressed', ep.id === cur.id ? 'true' : 'false');
+      b.innerHTML = '<span class="pa-m ' + ep.method + '">' + ep.method + '</span><code>' + esc(ep.path) + '</code><small>' + esc(ep.desc.slice(0, 26)) + '…</small>';
+      b.addEventListener('click', function () { cur = ep; state = {}; render(); });
+      box.appendChild(b);
+    });
+  }
+
+  function currentPath() {
+    var p = cur.path;
+    for (var k in state) {
+      if (typeof state[k] === 'string') p = p.replace('{' + k + '}', encodeURIComponent(state[k]));
+    }
+    return p;
+  }
+
+  function currentBody() {
+    var body = {};
+    cur.fields.forEach(function (f) {
+      if (f.key === 'order_id') return;
+      var v = state[f.key] != null ? state[f.key] : f.value;
+      if (cur.id === 'token') body[f.key] = String(v);
+      else if (cur.id === 'order' || cur.id === 'stockin') body[f.key] = f.type === 'number' ? Number(v) : String(v);
+    });
+    return body;
+  }
+
+  function render() {
+    document.getElementById('paMethod').textContent = cur.method;
+    document.getElementById('paMethod').className = 'pa-method ' + cur.method;
+    document.getElementById('paPath').textContent = currentPath();
+    document.getElementById('paDesc').textContent = cur.desc;
+    var form = document.getElementById('paForm');
+    form.innerHTML = '';
+    cur.fields.forEach(function (f) {
+      var lab = document.createElement('label');
+      lab.textContent = f.label;
+      var el;
+      if (f.type === 'select') {
+        el = document.createElement('select');
+        f.options.forEach(function (o) { var op = document.createElement('option'); op.value = o; op.textContent = o || '（全部）'; el.appendChild(op); });
+      } else {
+        el = document.createElement('input');
+        el.type = f.type;
+        if (f.min != null) el.min = f.min;
+        if (f.max != null) el.max = f.max;
+      }
+      el.value = state[f.key] != null ? state[f.key] : f.value;
+      el.setAttribute('data-pa-field', f.key);
+      el.setAttribute('aria-label', f.label);
+      el.addEventListener('input', function () {
+        state[f.key] = el.value;
+        document.getElementById('paPath').textContent = currentPath();
+        paintReq();
+      });
+      lab.appendChild(el);
+      form.appendChild(lab);
+    });
+    renderEps();
+    paintReq();
+    document.getElementById('paStatus').textContent = '待发送';
+    document.getElementById('paStatus').className = 'pa-status ok';
+    document.getElementById('paLat').textContent = '— ms';
+    document.getElementById('paResBody').textContent = '点击「发送请求」查看返回结果';
+  }
+
+  function paintReq() {
+    var body = currentBody();
+    var txt = cur.method === 'GET' ? '（GET 请求无请求体）' : jsonPretty(body);
+    document.getElementById('paReqBody').innerHTML = hl(txt);
+  }
+
+  function respond() {
+    var d = {};
+    cur.fields.forEach(function (f) { d[f.key] = state[f.key] != null && state[f.key] !== '' ? state[f.key] : f.value; });
+    var status = 200, out;
+    if (cur.id === 'products') {
+      out = { total: products.length, items: products };
+    } else if (cur.id === 'token') {
+      if (d.username === 'admin' && d.password === 'demo1234') {
+        out = { token_type: 'bearer', access_token: 'eyJhbGciOiJIUzI1NiJ9.demo.signature', expires_in: 3600, role: 'admin' };
+      } else { status = 401; out = { detail: '用户名或密码不正确' }; }
+    } else if (cur.id === 'order') {
+      var p = findSku(d.sku), qty = Number(d.qty);
+      if (!p) { status = 404; out = { detail: '商品不存在：' + d.sku }; }
+      else if (!(qty > 0)) { status = 422; out = { detail: [{ loc: ['body', 'qty'], msg: '必须大于 0', type: 'value_error' }] }; }
+      else if (p.stock < qty) { status = 409; out = { detail: '库存不足：' + p.name + ' 当前仅剩 ' + p.stock + ' 件' }; }
+      else {
+        p.stock -= qty;
+        orderSeq += 1;
+        var o = { id: 'LS-' + orderSeq, sku: p.sku, name: p.name, qty: qty, amount: qty * p.price, status: 'created', created_at: new Date().toISOString() };
+        orders.push(o);
+        logs.push({ id: logs.length + 1, sku: p.sku, type: 'out', qty: qty, note: '订单 ' + o.id, at: o.created_at });
+        out = o;
+        status = 201;
+      }
+    } else if (cur.id === 'stockin') {
+      var p2 = findSku(d.sku), q2 = Number(d.qty);
+      if (!p2) { status = 404; out = { detail: '商品不存在：' + d.sku }; }
+      else if (!(q2 > 0)) { status = 422; out = { detail: [{ loc: ['body', 'qty'], msg: '必须大于 0', type: 'value_error' }] }; }
+      else {
+        p2.stock += q2;
+        logs.push({ id: logs.length + 1, sku: p2.sku, type: 'in', qty: q2, note: '手工入库', at: new Date().toISOString() });
+        out = { sku: p2.sku, name: p2.name, added: q2, stock: p2.stock };
+      }
+    } else if (cur.id === 'orderget') {
+      var found = orders.filter(function (o) { return o.id === String(d.order_id).trim(); })[0];
+      if (!found) { status = 404; out = { detail: '订单不存在：' + d.order_id }; } else out = found;
+    } else if (cur.id === 'stocklogs') {
+      var r = logs.filter(function (x) { return !d.sku || x.sku === d.sku; });
+      out = { total: r.length, items: r };
+    }
+    return { status: status, out: out };
+  }
+
+  document.getElementById('paSend').addEventListener('click', function () {
+    var btn = this;
+    btn.disabled = true;
+    var t0 = performance.now();
+    setTimeout(function () {
+      var res = respond();
+      var lat = Math.max(12, Math.round(performance.now() - t0 + 18 + Math.random() * 14));
+      document.getElementById('paResBody').innerHTML = hl(jsonPretty(res.out));
+      var st = document.getElementById('paStatus');
+      st.textContent = res.status + (res.status === 200 ? ' OK' : res.status === 201 ? ' Created' : res.status === 401 ? ' Unauthorized' : res.status === 404 ? ' Not Found' : res.status === 409 ? ' Conflict' : ' Validation Error');
+      st.className = 'pa-status ' + (res.status === 200 || res.status === 201 ? 'ok' : 'err');
+      document.getElementById('paLat').textContent = lat + ' ms';
+      btn.disabled = false;
+    }, 260);
+  });
+
+  cur.fields.forEach(function (f) { state[f.key] = f.value; });
+  render();
+})();
+</script>
+</body>
+</html>
