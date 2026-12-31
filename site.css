@@ -4408,3 +4408,20 @@ html[data-theme="light"] .contact-list li{color:var(--text);border-bottom-color:
 html[data-theme="light"] .contact-list li > span:first-child{color:var(--dim)}
 html[data-theme="light"] .contact-list a{color:var(--link)}
 html[data-theme="light"] .contact-list b{color:var(--ink)}
+
+/* ============ 浅色主题 · 链路卡片 layer-card（小标签 / 序号清晰可读） ============ */
+html[data-theme="light"] .layer-card{
+  background:linear-gradient(180deg,rgba(var(--crgb),.10),#ffffff 58%);
+  border-color:rgba(var(--crgb),.42);
+  box-shadow:var(--shadow);
+}
+html[data-theme="light"] .layer-num{color:#0b4a67;color:color-mix(in srgb,var(--c) 42%,#0b1c33)}
+html[data-theme="light"] .layer-card h3{color:var(--ink)}
+html[data-theme="light"] .layer-card h3 span{color:var(--muted)}
+html[data-theme="light"] .layer-card p{color:var(--text)}
+html[data-theme="light"] .layer-tags span{
+  color:#12283f;color:color-mix(in srgb,var(--c) 28%,#0a1a2e);
+  background:rgba(var(--crgb),.16);
+  border-color:rgba(var(--crgb),.62);
+  font-weight:600;
+}
