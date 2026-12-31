@@ -4,8 +4,10 @@
    · LocalDriver：文件写入本机 DATA_DIR/projects/<id>/（默认，开箱即用）
    · S3Driver   ：S3 兼容对象存储（Filebase / 阿里云 OSS / 腾讯云 COS / AWS S3 / Cloudflare R2 / MinIO）
                   仅用 node:crypto 实现 SigV4 签名 + 全局 fetch，无需安装 SDK
-                  Filebase（端点 s3.filebase.io）：自动路径风格 + 自动推导公开桶地址
-                  https://<bucket>.s3.filebase.io + 可选 x-amz-acl: public-read
+                  Filebase（端点 s3.filebase.io）：自动路径风格；                  私有桶（默认）不设公开地址、由本服务 /p/<id>/ 代理；仅当桶为公开时配置 S3_PUBLIC_BASE_URL
+                  （形如 https://<bucket>.s3.filebase.io）才直连 CDN，可选 S3_ACL=public-read。
+                  免费版禁止 HTML（.html 键、text/html 类型或内容被嗅探为 HTML 文档都会 403）：
+                  私有桶下所有项目对象统一 gzip 压缩并以 <原路径>.gz 存储，读取时解压并按原路径还原 MIME
    · MetaStore     ：项目元数据与云端发布作品列表（本地 JSON 原子写入）
    · NeonMetaStore ：同上的 Neon Postgres 驱动（表 ls_kv，key/value jsonb），适配 Render 等无状态部署
    ========================================================= */
@@ -13,6 +15,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const { mimeOf } = require('./mime');
 
 const ID_RE = /^[a-z0-9][a-z0-9_-]{4,39}$/i;
@@ -123,14 +126,23 @@ class S3Driver {
     }
     const host = new URL(this.endpoint).hostname;
     this.isFilebase = /(^|\.)filebase\.(io|com)$/i.test(host);
-    /* Filebase 公开桶的匿名读地址固定为虚拟主机风格：https://<bucket>.<endpoint-host>（经 CDN） */
-    if (!this.publicBase && this.isFilebase) this.publicBase = 'https://' + this.bucket + '.' + host;
+    /* 私有桶不要自动推导公开地址：未显式配置 S3_PUBLIC_BASE_URL 时走本服务 /p/<id>/ 代理 */
     this.acl = String(opts.acl || '').trim();
+    /* Filebase 免费版禁止 HTML：私有桶模式（未设 publicBase）下所有对象 gzip + .gz 后缀存储 */
+    this.gzipStore = this.isFilebase && !this.publicBase;
     const explicit = String(opts.forcePathStyle || '');
     this.pathStyle = explicit === '1' || explicit === 'true' || this.isFilebase || /\.r2\.cloudflarestorage\.com$/i.test(host) || !!new URL(this.endpoint).port;
   }
+  /* 对象键映射：Filebase 免费版会拦截 .html 键、text/html 类型与 HTML 文档内容的 PUT，
+     因此私有桶模式下所有文件统一 gzip 后以 <rel>.gz + application/octet-stream 落盘 */
+  storeName(relPath) {
+    const rel = String(relPath || '').replace(/^\/+/, '');
+    if (this.gzipStore) return { key: rel + '.gz', gzipped: true };
+    return { key: rel, gzipped: false };
+  }
   keyOf(id, relPath) {
-    return this.prefix + id + '/' + relPath;
+    const name = this.storeName(relPath);
+    return this.prefix + id + '/' + name.key;
   }
   projectBaseUrl(id) {
     if (!this.publicBase) return '';
@@ -180,11 +192,16 @@ class S3Driver {
     async function worker() {
       while (idx < files.length) {
         const f = files[idx++];
-        const url = self.objectUrl(self.keyOf(id, f.path));
-        const headers = { 'content-type': mimeOf(f.path), 'cache-control': /\.html?$/i.test(f.path) ? 'no-cache' : 'public, max-age=3600' };
+        const name = self.storeName(f.path);
+        const body = name.gzipped ? zlib.gzipSync(f.buffer) : f.buffer;
+        const url = self.objectUrl(self.prefix + id + '/' + name.key);
+        const headers = {
+          'content-type': name.gzipped ? 'application/octet-stream' : mimeOf(f.path),
+          'cache-control': /\.html?$/i.test(f.path) ? 'no-cache' : 'public, max-age=3600'
+        };
         if (self.acl) headers['x-amz-acl'] = self.acl;
-        const signed = self.signed('PUT', url, headers, f.buffer);
-        const res = await fetch(url, { method: 'PUT', headers: signed, body: f.buffer });
+        const signed = self.signed('PUT', url, headers, body);
+        const res = await fetch(url, { method: 'PUT', headers: signed, body });
         if (!res.ok) {
           const txt = await res.text().catch(() => '');
           throw new Error('对象存储写入失败（' + res.status + '）：' + (txt || f.path).slice(0, 200));
@@ -196,33 +213,39 @@ class S3Driver {
     await Promise.all(workers);
   }
   async readFile(id, relPath) {
+    const name = this.storeName(relPath);
+    const fallbackType = mimeOf(relPath);
     /* 公开桶/CDN 场景直接读公网地址；失败（如桶为私有）回退 SigV4 签名 GET */
     if (this.publicBase) {
       const baseDir = this.projectBaseUrl(id);
-      const pub = baseDir + relPath.split('/').map(rfc3986).join('/');
+      const pub = baseDir + name.key.split('/').map(rfc3986).join('/');
       const r = await fetch(pub).catch(() => null);
       if (r && r.ok) {
-        return { buffer: Buffer.from(await r.arrayBuffer()), size: Number(r.headers.get('content-length') || 0), contentType: r.headers.get('content-type') || mimeOf(relPath) };
+        return { buffer: Buffer.from(await r.arrayBuffer()), size: Number(r.headers.get('content-length') || 0), contentType: name.gzipped ? fallbackType : (r.headers.get('content-type') || fallbackType) };
       }
     }
-    const url = this.objectUrl(this.keyOf(id, relPath));
+    const url = this.objectUrl(this.prefix + id + '/' + name.key);
     const signed = this.signed('GET', url, {}, null);
     const res = await fetch(url, { method: 'GET', headers: signed });
     if (res.status === 404) return null;
     if (!res.ok) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    return { buffer: buf, size: buf.length, contentType: res.headers.get('content-type') || mimeOf(relPath) };
+    let buf = Buffer.from(await res.arrayBuffer());
+    if (name.gzipped) {
+      try { buf = zlib.gunzipSync(buf); } catch (e) { return null; }
+    }
+    return { buffer: buf, size: buf.length, contentType: name.gzipped ? fallbackType : (res.headers.get('content-type') || fallbackType) };
   }
-  async deleteProject(id) {
+  async deleteProject(id, pathsOverride) {
     const meta = this._filesLookup ? await this._filesLookup(id) : null;
-    /* 通过 meta 记录的清单逐个删除；无清单时尽力删除入口与常见根文件 */
-    const paths = meta && Array.isArray(meta.files) ? meta.files.map((f) => f.path) : ['index.html'];
+    /* 通过 meta 记录的清单逐个删除；上传中途失败时可由调用方直接传入路径清单 */
+    const paths = Array.isArray(pathsOverride) ? pathsOverride : (meta && Array.isArray(meta.files) ? meta.files.map((f) => f.path) : ['index.html']);
     let idx = 0;
     const self = this;
     async function worker() {
       while (idx < paths.length) {
         const rel = paths[idx++];
-        const url = self.objectUrl(self.keyOf(id, rel));
+        const name = self.storeName(rel);
+        const url = self.objectUrl(self.prefix + id + '/' + name.key);
         const signed = self.signed('DELETE', url, {}, null);
         await fetch(url, { method: 'DELETE', headers: signed }).catch(() => null);
       }

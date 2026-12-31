@@ -418,7 +418,13 @@ function createApp(env, deps) {
         throw new UploadError('没有收到上传文件：请上传 ZIP（字段 archive）或构建产物文件列表（字段 files）', 400, 'NO_FILE');
       }
       const id = 'p' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
-      await store.driver.putFiles(id, norm.files);
+      try {
+        await store.driver.putFiles(id, norm.files);
+      } catch (e) {
+        /* 上传中途失败（如对象存储抖动）：尽力清掉已写入的对象，避免桶里留下孤儿文件 */
+        try { await store.driver.deleteProject(id, norm.files.map((f) => f.path)); } catch (e2) {}
+        throw e;
+      }
       const meta = {
         id,
         entry: norm.entry,
