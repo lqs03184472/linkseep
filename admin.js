@@ -502,7 +502,7 @@
     var rows = users.filter(function (u) {
       if (U.f === 'active' && u.blocked) return false;
       if (U.f === 'blocked' && !u.blocked) return false;
-      if (U.q && (u.username + ' ' + u.name).toLowerCase().indexOf(U.q) < 0) return false;
+      if (U.q && (u.username + ' ' + u.name + ' ' + (u.email || '')).toLowerCase().indexOf(U.q) < 0) return false;
       return true;
     });
     var cnt = $('admUserCount');
@@ -517,7 +517,7 @@
         '<div class="adm-cust-main">' +
           '<p class="adm-row-title"><b>' + esc(u.name) + '</b><span class="adm-tags"><span class="adm-tag is-ok">注册用户</span>' +
             (u.blocked ? '<span class="adm-tag is-off">账号已禁用</span>' : '<span class="adm-tag">正常</span>') + '</span></p>' +
-          '<p class="adm-row-meta">用户名 @' + esc(u.username) + ' · 注册于 ' + fmtDateShort(u.createdAt) + ' · 最近登录 ' + fmtDateShort(u.lastLoginAt) + '</p>' +
+          '<p class="adm-row-meta">用户名 @' + esc(u.username) + (u.email ? ' · 邮箱 ' + esc(u.email) : ' · 未绑定邮箱') + ' · 注册于 ' + fmtDateShort(u.createdAt) + ' · 最近登录 ' + fmtDateShort(u.lastLoginAt) + '</p>' +
         '</div>' +
         '<div class="adm-row-act">' +
           '<button type="button" class="adm-btn ' + (u.blocked ? 'is-on' : 'is-danger') + '" data-adm-user="block" data-key="' + esc(u.key) + '" aria-pressed="' + (u.blocked ? 'true' : 'false') + '">' + (u.blocked ? '解除禁用账号' : '禁用账号') + '</button>' +

@@ -54,7 +54,7 @@ const { createStorage, createMetaStore, ID_RE } = require('./lib/storage');
 const {
   createAuthStore, hashPassword, verifyPassword, burnPasswordCheck,
   hashToken, newSessionToken, normalizeUsername,
-  validateUsername, validatePassword, validateDisplayName, cleanName
+  validateUsername, validateEmail, normalizeEmail, validatePassword, validateDisplayName, cleanName
 } = require('./lib/auth');
 
 const MB = 1048576;
@@ -467,7 +467,7 @@ function createApp(env, deps) {
   }
   function publicUser(u) {
     if (!u) return null;
-    return { id: u.username, username: u.username, name: u.name, createdAt: u.createdAt || '', cloud: true };
+    return { id: u.username, username: u.username, name: u.name, email: u.email || '', createdAt: u.createdAt || '', cloud: true };
   }
   async function issueSession(user, remember, req) {
     const token = newSessionToken();
@@ -510,12 +510,18 @@ function createApp(env, deps) {
       const raw = jb.data;
       const uv = validateUsername(raw.username);
       if (!uv.ok) { fail(res, 400, uv.error, 'BAD_USERNAME', uv.field); return; }
+      const ev = validateEmail(raw.email);
+      if (!ev.ok) { fail(res, 400, ev.error, 'BAD_EMAIL', ev.field); return; }
       const fallbackName = cleanName(raw.username).slice(0, 16);
       const nv = validateDisplayName(cleanName(raw.name) || fallbackName);
       if (!nv.ok) { fail(res, 400, nv.error, 'BAD_NAME', nv.field); return; }
       const pv = validatePassword(raw.password);
       if (!pv.ok) { fail(res, 400, pv.error, 'BAD_PASSWORD', pv.field); return; }
-      if (raw.confirm !== undefined && String(raw.confirm) !== pv.password) {
+      if (raw.confirm === undefined) {
+        fail(res, 400, '请再次输入密码以确认。', 'PASSWORD_MISMATCH', 'confirm');
+        return;
+      }
+      if (String(raw.confirm) !== pv.password) {
         fail(res, 400, '两次输入的密码不一致，请重新确认。', 'PASSWORD_MISMATCH', 'confirm');
         return;
       }
@@ -524,9 +530,13 @@ function createApp(env, deps) {
           fail(res, 403, '云端注册账号数已达上限（' + config.maxUsers + '）。', 'USERS_FULL');
           return;
         }
+        if (await authStore.findByEmail(ev.email)) {
+          fail(res, 409, '邮箱「' + ev.email + '」已被注册，可直接登录或换一个邮箱。', 'EMAIL_TAKEN', 'email');
+          return;
+        }
         const passwordHash = await hashPassword(pv.password);
         const user = await authStore.createUser({
-          username: uv.username, name: nv.name, passwordHash, createdAt: new Date().toISOString()
+          username: uv.username, name: nv.name, email: ev.email, passwordHash, createdAt: new Date().toISOString()
         });
         if (!user) {
           fail(res, 409, '用户名「' + uv.username + '」已被注册，可直接登录或换一个用户名。', 'USERNAME_TAKEN', 'username');
@@ -536,6 +546,15 @@ function createApp(env, deps) {
         const sess = await issueSession(user, remember, req);
         json(res, 201, { ok: true, token: sess.token, expiresAt: sess.expiresAt, user: publicUser(user) });
       } catch (e) {
+        const constraint = String((e && (e.constraint || e.message)) || '');
+        if (e && (e.code === '23505' || /duplicate key|unique/i.test(constraint))) {
+          if (/email/i.test(constraint)) {
+            fail(res, 409, '邮箱「' + ev.email + '」已被注册，可直接登录或换一个邮箱。', 'EMAIL_TAKEN', 'email');
+          } else {
+            fail(res, 409, '用户名「' + uv.username + '」已被注册，可直接登录或换一个用户名。', 'USERNAME_TAKEN', 'username');
+          }
+          return;
+        }
         console.error('[cloud] 注册失败:', e && e.message || e);
         fail(res, 503, '账号服务暂时不可用，请稍后重试。', 'AUTH_UNAVAILABLE');
       }
@@ -546,13 +565,13 @@ function createApp(env, deps) {
       const jb = await readJsonBody(req, 8 * 1024);
       if (jb.error) { fail(res, jb.error.status, jb.error.error, jb.error.code); return; }
       const raw = jb.data;
-      const account = String(raw.account == null ? '' : raw.account).trim().slice(0, 64);
+      const account = String(raw.account == null ? '' : raw.account).trim().slice(0, 254);
       const password = String(raw.password == null ? '' : raw.password);
       if (!account || !password) {
-        fail(res, 400, '请输入账号与密码。', 'BAD_INPUT', !account ? 'account' : 'password');
+        fail(res, 400, '请输入邮箱与密码。', 'BAD_INPUT', !account ? 'account' : 'password');
         return;
       }
-      const acctKey = ip + '|' + normalizeUsername(account);
+      const acctKey = ip + '|' + (normalizeEmail(account) || normalizeUsername(account));
       if (!loginIpFail.check(ip) || !loginAcctFail.check(acctKey)) {
         fail(res, 429, '尝试次数过多，请稍后再试。', 'RATE_LIMITED');
         return;
@@ -565,7 +584,7 @@ function createApp(env, deps) {
         if (!user || !passOk) {
           loginIpFail.hit(ip);
           loginAcctFail.hit(acctKey);
-          fail(res, 401, '用户名或密码不正确。', 'BAD_CREDENTIALS', 'password');
+          fail(res, 401, '邮箱或密码不正确。', 'BAD_CREDENTIALS', 'password');
           return;
         }
         if (user.blocked) {

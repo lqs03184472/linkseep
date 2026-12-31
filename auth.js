@@ -1,11 +1,13 @@
 /* =========================================================
    LinkSeep Team · 用户注册 / 登录 / 账号会话（本地账号体系 auth.js）
    ---------------------------------------------------------
+   · 登录方式：邮箱 + 密码；注册需要 用户名 + 邮箱 + 密码 + 确认密码（昵称默认取用户名，可在「我的账号」修改）
    · 云端模式：检测到同源 /api/health（LinkSeep Cloud 后端）时，注册 / 登录 / 会话校验 /
      修改昵称 / 退出走 /api/auth/*，账号保存在服务端（Neon 或本地文件），密码只在服务端
      以 scrypt 加盐哈希保存；浏览器 localStorage 仅保存随机会话 token 与公开资料快照
    · 本地模式：无后端（file:// 或纯静态托管）时回退到本机账号，保存在
      localStorage['linkseep.auth.users.v1']，仅适合离线演示，换设备需重新注册
+   · 历史兼容：云端上线前注册的账号（无邮箱、仅用户名）仍可在「邮箱」框输入原用户名 / 昵称登录
    · 顶栏自动注入「我的收藏」快捷入口与「登录 / 注册」按钮，并挂载登录/注册与账号菜单弹窗
    · 登录后收藏与点赞按账号隔离（interact.js 读取当前登录用户），评论默认使用账号昵称
    ========================================================= */
@@ -105,6 +107,21 @@
   }
   function keyOf(u) { return String(u || '').trim().toLowerCase(); }
   function validUsername(u) { return /^[a-zA-Z][a-zA-Z0-9_]{3,19}$/.test(u); }
+  function normEmail(v) { return String(v == null ? '' : v).trim().toLowerCase(); }
+  function validEmail(e) {
+    if (!e || e.length > 254 || e.indexOf('..') >= 0) return false;
+    var at = e.indexOf('@');
+    if (at <= 0 || at !== e.lastIndexOf('@')) return false;
+    var local = e.slice(0, at), domain = e.slice(at + 1);
+    if (local.length > 64 || local.charAt(0) === '.' || local.charAt(local.length - 1) === '.') return false;
+    return /^[a-z0-9._%+-]+$/.test(local) && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(domain);
+  }
+  function emailError(raw) {
+    var e = normEmail(raw);
+    if (!e) return '请输入邮箱地址。';
+    if (!validEmail(e)) return '邮箱格式不正确，请填写类似 name@example.com 的邮箱。';
+    return '';
+  }
   function toast(msg) { if (window.LSToast) window.LSToast(msg); }
   function emit(name, detail) {
     try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) {}
@@ -122,6 +139,7 @@
         users[keyOf(u.username || k)] = {
           username: str(u.username || k, 20),
           name: str(u.name || u.username || k, 16) || str(u.username || k, 20),
+          email: normEmail(str(u.email, 254)),
           salt: str(u.salt, 40),
           pass: str(u.pass, 80),
           createdAt: typeof u.createdAt === 'string' ? u.createdAt : '',
@@ -154,7 +172,7 @@
   }
   function pub(u) {
     if (!u) return null;
-    return { id: u.username.toLowerCase(), username: u.username, name: u.name, createdAt: u.createdAt, blocked: !!u.blocked };
+    return { id: u.username.toLowerCase(), username: u.username, name: u.name, email: u.email || '', createdAt: u.createdAt, blocked: !!u.blocked };
   }
 
   /* ---------- 本地账号（兼容 file:// 与纯静态部署） ---------- */
@@ -170,22 +188,31 @@
     return pub(u);
   }
 
+  function findLocalUser(data, account) {
+    var acc = keyOf(account);
+    if (!acc) return null;
+    if (data.users[acc]) return data.users[acc];
+    var ks = Object.keys(data.users);
+    for (var i = 0; i < ks.length; i++) {
+      var u0 = data.users[ks[i]];
+      if (u0.email && u0.email.toLowerCase() === acc) return u0;
+    }
+    for (var j = 0; j < ks.length; j++) {
+      if (data.users[ks[j]].name.toLowerCase() === acc) return data.users[ks[j]];
+    }
+    return null;
+  }
+
   function localLogin(opts) {
     opts = opts || {};
     var acc = keyOf(opts.account);
     var pass = String(opts.password == null ? '' : opts.password);
-    if (!acc || !pass) return { ok: false, error: '请输入账号与密码。', field: !acc ? 'account' : 'password' };
+    if (!acc || !pass) return { ok: false, error: '请输入邮箱与密码。', field: !acc ? 'account' : 'password' };
     var data = readStore();
-    var u = data.users[acc];
-    if (!u) {
-      var ks = Object.keys(data.users);
-      for (var i = 0; i < ks.length; i++) {
-        if (data.users[ks[i]].name.toLowerCase() === acc) { u = data.users[ks[i]]; break; }
-      }
-    }
-    if (!u) return { ok: false, error: '没有找到这个账号，请检查用户名或先注册。', field: 'account' };
+    var u = findLocalUser(data, acc);
+    if (!u) return { ok: false, error: '没有找到这个邮箱对应的账号，请检查邮箱或先注册。', field: 'account' };
     if (u.blocked) return { ok: false, error: '该账号已被管理员禁用，暂时无法登录。', field: 'account' };
-    if (passHash(pass, u.salt) !== u.pass) return { ok: false, error: '密码不正确，请重新输入。', field: 'password' };
+    if (passHash(pass, u.salt) !== u.pass) return { ok: false, error: '邮箱或密码不正确，请重新输入。', field: 'password' };
     u.lastLoginAt = new Date().toISOString();
     writeStore(data);
     writeSession(u.username.toLowerCase(), opts.remember !== false);
@@ -197,21 +224,30 @@
     opts = opts || {};
     var rawU = String(opts.username == null ? '' : opts.username).trim();
     var ukey = keyOf(rawU);
+    var email = normEmail(opts.email);
     var name = str(opts.name, 16) || rawU.slice(0, 16);
     var pass = String(opts.password == null ? '' : opts.password);
     if (!validUsername(ukey)) return { ok: false, error: '用户名需为 4–20 位，以字母开头，只能包含字母、数字或下划线。', field: 'username' };
-    if (!name || name.length > 16) return { ok: false, error: '昵称请填写 1–16 个字。', field: 'name' };
+    var eErr = emailError(opts.email);
+    if (eErr) return { ok: false, error: eErr, field: 'email' };
     if (pass.length < 8) return { ok: false, error: '密码至少需要 8 位字符。', field: 'password' };
     if (pass.length > 64) return { ok: false, error: '密码最多 64 位字符。', field: 'password' };
-    if (opts.confirm !== undefined && pass !== String(opts.confirm)) {
+    if (opts.confirm === undefined) return { ok: false, error: '请再次输入密码以确认。', field: 'confirm' };
+    if (pass !== String(opts.confirm)) {
       return { ok: false, error: '两次输入的密码不一致，请重新确认。', field: 'confirm' };
     }
     var data = readStore();
     if (data.users[ukey]) return { ok: false, error: '用户名「' + rawU + '」已被注册，可直接登录或换一个用户名。', field: 'username' };
+    var ks0 = Object.keys(data.users);
+    for (var i0 = 0; i0 < ks0.length; i0++) {
+      if (data.users[ks0[i0]].email && data.users[ks0[i0]].email.toLowerCase() === email) {
+        return { ok: false, error: '邮箱「' + email + '」已被注册，可直接登录或换一个邮箱。', field: 'email' };
+      }
+    }
     if (Object.keys(data.users).length >= MAX_USERS) return { ok: false, error: '本机注册账号数已达上限（' + MAX_USERS + '）。' };
     var now = new Date().toISOString();
     var salt = randomSalt();
-    var u = { username: ukey, name: name, salt: salt, pass: passHash(pass, salt), createdAt: now, lastLoginAt: now, blocked: false };
+    var u = { username: ukey, name: name, email: email, salt: salt, pass: passHash(pass, salt), createdAt: now, lastLoginAt: now, blocked: false };
     data.users[ukey] = u;
     if (!writeStore(data)) return { ok: false, error: '保存账号失败：浏览器本地存储不可用或已满。' };
     writeSession(ukey, opts.remember !== false);
@@ -250,12 +286,13 @@
       id: uname,
       username: uname,
       name: str(u.name || uname, 16) || uname,
+      email: normEmail(u.email),
       createdAt: typeof u.createdAt === 'string' ? u.createdAt : '',
       blocked: false,
       cloud: true
     };
   }
-  function pubCloud(u) { return u ? { id: u.id, username: u.username, name: u.name, createdAt: u.createdAt || '', blocked: false, cloud: true } : null; }
+  function pubCloud(u) { return u ? { id: u.id, username: u.username, name: u.name, email: u.email || '', createdAt: u.createdAt || '', blocked: false, cloud: true } : null; }
 
   function readCloudSnap() {
     try {
@@ -271,7 +308,7 @@
     try {
       window.localStorage.setItem(CLOUD_KEY, JSON.stringify({
         token: token,
-        user: { id: user.id, username: user.username, name: user.name, createdAt: user.createdAt || '' },
+        user: { id: user.id, username: user.username, name: user.name, email: user.email || '', createdAt: user.createdAt || '' },
         until: until
       }));
     } catch (e) {}
@@ -353,18 +390,20 @@
     opts = opts || {};
     var rawU = String(opts.username == null ? '' : opts.username).trim();
     var ukey = keyOf(rawU);
+    var email = normEmail(opts.email);
     var name = str(opts.name, 16) || rawU.slice(0, 16);
     var pass = String(opts.password == null ? '' : opts.password);
     if (!validUsername(ukey)) return Promise.resolve({ ok: false, error: '用户名需为 4–20 位，以字母开头，只能包含字母、数字或下划线。', field: 'username' });
-    if (!name || name.length > 16) return Promise.resolve({ ok: false, error: '昵称请填写 1–16 个字。', field: 'name' });
+    var eErr = emailError(opts.email);
+    if (eErr) return Promise.resolve({ ok: false, error: eErr, field: 'email' });
     if (pass.length < 8) return Promise.resolve({ ok: false, error: '密码至少需要 8 位字符。', field: 'password' });
     if (pass.length > 64) return Promise.resolve({ ok: false, error: '密码最多 64 位字符。', field: 'password' });
-    if (opts.confirm !== undefined && pass !== String(opts.confirm)) {
+    if (opts.confirm === undefined) return Promise.resolve({ ok: false, error: '请再次输入密码以确认。', field: 'confirm' });
+    if (pass !== String(opts.confirm)) {
       return Promise.resolve({ ok: false, error: '两次输入的密码不一致，请重新确认。', field: 'confirm' });
     }
     var remember = opts.remember !== false;
-    var body = { username: rawU, name: name, password: pass, remember: remember };
-    if (opts.confirm !== undefined) body.confirm = pass;
+    var body = { username: rawU, email: email, name: name, password: pass, confirm: pass, remember: remember };
     return cloudRequest('/api/auth/register', { method: 'POST', body: body }, 15000).then(function (res) {
       var d = res.data || {};
       if (res.ok && d.ok) {
@@ -380,15 +419,8 @@
   }
 
   function findLocalAccount(account, password) {
-    var acc = keyOf(account);
     var data = readStore();
-    var u = data.users[acc];
-    if (!u) {
-      var ks = Object.keys(data.users);
-      for (var i = 0; i < ks.length; i++) {
-        if (data.users[ks[i]].name.toLowerCase() === acc) { u = data.users[ks[i]]; break; }
-      }
-    }
+    var u = findLocalUser(data, account);
     if (!u || u.blocked) return null;
     if (passHash(password, u.salt) !== u.pass) return null;
     return u;
@@ -398,7 +430,7 @@
     opts = opts || {};
     var account = String(opts.account == null ? '' : opts.account).trim();
     var pass = String(opts.password == null ? '' : opts.password);
-    if (!account || !pass) return Promise.resolve({ ok: false, error: '请输入账号与密码。', field: !account ? 'account' : 'password' });
+    if (!account || !pass) return Promise.resolve({ ok: false, error: '请输入邮箱与密码。', field: !account ? 'account' : 'password' });
     var remember = opts.remember !== false;
     return cloudRequest('/api/auth/login', { method: 'POST', body: { account: account, password: pass, remember: remember } }, 15000).then(function (res) {
       var d = res.data || {};
@@ -412,9 +444,12 @@
       if (res.status === 401 && d.code === 'BAD_CREDENTIALS') {
         var local = findLocalAccount(account, pass);
         if (local) {
-          return cloudRegister({ username: local.username, name: local.name, password: pass, confirm: pass, remember: remember }).then(function (r2) {
+          if (!local.email) {
+            return { ok: false, error: '这个本机账号还没有绑定邮箱，请切换到「注册新账号」用原用户名补充邮箱完成升级。', field: 'account', code: 'LEGACY_NO_EMAIL' };
+          }
+          return cloudRegister({ username: local.username, email: local.email, name: local.name, password: pass, confirm: pass, remember: remember }).then(function (r2) {
             if (r2 && r2.ok) return r2;
-            if (r2 && r2.code === 'USERNAME_TAKEN') return { ok: false, error: '用户名或密码不正确。', field: 'password', code: 'BAD_CREDENTIALS' };
+            if (r2 && (r2.code === 'USERNAME_TAKEN' || r2.code === 'EMAIL_TAKEN')) return { ok: false, error: '邮箱或密码不正确。', field: 'password', code: 'BAD_CREDENTIALS' };
             return r2 || { ok: false, error: '同步本机账号失败，请稍后重试。' };
           });
         }
@@ -485,7 +520,7 @@
     return Object.keys(data.users).map(function (k) {
       var u = data.users[k];
       return {
-        key: k, username: u.username, name: u.name, createdAt: u.createdAt,
+        key: k, username: u.username, name: u.name, email: u.email || '', createdAt: u.createdAt,
         lastLoginAt: u.lastLoginAt, blocked: !!u.blocked
       };
     }).sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
@@ -615,12 +650,12 @@
           '</div>' +
           '<form class="auth-form" id="authForm" novalidate>' +
             '<div class="auth-field">' +
-              '<label for="authUser" id="authUserLabel">用户名或昵称</label>' +
-              '<input id="authUser" type="text" autocomplete="username" maxlength="20" placeholder="输入用户名" required>' +
+              '<label for="authUser" id="authUserLabel">邮箱</label>' +
+              '<input id="authUser" type="text" autocomplete="email" maxlength="254" placeholder="name@example.com" required>' +
             '</div>' +
-            '<div class="auth-field" id="authNickWrap" hidden>' +
-              '<label for="authNick">昵称（选填，默认同用户名）</label>' +
-              '<input id="authNick" type="text" autocomplete="nickname" maxlength="16" placeholder="怎么称呼你">' +
+            '<div class="auth-field" id="authEmailWrap" hidden>' +
+              '<label for="authEmail">邮箱</label>' +
+              '<input id="authEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com">' +
             '</div>' +
             '<div class="auth-field">' +
               '<div class="auth-label-row"><label for="authPass" id="authPassLabel">密码</label>' +
@@ -667,12 +702,15 @@
     var menu = document.getElementById('authMenuDialog');
     var mode = 'login';
     var userIn = document.getElementById('authUser');
+    var emailIn = document.getElementById('authEmail');
     var passIn = document.getElementById('authPass');
+    var pass2In = document.getElementById('authPass2');
     var msg = document.getElementById('authMsg');
     var submitBtn = document.getElementById('authSubmit');
     var cloudNote = document.getElementById('authCloudNote');
     var syncBtn = document.getElementById('authSyncBtn');
     var submitting = false;
+    var pendingName = ''; /* 旧本机账号同步到云端时保留原昵称 */
 
     function paintModeNote() {
       var kicker = document.getElementById('authKicker');
@@ -686,6 +724,7 @@
     }
 
     function setMode(next) {
+      var prev = mode;
       mode = next === 'register' ? 'register' : 'login';
       var modes = dlg.querySelectorAll('[data-auth-mode]');
       for (var i = 0; i < modes.length; i++) {
@@ -693,29 +732,46 @@
         modes[i].classList.toggle('is-on', on);
         modes[i].setAttribute('aria-pressed', on ? 'true' : 'false');
       }
-      document.getElementById('authNickWrap').hidden = mode !== 'register';
+      emailIn.parentNode.hidden = mode !== 'register';
       document.getElementById('authPass2Wrap').hidden = mode !== 'register';
       document.getElementById('authRememberWrap').hidden = mode !== 'login';
       document.getElementById('authDlgTitle').textContent = mode === 'register' ? '注册新账号' : '登录 LinkSeep';
-      document.getElementById('authUserLabel').textContent = mode === 'register' ? '用户名（4–20 位字母、数字或下划线）' : '用户名或昵称';
+      document.getElementById('authUserLabel').textContent = mode === 'register' ? '用户名（4–20 位字母、数字或下划线）' : '邮箱';
+      userIn.setAttribute('placeholder', mode === 'register' ? '4–20 位，字母开头' : 'name@example.com');
+      userIn.setAttribute('autocomplete', mode === 'register' ? 'username' : 'email');
+      userIn.setAttribute('maxlength', mode === 'register' ? '20' : '254');
       submitBtn.textContent = mode === 'register' ? '注册并登录' : '登录';
       passIn.setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
+      pass2In.setAttribute('autocomplete', 'new-password');
+      /* 在登录 / 注册之间切换时，把已输入的邮箱带到对应输入框 */
+      if (mode === 'register' && prev !== 'register') {
+        var typed = userIn.value.trim();
+        if (typed.indexOf('@') > 0 && !emailIn.value.trim()) { emailIn.value = typed; userIn.value = ''; }
+      } else if (mode === 'login' && prev === 'register') {
+        var em = emailIn.value.trim();
+        if (em && !userIn.value.trim()) userIn.value = em;
+      }
       msg.textContent = '';
       paintModeNote();
     }
 
-    function openAuth(nextMode, prefillUser, hint, force) {
+    function openAuth(nextMode, prefillUser, hint, force, carryName) {
       var cur = current();
       if (cur && !force) { openMenu(); return; }
       closeOtherDialogs(dlg);
+      pendingName = carryName || '';
+      mode = '';
       setMode(nextMode || 'login');
       userIn.value = prefillUser || '';
+      emailIn.value = '';
       passIn.value = '';
-      document.getElementById('authPass2').value = '';
-      document.getElementById('authNick').value = '';
+      pass2In.value = '';
       if (hint) msg.textContent = hint;
       if (!dlg.open) { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); }
-      setTimeout(function () { try { (prefillUser ? passIn : userIn).focus(); } catch (e) {} }, 40);
+      var focusEl = userIn;
+      if (prefillUser && mode === 'register') focusEl = emailIn;
+      else if (prefillUser) focusEl = passIn;
+      setTimeout(function () { try { focusEl.focus(); } catch (e) {} }, 40);
     }
 
     function paintMenu() {
@@ -725,19 +781,22 @@
       var localUser = localCurrent();
       var short = cur.name.length > 8 ? cur.name.slice(0, 8) + '…' : cur.name;
       var status = synced ? '云端账号 · 多设备可登录' : (cloud.available ? '本机账号 · 尚未同步到云端' : '本机账号 · 仅当前浏览器');
+      var metaBits = ['@' + esc(cur.username)];
+      if (cur.email) metaBits.push(esc(cur.email));
+      metaBits.push(status);
       document.getElementById('authProfileBox').innerHTML =
         '<span class="auth-avatar" aria-hidden="true">' + esc(cur.name.slice(0, 1)) + '</span>' +
-        '<div class="auth-profile-meta"><b>' + esc(cur.name) + '</b><span>@' + esc(cur.username) + ' · ' + status + '</span></div>';
+        '<div class="auth-profile-meta"><b>' + esc(cur.name) + '</b><span>' + metaBits.join(' · ') + '</span></div>';
       document.getElementById('authNickEdit').value = cur.name;
       document.getElementById('authMenuTitle').textContent = '我的账号 · ' + short;
       document.getElementById('authMenuMsg').textContent = '';
       if (cloudNote) {
         if (synced) {
           cloudNote.hidden = false;
-          cloudNote.textContent = '已登录云端账号：在手机、电脑等任意设备用同一用户名和密码即可登录。';
+          cloudNote.textContent = '已登录云端账号：在手机、电脑等任意设备用邮箱和密码即可登录。';
         } else if (cloud.available && localUser) {
           cloudNote.hidden = false;
-          cloudNote.textContent = '这个账号目前只保存在当前浏览器。输入一次密码即可同步到云端（手机上注册的旧账号也能这样升级）。';
+          cloudNote.textContent = '这个账号目前只保存在当前浏览器。点下方按钮补全邮箱和密码即可同步到云端（手机上注册的旧账号也能这样升级）。';
         } else {
           cloudNote.hidden = true;
           cloudNote.textContent = '';
@@ -777,7 +836,11 @@
       syncBtn.addEventListener('click', function () {
         var local = localCurrent();
         menu.close();
-        openAuth('login', local ? local.username : '', '输入这个本机账号的密码，把它同步到云端。', true);
+        if (local && local.email) {
+          openAuth('login', local.email, '输入这个本机账号的密码，把它同步到云端。', true);
+        } else {
+          openAuth('register', local ? local.username : '', '请填写邮箱并设置密码，把本机账号同步到云端（用户名不可修改，密码需重新输入）。', true, local ? local.name : '');
+        }
       });
     }
 
@@ -789,9 +852,10 @@
       if (modeAtSubmit === 'register') {
         call = register({
           username: userIn.value,
-          name: document.getElementById('authNick').value,
+          email: emailIn.value,
+          name: pendingName,
           password: passIn.value,
-          confirm: document.getElementById('authPass2').value
+          confirm: pass2In.value
         });
       } else {
         call = login({
@@ -811,6 +875,7 @@
           msg.textContent = (r && r.error) || '操作失败，请检查输入。';
           return;
         }
+        pendingName = '';
         if (dlg.open) dlg.close();
         toast(modeAtSubmit === 'register' ? '注册成功，已登录账号「' + r.user.name + '」' : '欢迎回来，' + r.user.name);
       }).catch(function () {

@@ -1,6 +1,8 @@
 /* =========================================================
    LinkSeep Cloud · 云端账号存储与口令哈希（零第三方依赖）
    ---------------------------------------------------------
+   · 账号：用户名为 4–20 位字母/数字/下划线（唯一），邮箱必填且唯一（不区分大小写），
+     登录以「邮箱 + 密码」为准；历史上没有邮箱的账号仍可按用户名 / 昵称兜底登录
    · 口令：Node crypto.scrypt（N=32768, r=8, p=1, keylen=64）+ 每用户 16 字节随机盐，
      存储格式 scrypt$N$r$p$salt$hash；校验使用 timingSafeEqual
    · 会话：32 字节随机 token（base64url），服务端只保存 SHA-256 哈希，支持过期时间
@@ -17,6 +19,9 @@ const { promisify } = require('node:util');
 const scryptAsync = promisify(crypto.scrypt);
 
 const USERNAME_RE = /^[a-zA-Z][a-zA-Z0-9_]{3,19}$/;
+const EMAIL_LOCAL_RE = /^[a-z0-9._%+-]+$/;
+const EMAIL_DOMAIN_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const MAX_EMAIL = 254;
 const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 64;
 const MAX_NAME = 16;
@@ -36,6 +41,23 @@ function validateUsername(raw) {
     return { ok: false, error: '用户名需为 4–20 位，以字母开头，只能包含字母、数字或下划线。', field: 'username' };
   }
   return { ok: true, username };
+}
+function normalizeEmail(v) {
+  return String(v == null ? '' : v).trim().toLowerCase();
+}
+function validateEmail(raw) {
+  const original = String(raw == null ? '' : raw).trim();
+  const email = original.toLowerCase();
+  if (!email) return { ok: false, error: '请输入邮箱地址。', field: 'email' };
+  if (email.length > MAX_EMAIL) return { ok: false, error: '邮箱地址过长（最多 ' + MAX_EMAIL + ' 个字符）。', field: 'email' };
+  const at = email.indexOf('@');
+  if (at <= 0 || at !== email.lastIndexOf('@')) return { ok: false, error: '邮箱格式不正确，请填写类似 name@example.com 的邮箱。', field: 'email' };
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  if (local.length > 64 || !EMAIL_LOCAL_RE.test(local) || local.startsWith('.') || local.endsWith('.') || local.indexOf('..') >= 0 || !EMAIL_DOMAIN_RE.test(domain)) {
+    return { ok: false, error: '邮箱格式不正确，请填写类似 name@example.com 的邮箱。', field: 'email' };
+  }
+  return { ok: true, email };
 }
 function validatePassword(raw) {
   const password = String(raw == null ? '' : raw);
@@ -114,19 +136,30 @@ class LocalAuthStore {
     fs.renameSync(tmp, this.file);
   }
   _pub(u) {
-    return { username: u.username, name: u.name, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt || '', blocked: !!u.blocked };
+    return { username: u.username, name: u.name, email: u.email || '', createdAt: u.createdAt, lastLoginAt: u.lastLoginAt || '', blocked: !!u.blocked };
   }
   async getByUsername(username) {
     const u = this._data.users[normalizeUsername(username)];
     return u ? Object.assign({}, u) : null;
   }
-  async findByLogin(login) {
-    const key = normalizeUsername(login);
-    const direct = this._data.users[key];
-    if (direct) return Object.assign({}, direct);
-    const low = String(login == null ? '' : login).trim().toLowerCase();
+  async findByEmail(email) {
+    const low = normalizeEmail(email);
     if (!low) return null;
-    const hits = Object.values(this._data.users)
+    const hit = Object.values(this._data.users).find((u) => u.email && normalizeEmail(u.email) === low);
+    return hit ? Object.assign({}, hit) : null;
+  }
+  async findByLogin(login) {
+    const raw = String(login == null ? '' : login).trim();
+    if (!raw) return null;
+    const low = raw.toLowerCase();
+    const all = Object.values(this._data.users);
+    /* 1) 先按邮箱（登录主路径） */
+    const byEmail = all.find((u) => u.email && normalizeEmail(u.email) === low);
+    if (byEmail) return Object.assign({}, byEmail);
+    /* 2) 历史账号：用户名 / 昵称兜底 */
+    const direct = this._data.users[normalizeUsername(raw)];
+    if (direct) return Object.assign({}, direct);
+    const hits = all
       .filter((u) => String(u.name || '').toLowerCase() === low)
       .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
     return hits[0] ? Object.assign({}, hits[0]) : null;
@@ -137,9 +170,12 @@ class LocalAuthStore {
   async createUser(user) {
     const username = normalizeUsername(user.username);
     if (this._data.users[username]) return null;
+    const email = normalizeEmail(user.email);
+    if (email && Object.values(this._data.users).some((u) => u.email && normalizeEmail(u.email) === email)) return null;
     const row = {
       username,
       name: user.name,
+      email,
       passwordHash: user.passwordHash,
       createdAt: user.createdAt || new Date().toISOString(),
       lastLoginAt: '',
@@ -246,8 +282,14 @@ class NeonAuthStore {
       this._ready = (async () => {
         await this._run(
           'CREATE TABLE IF NOT EXISTS public.ls_users (' +
-          'username text PRIMARY KEY, name text NOT NULL, password_hash text NOT NULL, ' +
+          'username text PRIMARY KEY, name text NOT NULL, email text, password_hash text NOT NULL, ' +
           'created_at timestamptz NOT NULL DEFAULT now(), last_login_at timestamptz, blocked boolean NOT NULL DEFAULT false)',
+          []
+        );
+        /* 旧表迁移：补充邮箱列与大小写不敏感的唯一索引 */
+        await this._run('ALTER TABLE public.ls_users ADD COLUMN IF NOT EXISTS email text', []);
+        await this._run(
+          "CREATE UNIQUE INDEX IF NOT EXISTS ls_users_email_idx ON public.ls_users (lower(email)) WHERE email IS NOT NULL AND email <> ''",
           []
         );
         await this._run(
@@ -275,6 +317,7 @@ class NeonAuthStore {
     return {
       username: row.username,
       name: row.name,
+      email: row.email || '',
       passwordHash: row.password_hash,
       createdAt: this._iso(row.created_at),
       lastLoginAt: this._iso(row.last_login_at),
@@ -282,29 +325,49 @@ class NeonAuthStore {
     };
   }
   _pub(u) {
-    return { username: u.username, name: u.name, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt || '', blocked: !!u.blocked };
+    return { username: u.username, name: u.name, email: u.email || '', createdAt: u.createdAt, lastLoginAt: u.lastLoginAt || '', blocked: !!u.blocked };
   }
   async getByUsername(username) {
     await this.ensure();
     const rows = await this._run(
-      'SELECT username, name, password_hash, created_at, last_login_at, blocked FROM public.ls_users WHERE username = $1',
+      'SELECT username, name, email, password_hash, created_at, last_login_at, blocked FROM public.ls_users WHERE username = $1',
       [normalizeUsername(username)]
+    );
+    return rows && rows[0] ? this._user(rows[0]) : null;
+  }
+  async findByEmail(email) {
+    await this.ensure();
+    const low = normalizeEmail(email);
+    if (!low) return null;
+    const rows = await this._run(
+      'SELECT username, name, email, password_hash, created_at, last_login_at, blocked FROM public.ls_users ' +
+      'WHERE lower(email) = $1 LIMIT 1',
+      [low]
     );
     return rows && rows[0] ? this._user(rows[0]) : null;
   }
   async findByLogin(login) {
     await this.ensure();
+    const raw = String(login == null ? '' : login).trim();
+    if (!raw) return null;
+    const low = raw.toLowerCase();
+    /* 1) 邮箱优先（新账号统一用邮箱登录） */
+    const byEmail = await this._run(
+      'SELECT username, name, email, password_hash, created_at, last_login_at, blocked FROM public.ls_users ' +
+      'WHERE lower(email) = $1 LIMIT 1',
+      [low]
+    );
+    if (byEmail && byEmail[0]) return this._user(byEmail[0]);
+    /* 2) 历史账号：用户名 / 昵称兜底 */
     const rows = await this._run(
-      'SELECT username, name, password_hash, created_at, last_login_at, blocked FROM public.ls_users WHERE username = $1',
-      [normalizeUsername(login)]
+      'SELECT username, name, email, password_hash, created_at, last_login_at, blocked FROM public.ls_users WHERE username = $1',
+      [normalizeUsername(raw)]
     );
     if (rows && rows[0]) return this._user(rows[0]);
-    const low = String(login == null ? '' : login).trim();
-    if (!low) return null;
     const byName = await this._run(
-      'SELECT username, name, password_hash, created_at, last_login_at, blocked FROM public.ls_users ' +
+      'SELECT username, name, email, password_hash, created_at, last_login_at, blocked FROM public.ls_users ' +
       'WHERE lower(name) = lower($1) ORDER BY created_at ASC LIMIT 1',
-      [low]
+      [raw]
     );
     return byName && byName[0] ? this._user(byName[0]) : null;
   }
@@ -316,9 +379,9 @@ class NeonAuthStore {
   async createUser(user) {
     await this.ensure();
     const rows = await this._run(
-      'INSERT INTO public.ls_users (username, name, password_hash, created_at) VALUES ($1, $2, $3, $4::timestamptz) ' +
-      'ON CONFLICT (username) DO NOTHING RETURNING username, name, created_at, last_login_at, blocked',
-      [normalizeUsername(user.username), user.name, user.passwordHash, user.createdAt || new Date().toISOString()]
+      'INSERT INTO public.ls_users (username, name, email, password_hash, created_at) VALUES ($1, $2, $3, $4, $5::timestamptz) ' +
+      'ON CONFLICT (username) DO NOTHING RETURNING username, name, email, created_at, last_login_at, blocked',
+      [normalizeUsername(user.username), user.name, normalizeEmail(user.email) || null, user.passwordHash, user.createdAt || new Date().toISOString()]
     );
     return rows && rows[0] ? this._pub(this._user(rows[0])) : null;
   }
@@ -329,7 +392,7 @@ class NeonAuthStore {
   async updateName(username, name) {
     await this.ensure();
     const rows = await this._run(
-      'UPDATE public.ls_users SET name = $2 WHERE username = $1 RETURNING username, name, created_at, last_login_at, blocked',
+      'UPDATE public.ls_users SET name = $2 WHERE username = $1 RETURNING username, name, email, created_at, last_login_at, blocked',
       [normalizeUsername(username), name]
     );
     return rows && rows[0] ? this._pub(this._user(rows[0])) : null;
@@ -338,7 +401,7 @@ class NeonAuthStore {
     await this.ensure();
     const uname = normalizeUsername(username);
     const rows = await this._run(
-      'UPDATE public.ls_users SET blocked = $2 WHERE username = $1 RETURNING username, name, created_at, last_login_at, blocked',
+      'UPDATE public.ls_users SET blocked = $2 WHERE username = $1 RETURNING username, name, email, created_at, last_login_at, blocked',
       [uname, !!blocked]
     );
     if (blocked) await this._run('DELETE FROM public.ls_sessions WHERE username = $1', [uname]);
@@ -347,7 +410,7 @@ class NeonAuthStore {
   async listUsers() {
     await this.ensure();
     const rows = await this._run(
-      'SELECT username, name, created_at, last_login_at, blocked FROM public.ls_users ORDER BY created_at DESC LIMIT 1000',
+      'SELECT username, name, email, created_at, last_login_at, blocked FROM public.ls_users ORDER BY created_at DESC LIMIT 1000',
       []
     );
     return (rows || []).map((r) => this._pub(this._user(r)));
@@ -398,12 +461,15 @@ function createAuthStore(env, dataDir, metaStore) {
 
 module.exports = {
   USERNAME_RE,
+  MAX_EMAIL,
   MIN_PASSWORD,
   MAX_PASSWORD,
   MAX_NAME,
   normalizeUsername,
+  normalizeEmail,
   cleanName,
   validateUsername,
+  validateEmail,
   validatePassword,
   validateDisplayName,
   hashPassword,
