@@ -4376,3 +4376,35 @@ html.ed-focus-lock,html.ed-focus-lock body{overflow:hidden !important}
 }
 
 html .fx-slide-kicker{color:#e4eefc}
+
+/* ============ 浅色主题 · 关于页 about.html（白底简洁，与主页一致） ============ */
+html[data-theme="light"] .about-page .about-hero h1{color:var(--ink)}
+html[data-theme="light"] .about-page .about-hero .lead{color:var(--muted)}
+html[data-theme="light"] .about-bio{color:var(--muted)}
+html[data-theme="light"] .about-bio a{color:var(--link)}
+html[data-theme="light"] .about-page .about-focus li span,
+html[data-theme="light"] .about-focus span{color:#0b4a67;background:rgba(14,125,180,.08);border-color:rgba(14,125,180,.24)}
+html[data-theme="light"] .about-card{background:#ffffff;border-color:var(--line);box-shadow:var(--shadow)}
+html[data-theme="light"] .about-card h2{color:var(--ink)}
+html[data-theme="light"] .about-card p,
+html[data-theme="light"] .about-card li{color:var(--text)}
+html[data-theme="light"] .about-card li::marker{color:var(--accent)}
+html[data-theme="light"] .about-card a{color:var(--link)}
+html[data-theme="light"] .contact-card{
+  background:
+    radial-gradient(420px 200px at 0% 0%,rgba(14,125,180,.10),transparent 70%),
+    radial-gradient(420px 200px at 100% 100%,rgba(122,92,214,.10),transparent 70%),
+    #ffffff;
+  border-color:var(--line);
+  box-shadow:var(--shadow);
+}
+html[data-theme="light"] .contact-card h2{color:var(--ink)}
+html[data-theme="light"] .contact-card p{color:var(--muted)}
+html[data-theme="light"] .contact-mail{color:var(--link);border-bottom-color:rgba(11,111,155,.4)}
+html[data-theme="light"] .contact-mail:hover{color:var(--link-hover)}
+html[data-theme="light"] .about-extra{background:#ffffff;border-color:var(--line);box-shadow:var(--shadow)}
+html[data-theme="light"] .about-extra h2{color:var(--ink)}
+html[data-theme="light"] .contact-list li{color:var(--text);border-bottom-color:var(--line)}
+html[data-theme="light"] .contact-list li > span:first-child{color:var(--dim)}
+html[data-theme="light"] .contact-list a{color:var(--link)}
+html[data-theme="light"] .contact-list b{color:var(--ink)}

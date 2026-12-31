@@ -3,8 +3,8 @@
    ---------------------------------------------------------
    · 偏好保存在 localStorage['linkseep.theme']（light | dark）
    · 没有手动选择时跟随系统 prefers-color-scheme（默认暗色）
-   · 展厅 gallery.html 与发布页 publish.html 固定在暗色剧场，
-     通过 <html data-fixed-theme="dark"> 声明
+   · 展厅 gallery.html 固定在暗色剧场，通过 <html data-fixed-theme="dark"> 声明；
+     发布页 publish.html 与关于页 about.html 跟主页一致，跟随用户主题偏好
    · 对外暴露 window.LSTheme：get() / set(mode) / toggle()
    ========================================================= */
 (function () {
