@@ -1,11 +1,16 @@
 /* =========================================================
-   LinkSeep · 项目矩阵页交互（projects.html）
+   LinkSeep · 全部项目与作品页交互（projects.html）
    ---------------------------------------------------------
-   数据来源：window.LS_PROJECT_MATRIX（projects-more.js）
+   数据来源：
+     · window.LS_PROJECT_MATRIX（projects-more.js）→ 10 个多元项目（服务端已渲染卡片）
+     · window.LSRanking（ranking.js）→ 团队作品 / 用户投稿 / 本周热度榜 / 互动统计
    功能：
      · 方向筛选（全部 / 前端框架 / Python / Dify 工作流 / 移动应用）
+     · 来源筛选（全部作品 / 多元项目 / 团队作品 / 用户投稿）与排序（本周热度 / 最新 / 下载 / 浏览 / 点赞）
+     · 本周热度榜前 10 名（每周重排，前 10 进入展厅展厅展览）
      · 项目详情弹层（背景、功能、步骤、结果、技术栈、在线体验、下载）
-     · 深链：#<项目 id> 直接打开对应项目详情
+     · 点赞 / 收藏 / 下载计入本周热度；用户上传的作品可直接下载
+     · 深链：#<项目 id> / #cat-<方向>
    ========================================================= */
 (function () {
   'use strict';
@@ -18,8 +23,10 @@
   var byId = {};
   projects.forEach(function (p) { if (p && p.id) byId[p.id] = p; });
 
+  var RK = window.LSRanking || null;
+
   var CAT_NOTE = {
-    all: '全部项目：' + projects.length + ' 个，覆盖前端框架、Python、Dify 工作流与可安装到手机的应用。',
+    all: '全部作品：包含 ' + projects.length + ' 个多元项目、团队精选作品与访客投稿，按本周热度实时排序。',
     frontend: '前端框架项目：Vue 3、React 18 与 Next.js 15，每个都附带可运行的在线 Demo 或静态预览与可下载源码包。',
     python: 'Python 项目：FastAPI 业务接口与 pandas 数据自动化，源码包内含可运行代码、示例数据与说明文档。',
     dify: 'Dify 工作流项目：知识库客服与内容合规审核，提供可在 Dify 控制台导入的 DSL 文件（.yml）。',
@@ -30,6 +37,13 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
     });
+  }
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function toast(msg) {
+    try {
+      if (typeof window.LSToast === 'function') window.LSToast(msg);
+      else if (window.LSApp && typeof window.LSApp.toast === 'function') window.LSApp.toast(msg);
+    } catch (e) {}
   }
   function catName(id) {
     for (var i = 0; i < cats.length; i++) if (cats[i].id === id) return cats[i].name;
@@ -48,41 +62,344 @@
     return parts[parts.length - 1] || s;
   }
 
-  /* ---------- 一、方向筛选 ---------- */
+  /* ---------- 状态：方向、来源、排序 ---------- */
+  var grid = document.getElementById('pmGrid');
   var chips = Array.prototype.slice.call(document.querySelectorAll('[data-pm-cat]'));
-  var cardLis = Array.prototype.slice.call(document.querySelectorAll('[data-pm-card]'));
+  var srcBtns = Array.prototype.slice.call(document.querySelectorAll('[data-pm-src]'));
+  var sortSel = document.getElementById('pmSort');
   var countEl = document.getElementById('pmCount');
   var noteEl = document.getElementById('pmFilterNote');
-  var currentCat = 'all';
+  var state = { cat: 'all', src: 'all', sort: 'hot' };
+  var rankIndex = {};   /* id -> 排名（1 起） */
+  var itemMap = {};     /* id -> LSRanking item（含 stats/order） */
+  var lastUnitSig = '';
 
+  function refreshMaps() {
+    rankIndex = {};
+    itemMap = {};
+    if (!RK) return;
+    var list = RK.rank();
+    for (var i = 0; i < list.length; i++) {
+      rankIndex[list[i].id] = i + 1;
+      itemMap[list[i].id] = list[i];
+    }
+  }
+
+  /* ---------- 一、方向 / 来源筛选与排序 ---------- */
   function applyCat(cat, focus) {
     if (cat !== 'all' && !cats.some(function (c) { return c.id === cat; })) cat = 'all';
-    currentCat = cat;
-    var shown = 0;
-    cardLis.forEach(function (li) {
-      var on = cat === 'all' || li.getAttribute('data-cat') === cat;
-      if (on) { li.removeAttribute('hidden'); shown++; } else { li.setAttribute('hidden', ''); }
+    state.cat = cat;
+    state.src = 'all';
+    paintView(focus);
+  }
+  function applySrc(src, focus) {
+    if (['all', 'matrix', 'team', 'guest'].indexOf(src) < 0) src = 'all';
+    state.src = src;
+    state.cat = 'all';
+    paintView(focus);
+  }
+  function applySort(mode) {
+    if (['hot', 'new', 'downloads', 'views', 'likes'].indexOf(mode) < 0) mode = 'hot';
+    state.sort = mode;
+    paintView(false);
+  }
+
+  function itemOf(li) {
+    var isMatrix = li.hasAttribute('data-pm-card');
+    var id = isMatrix ? li.getAttribute('data-pm-card') : li.getAttribute('data-pm-unit');
+    var it = itemMap[id] || null;
+    if (!it && RK) it = RK.item(id);
+    return it;
+  }
+  function timeOf(it) {
+    var t = Date.parse((it && it.createdAt) || '');
+    return isFinite(t) ? t : 0;
+  }
+  function sortLis(lis) {
+    var mode = state.sort;
+    lis.sort(function (a, b) {
+      var ia = itemOf(a), ib = itemOf(b);
+      var ka = a.getAttribute('data-pm-card') || a.getAttribute('data-pm-unit');
+      var kb = b.getAttribute('data-pm-card') || b.getAttribute('data-pm-unit');
+      if (mode === 'hot') {
+        var ra = rankIndex[ka] || 999, rb = rankIndex[kb] || 999;
+        if (ra !== rb) return ra - rb;
+        var oa = ia ? ia.order : 500 + parseInt(a.getAttribute('data-seed') || '0', 10);
+        var ob = ib ? ib.order : 500 + parseInt(b.getAttribute('data-seed') || '0', 10);
+        return oa - ob;
+      }
+      if (mode === 'new') {
+        var ga = ia && ia.rankKind === 'guest' ? 1 : 0, gb = ib && ib.rankKind === 'guest' ? 1 : 0;
+        if (ga !== gb) return gb - ga;
+        if (ga && gb) {
+          var ta = timeOf(ia), tb = timeOf(ib);
+          if (ta !== tb) return tb - ta;
+        }
+        return (ia ? ia.order : 999) - (ib ? ib.order : 999);
+      }
+      var stat = mode === 'downloads' ? 'downloads' : (mode === 'views' ? 'views' : 'likes');
+      var va = (ia && ia.stats ? ia.stats[stat] : 0) || 0;
+      var vb = (ib && ib.stats ? ib.stats[stat] : 0) || 0;
+      if (vb !== va) return vb - va;
+      var oa2 = ia ? ia.order : 999, ob2 = ib ? ib.order : 999;
+      if (oa2 !== ob2) return oa2 - ob2;
+      return rankIndex[ka] && rankIndex[kb] ? rankIndex[ka] - rankIndex[kb] : 0;
+    });
+    lis.forEach(function (li) { grid.appendChild(li); });
+  }
+
+  function paintView(focus) {
+    if (!grid) return;
+    refreshMaps();
+    var lis = Array.prototype.slice.call(grid.children);
+    sortLis(lis);
+    var shownMatrix = 0, shownUnits = 0;
+    var totalUnits = 0;
+    lis.forEach(function (li) {
+      var isMatrix = li.hasAttribute('data-pm-card');
+      var kind = li.getAttribute('data-kind') || '';
+      var show;
+      if (!isMatrix) totalUnits++;
+      if (state.cat !== 'all') show = isMatrix && li.getAttribute('data-cat') === state.cat;
+      else if (state.src !== 'all') show = isMatrix ? (state.src === 'matrix') : (kind === state.src);
+      else show = true;
+      if (show) { li.removeAttribute('hidden'); if (isMatrix) shownMatrix++; else shownUnits++; }
+      else li.setAttribute('hidden', '');
     });
     chips.forEach(function (b) {
-      var on = b.getAttribute('data-pm-cat') === cat;
+      var on = b.getAttribute('data-pm-cat') === state.cat && state.src === 'all';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('is-on', on);
       if (on && focus) { try { b.focus(); } catch (e) {} }
     });
-    if (countEl) countEl.textContent = cat === 'all' ? ('共 ' + projects.length + ' 个项目') : ('显示 ' + shown + ' / ' + projects.length + ' 个项目');
-    if (noteEl) noteEl.textContent = CAT_NOTE[cat] || CAT_NOTE.all;
+    srcBtns.forEach(function (b) {
+      var on = b.getAttribute('data-pm-src') === state.src && state.cat === 'all';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('is-on', on);
+      if (on && focus) { try { b.focus(); } catch (e) {} }
+    });
+    if (countEl) {
+      if (state.cat !== 'all') countEl.textContent = '显示 ' + shownMatrix + ' / ' + projects.length + ' 个项目';
+      else if (state.src === 'guest') countEl.textContent = '显示 ' + shownUnits + ' 件用户投稿';
+      else if (state.src === 'team') countEl.textContent = '显示 ' + shownUnits + ' 件团队作品';
+      else if (state.src === 'matrix') countEl.textContent = '显示 ' + shownMatrix + ' / ' + projects.length + ' 个多元项目';
+      else countEl.textContent = '共 ' + (shownMatrix + shownUnits) + ' 个项目与作品（' + projects.length + ' 个多元项目 + ' + totalUnits + ' 件作品）';
+    }
+    if (noteEl) {
+      if (state.cat !== 'all') noteEl.textContent = CAT_NOTE[state.cat] || CAT_NOTE.all;
+      else if (state.src === 'guest') noteEl.textContent = '用户投稿：访客发布的作品，可在线体验或直接下载作者上传的文件包；每周热度前 10 名同样有机会进入展厅。';
+      else if (state.src === 'team') noteEl.textContent = '团队作品：LinkSeep Team 的精选作品，可进入项目档案查看背景、过程、结果与过程短片。';
+      else if (state.src === 'matrix') noteEl.textContent = CAT_NOTE.all;
+      else noteEl.textContent = CAT_NOTE.all;
+    }
     try {
-      var url = location.pathname + location.search + (cat === 'all' ? '' : '#cat-' + cat);
-      if (history.replaceState) history.replaceState(null, '', url);
+      var url = location.pathname + location.search + (state.cat !== 'all' ? '#cat-' + state.cat : '');
+      if (history.replaceState && state.cat !== 'all') history.replaceState(null, '', url);
     } catch (e) {}
   }
 
   chips.forEach(function (b) {
-    b.addEventListener('click', function () {
-      applyCat(b.getAttribute('data-pm-cat') || 'all');
-    });
+    b.addEventListener('click', function () { applyCat(b.getAttribute('data-pm-cat') || 'all'); });
   });
+  srcBtns.forEach(function (b) {
+    b.addEventListener('click', function () { applySrc(b.getAttribute('data-pm-src') || 'all'); });
+  });
+  if (sortSel) {
+    sortSel.addEventListener('change', function () { applySort(sortSel.value); });
+  }
 
-  /* ---------- 二、详情弹层 ---------- */
+  /* ---------- 二、用户投稿 / 团队作品卡片（动态渲染） ---------- */
+  function engHtml(id) {
+    return '<div class="pm-eng" data-pm-eng="' + esc(id) + '" role="group" aria-label="本周互动数据">' +
+      '<span class="pm-eng-stat"><em>浏览</em><b data-pm-stat="views">0</b></span>' +
+      '<span class="pm-eng-stat"><em>喜欢</em><b data-pm-stat="likes">0</b></span>' +
+      '<span class="pm-eng-stat"><em>收藏</em><b data-pm-stat="favs">0</b></span>' +
+      '<span class="pm-eng-stat"><em>下载</em><b data-pm-stat="downloads">0</b></span>' +
+    '</div>' +
+    '<div class="pm-react">' +
+      '<button type="button" class="pm-react-btn" data-pm-like="' + esc(id) + '" aria-pressed="false" aria-label="喜欢 ' + esc(id) + '"><span aria-hidden="true">♥</span><b>喜欢</b></button>' +
+      '<button type="button" class="pm-react-btn pm-react-fav" data-pm-fav="' + esc(id) + '" aria-pressed="false" aria-label="收藏 ' + esc(id) + '"><span aria-hidden="true">☆</span><b>收藏</b></button>' +
+    '</div>';
+  }
+
+  function unitCardHtml(it) {
+    var isTeam = it.rankKind === 'team';
+    var profile = 'work.html#' + encodeURIComponent(it.id);
+    var demo = it.demo || {};
+    var demoUrl = /^(https?:\/\/|demos\/|apps\/)/i.test(demo.url || '') ? demo.url : '';
+    var primaryHref = (it.rankKind === 'guest' && demoUrl) ? demoUrl : profile;
+    var primaryLabel = (it.rankKind === 'guest' && demoUrl) ? (demo.label || '在线体验') : '查看档案';
+    var dls = RK ? RK.downloadsOf(it) : [];
+    var primaryDl = null;
+    for (var i = 0; i < dls.length; i++) if (dls[i].download) { primaryDl = dls[i]; break; }
+    var cover = it.cover || 'assets/work-01.webp';
+    var badge = isTeam ? '团队作品' : '用户投稿';
+    var kicker = isTeam ? (it.category || '团队作品') : (it.category || '个人项目');
+    var author = isTeam ? 'LinkSeep Team' : (it.author || '匿名创作者');
+    var tags = (it.tags || []).slice(0, 4).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+    var primaryTarget = /^https?:/i.test(primaryHref) || /\.html?($|[?#])/i.test(primaryHref) ? ' target="_blank" rel="noopener"' : '';
+    return '<li data-pm-unit="' + esc(it.id) + '" data-kind="' + esc(it.rankKind) + '" data-src="' + esc(it.rankKind) + '" data-order="' + esc(it.order) + '">' +
+      '<article class="pm-card pm-unit" data-pm-unit-card="' + esc(it.id) + '" style="--c:' + esc(it.accent || '#7fe2ff') + ';--crgb:' + esc(it.rgb || '127,226,255') + '">' +
+        '<a class="pm-u-cover" href="' + esc(primaryHref) + '"' + primaryTarget + ' aria-label="' + esc(primaryLabel + '：' + it.title) + '">' +
+          '<img src="' + esc(cover) + '" alt="" width="720" height="960" loading="lazy" decoding="async">' +
+          '<span class="pm-cover-tag"><i aria-hidden="true"></i>' + esc(badge) + '</span>' +
+          '<span class="pm-cover-kind">' + esc(isTeam ? 'Exhibit' : 'Guest') + '</span>' +
+        '</a>' +
+        '<div class="pm-body">' +
+          '<p class="pm-kicker"><span class="pm-cat">' + esc(kicker) + '</span><span>' + esc(it.year || '') + '</span><span aria-hidden="true">·</span><span data-pm-unit-rank="' + esc(it.id) + '">' + (isTeam ? '团队作品' : '用户投稿') + '</span></p>' +
+          '<h3><a href="' + profile + '" data-pm-unit-link="' + esc(it.id) + '">' + esc(it.title) + '</a></h3>' +
+          '<p class="pm-en" lang="en">' + esc(it.en || '') + '</p>' +
+          '<p class="pm-sum">' + esc(it.summary || '暂无摘要') + '</p>' +
+          (tags ? '<ul class="pm-stack" aria-label="标签">' + tags + '</ul>' : '') +
+          '<p class="pm-unit-by">作者 · ' + esc(author) + '</p>' +
+          engHtml(it.id) +
+          '<div class="pm-actions">' +
+            '<a class="pm-btn pm-btn-main" href="' + esc(primaryHref) + '"' + primaryTarget + '>' + esc(primaryLabel) + '</a>' +
+            (primaryDl
+              ? '<a class="pm-btn pm-btn-dl" href="' + esc(primaryDl.href) + '"' + (primaryDl.download ? ' download' : ' target="_blank" rel="noopener"') + ' data-pm-download="' + esc(it.id) + '"' + (primaryDl.server ? ' data-pm-dl-server="1"' : '') + '>' + esc(primaryDl.label.replace(/（.*?）/g, '')) + '</a>'
+              : '') +
+            (it.rankKind === 'guest' ? '<a class="pm-btn" href="' + profile + '">作品档案</a>' : '') +
+          '</div>' +
+        '</div>' +
+      '</article>' +
+    '</li>';
+  }
+
+  function rebuildUnits() {
+    if (!grid || !RK) return;
+    var list = RK.catalog();
+    var units = list.filter(function (it) { return it.rankKind === 'team' || it.rankKind === 'guest'; });
+    var sig = units.map(function (u) { return u.id + '|' + u.rankKind + '|' + (u.updatedAt || u.createdAt || ''); }).join(',');
+    if (sig === lastUnitSig) return;
+    lastUnitSig = sig;
+    Array.prototype.slice.call(grid.querySelectorAll('[data-pm-unit]')).forEach(function (li) { li.remove(); });
+    if (!units.length) return;
+    var html = units.map(unitCardHtml).join('');
+    var frag = document.createElement('div');
+    frag.innerHTML = html;
+    while (frag.firstChild) grid.appendChild(frag.firstChild);
+  }
+
+  /* ---------- 三、本周热度榜（前 10 名进入展厅） ---------- */
+  var weekTick = 0;
+  function paintWeekMeta() {
+    var lbl = document.getElementById('pmWeekLabel');
+    var nxt = document.getElementById('pmWeekNext');
+    if (!RK) return;
+    var w = RK.week();
+    var modeText = w.mode === 'remote' ? '云端实时统计' : '本机统计（未连接云端时仅记录当前浏览器）';
+    if (lbl) lbl.textContent = '第 ' + w.key.replace(/^\d{4}-W/, '') + ' 周 · ' + w.range + ' · ' + modeText;
+    if (nxt) {
+      var diff = Math.max(0, (w.nextAt || Date.now()) - Date.now());
+      var days = Math.floor(diff / 86400000);
+      var hours = Math.floor((diff % 86400000) / 3600000);
+      var mins = Math.floor((diff % 3600000) / 60000);
+      nxt.textContent = diff > 0
+        ? '距下次重排还有 ' + (days > 0 ? days + ' 天 ' : '') + hours + ' 小时 ' + mins + ' 分（每周一 00:00 重新排序）'
+        : '即将按新一周重新排序…';
+    }
+  }
+
+  function renderWeekly() {
+    var ol = document.getElementById('pmRankList');
+    if (!ol || !RK) return;
+    var list = RK.exhibition();
+    var total = RK.catalog().length;
+    var allN = document.getElementById('pmAllTotal');
+    var srcAllN = document.getElementById('pmSrcAllN');
+    var guestN = document.getElementById('pmGuestN');
+    if (allN) allN.textContent = String(total);
+    if (srcAllN) srcAllN.textContent = String(total);
+    if (guestN) guestN.textContent = String(RK.catalog().filter(function (i) { return i.rankKind === 'guest'; }).length);
+    paintWeekMeta();
+    if (!list.length) {
+      ol.innerHTML = '<li class="pm-rank-loading">本周还没有可展览的作品。</li>';
+      return;
+    }
+    ol.innerHTML = list.map(function (it, i) {
+      var rank = i + 1;
+      var st = it.stats || RK.stats(it.id);
+      var href = it.rankKind === 'project' ? ('projects.html#' + encodeURIComponent(it.id)) : ('work.html#' + encodeURIComponent(it.id));
+      var openAttr = it.rankKind === 'project' ? ' data-pm-open="' + esc(it.id) + '"' : '';
+      var badge = it.rankKind === 'project' ? '多元项目' : (it.rankKind === 'team' ? '团队作品' : '用户投稿');
+      var archiveHref = 'gallery.html#' + pad2(rank) + '-archive';
+      var dl = RK.downloadsOf(it).filter(function (d) { return d.download; })[0] || null;
+      return '<li class="pm-rank-item' + (rank <= 3 ? ' is-top' : '') + '" data-pm-rank="' + rank + '" data-rank-id="' + esc(it.id) + '" style="--c:' + esc(it.accent || '#7fe2ff') + ';--crgb:' + esc(it.rgb || '127,226,255') + '">' +
+        '<span class="pm-rank-no" aria-hidden="true">' + pad2(rank) + '</span>' +
+        '<a class="pm-rank-cover" href="' + esc(archiveHref) + '" aria-label="在展厅查看第 ' + rank + ' 名 ' + esc(it.title) + '"><img src="' + esc(it.cover || 'assets/work-01.webp') + '" alt="" width="64" height="84" loading="lazy" decoding="async"></a>' +
+        '<div class="pm-rank-main">' +
+          '<p class="pm-rank-kicker"><span class="pm-rank-kind">' + esc(badge) + '</span><span>' + esc(it.category || '') + '</span><span aria-hidden="true">·</span><span>' + esc(it.year || '') + '</span>' + (rank <= 10 ? '<span class="pm-rank-live">本周在展</span>' : '') + '</p>' +
+          '<h3 class="pm-rank-title"><a href="' + href + '"' + openAttr + '>' + esc(it.title) + '</a></h3>' +
+          '<p class="pm-rank-stats">' +
+            '<span>浏览 <b>' + st.views + '</b></span>' +
+            '<span>喜欢 <b>' + st.likes + '</b></span>' +
+            '<span>收藏 <b>' + st.favs + '</b></span>' +
+            '<span>下载 <b>' + st.downloads + '</b></span>' +
+          '</p>' +
+        '</div>' +
+        '<div class="pm-rank-side">' +
+          '<p class="pm-rank-score"><span>热度值</span><b>' + (st.score != null ? st.score : 0) + '</b></p>' +
+          '<div class="pm-rank-actions">' +
+            '<a class="pm-rank-btn" href="' + esc(archiveHref) + '">展厅档案</a>' +
+            (dl ? '<a class="pm-rank-btn" href="' + esc(dl.href) + '"' + (dl.server ? ' data-pm-dl-server="1"' : ' download') + ' data-pm-download="' + esc(it.id) + '">下载</a>' : '') +
+          '</div>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+  }
+
+  /* ---------- 四、互动数据绘制（卡片 / 弹层 / 周榜 / 按钮状态） ---------- */
+  function paintEngagement() {
+    if (!RK) return;
+    var boxes = document.querySelectorAll('[data-pm-eng]');
+    Array.prototype.forEach.call(boxes, function (box) {
+      var id = box.getAttribute('data-pm-eng');
+      var st = RK.stats(id);
+      var map = { views: st.views, likes: st.likes, favs: st.favs, downloads: st.downloads };
+      Array.prototype.forEach.call(box.querySelectorAll('[data-pm-stat]'), function (el) {
+        var k = el.getAttribute('data-pm-stat');
+        if (k in map) el.textContent = String(map[k]);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pm-like]'), function (b) {
+      var id = b.getAttribute('data-pm-like');
+      var on = RK.liked(id);
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var lb = b.querySelector('b');
+      if (lb) lb.textContent = on ? '已喜欢' : '喜欢';
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pm-fav]'), function (b) {
+      var id = b.getAttribute('data-pm-fav');
+      var on = RK.faved(id);
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var lb = b.querySelector('b');
+      if (lb) lb.textContent = on ? '已收藏' : '收藏';
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pm-unit-rank]'), function (el) {
+      var id = el.getAttribute('data-pm-unit-rank');
+      var r = rankIndex[id];
+      el.textContent = r && r <= 10 ? ('本周 #' + r + ' · 在展') : (r ? ('本周 #' + r) : '作品');
+    });
+  }
+
+  var syncTimer = 0;
+  function syncAll() {
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = 0; }
+    rebuildUnits();
+    refreshMaps();
+    renderWeekly();
+    paintView(false);
+    paintEngagement();
+    if (dlg && dlg.hasAttribute('open')) paintEngagement();
+  }
+  function scheduleSync() {
+    if (syncTimer) return;
+    syncTimer = setTimeout(function () { syncTimer = 0; syncAll(); }, 40);
+  }
+
+  /* ---------- 五、详情弹层（多元项目） ---------- */
   var dlg = null;
   var lastTrigger = null;
 
@@ -142,6 +459,13 @@
       '<div class="pm-dialog-body">' +
         '<div class="pm-d-main">' +
           '<section class="pm-d-block"><h3>项目摘要</h3><p>' + esc(p.summary || '') + '</p></section>' +
+          '<div class="pm-d-engbar">' +
+            '<span class="pm-d-eng" data-pm-eng="' + esc(p.id) + '">本周热度：浏览 <b data-pm-stat="views">0</b> · 喜欢 <b data-pm-stat="likes">0</b> · 收藏 <b data-pm-stat="favs">0</b> · 下载 <b data-pm-stat="downloads">0</b></span>' +
+            '<span class="pm-d-engbtns">' +
+              '<button type="button" class="pm-react-btn" data-pm-like="' + esc(p.id) + '" aria-pressed="false"><span aria-hidden="true">♥</span><b>喜欢</b></button>' +
+              '<button type="button" class="pm-react-btn pm-react-fav" data-pm-fav="' + esc(p.id) + '" aria-pressed="false"><span aria-hidden="true">☆</span><b>收藏</b></button>' +
+            '</span>' +
+          '</div>' +
           (p.background ? '<section class="pm-d-block"><h3>项目背景</h3><p>' + esc(p.background) + '</p></section>' : '') +
           (feats ? '<section class="pm-d-block"><h3>核心功能</h3><ul class="pm-d-feats">' + feats + '</ul></section>' : '') +
           (steps ? '<section class="pm-d-block"><h3>实现步骤</h3><ol class="pm-d-steps">' + steps + '</ol></section>' : '') +
@@ -195,6 +519,7 @@
       if (history.replaceState) history.replaceState(null, '', '#' + encodeURIComponent(p.id));
     } catch (e) {}
     if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+    paintEngagement();
     return true;
   }
 
@@ -205,18 +530,46 @@
     if (lastTrigger && typeof lastTrigger.focus === 'function') { try { lastTrigger.focus(); } catch (e) {} }
   }
 
+  /* ---------- 六、事件委托：详情 / 点赞 / 收藏 / 下载 ---------- */
   document.addEventListener('click', function (e) {
-    var op = e.target.closest ? e.target.closest('[data-pm-open]') : null;
-    if (!op) return;
-    var id = op.getAttribute('data-pm-open');
-    if (openDetail(id, op)) e.preventDefault();
+    if (!e.target || !e.target.closest) return;
+    var likeBtn = e.target.closest('[data-pm-like]');
+    if (likeBtn) {
+      e.preventDefault();
+      if (!RK) return;
+      var lid = likeBtn.getAttribute('data-pm-like');
+      var on = RK.toggleLike(lid);
+      paintEngagement();
+      toast(on ? '已喜欢，本周热度 +3' : '已取消喜欢');
+      return;
+    }
+    var favBtn = e.target.closest('[data-pm-fav]');
+    if (favBtn) {
+      e.preventDefault();
+      if (!RK) return;
+      var fid = favBtn.getAttribute('data-pm-fav');
+      var onf = RK.toggleFav(fid);
+      paintEngagement();
+      toast(onf ? '已收藏，本周热度 +4' : '已取消收藏');
+      return;
+    }
+    var dlEl = e.target.closest('[data-pm-download], [data-pm-card-dl]');
+    if (dlEl) {
+      if (RK && !dlEl.hasAttribute('data-pm-dl-server')) {
+        var did = dlEl.getAttribute('data-pm-download') || dlEl.getAttribute('data-pm-card-dl');
+        if (did) RK.record(did, 'download', { silent: true }).then(function () { scheduleSync(); });
+        setTimeout(function () { if (RK) { try { RK.refresh(); } catch (err) {} } }, 900);
+      }
+      return;
+    }
+    var op = e.target.closest('[data-pm-open]');
+    if (op) {
+      var id = op.getAttribute('data-pm-open');
+      if (openDetail(id, op)) e.preventDefault();
+    }
   });
 
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && dlg && dlg.hasAttribute('open')) { /* dialog 原生处理 */ }
-  });
-
-  /* ---------- 三、初始化：支持 #<项目 id> 与 #cat-<方向> ---------- */
+  /* ---------- 七、初始化：深链 #<项目 id> / #cat-<方向> ---------- */
   function initFromHash() {
     var h = '';
     try { h = decodeURIComponent((location.hash || '').replace(/^#/, '')); } catch (e) { h = (location.hash || '').replace(/^#/, ''); }
@@ -232,14 +585,32 @@
     else if (h && h.indexOf('cat-') === 0) applyCat(h.slice(4));
   });
 
+  window.addEventListener('ls-ranking-change', function (e) {
+    var scope = e && e.detail ? e.detail.scope : '';
+    if (scope && scope.indexOf('record:') === 0) { paintEngagement(); scheduleSync(); return; }
+    if (scope && scope.indexOf('record-sync:') === 0) { paintEngagement(); scheduleSync(); return; }
+    scheduleSync();
+  });
+
+  syncAll();
   initFromHash();
+  if (RK && typeof RK.refresh === 'function') {
+    try { RK.refresh(); } catch (e) {}
+  }
+  weekTick = setInterval(paintWeekMeta, 60000);
+  if (weekTick && weekTick.unref) weekTick.unref();
 
   /* 供测试与调试使用 */
   window.LSProjectsPage = {
     open: openDetail,
     close: closeDetail,
     filter: applyCat,
-    current: function () { return currentCat; },
+    source: applySrc,
+    sort: applySort,
+    weekly: function () { return RK ? RK.exhibition() : []; },
+    sync: syncAll,
+    current: function () { return state.cat; },
+    state: function () { return { cat: state.cat, src: state.src, sort: state.sort }; },
     dialog: function () { return dlg; }
   };
 })();

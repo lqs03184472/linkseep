@@ -9,15 +9,31 @@
   'use strict';
 
   /* ---------------------------------------------------------
-     数据来自 projects.js → window.EXHIBITION
+     数据来自 projects.js → window.EXHIBITION，并与多元项目 / 用户投稿统一排名
+     · 展厅只展览「本周热度榜」前 10 名（ranking.js → LSRanking.exhibition()）
+     · 数据源缺失时退回 EXHIBITION 原始列表，保证离线可用
      --------------------------------------------------------- */
   var DATA = window.EXHIBITION || {};
   var SITE = DATA.site || {};
   var ABOUT = DATA.about || {};
-  /* 管理员在后台隐藏（下架）的作品不再出现在展厅里 */
-  var PROJECTS = (DATA.projects || []).filter(function (p) {
-    return p && !(window.LSSocial && window.LSSocial.isHidden(p.id));
-  });
+  var RK = window.LSRanking || null;
+  function exhibitionList() {
+    if (RK) {
+      try {
+        var list = RK.exhibition();
+        if (list && list.length) return list.slice();
+      } catch (e) {}
+    }
+    return (DATA.projects || []).filter(function (p) {
+      return p && !(window.LSSocial && window.LSSocial.isHidden(p.id));
+    });
+  }
+  function stampIndexes(list) {
+    (list || []).forEach(function (p, i) { p.index = pad2(i + 1); });
+    return list;
+  }
+  /* 管理员在后台隐藏（下架）的作品不再出现在展厅里；其余按本周热度取前 10 */
+  var PROJECTS = stampIndexes(exhibitionList());
   var N = PROJECTS.length;
 
   if (!N) {
@@ -612,7 +628,10 @@
 
   function demoHref(p) {
     var u = (p.demo && p.demo.url) || '';
-    return /^https?:\/\//i.test(u) ? u : '';
+    if (/^https?:\/\//i.test(u)) return u;
+    /* 站内多元项目 Demo / 手机 App（相对路径，仅允许 demos/ 与 apps/ 下的 html） */
+    if (/^(?:demos|apps)\/[a-z0-9][a-z0-9._\/-]*\.html?(?:[?#].*)?$/i.test(u)) return u;
+    return '';
   }
   function videoHref(p) {
     var u = (p.video && p.video.url) || '';
@@ -629,19 +648,23 @@
     return /^https?:\/\/[^\s/]+\.[^\s]+/i.test(u) ? u : '';
   }
 
-  /* ---------- 本地互动：喜欢 / 收藏 / 浏览（仅当前浏览器） ---------- */
+  /* ---------- 互动：喜欢 / 收藏 / 浏览（本机互动层 + 本周热度榜） ---------- */
   function isLiked(id) { return !!(IT && IT.liked(id)); }
   function isFaved(id) { return !!(IT && IT.faved(id)); }
   function likeCount(id) {
     if (window.LSSocial) return window.LSSocial.stats(id).likes.total;
     return (IT && IT.likeCount(id)) || 0;
   }
-  function viewCount(id) { return (IT && IT.views(id)) || 0; }
+  function viewCount(id) {
+    if (RK) { try { return RK.stats(id).views; } catch (e) {} }
+    return (IT && IT.views(id)) || 0;
+  }
   var viewedSession = {};
   function bumpViewOnce(p) {
-    if (!IT || !p || !p.id || viewedSession[p.id]) return;
+    if (!p || !p.id || viewedSession[p.id]) return;
     viewedSession[p.id] = true;
-    IT.bumpView(p.id);
+    if (IT) IT.bumpView(p.id);
+    if (RK) { try { RK.record(p.id, 'view', { silent: true }); } catch (e) {} }
   }
   function syncFavMarks() {
     PROJECTS.forEach(function (p, i) {
@@ -692,6 +715,10 @@
     var liked = isLiked(p.id);
     var faved = isFaved(p.id);
     var repo = repoHref(p);
+    var dlList = RK ? RK.downloadsOf(p) : [];
+    var dlFirst = null;
+    for (var dk = 0; dk < dlList.length; dk++) if (dlList[dk].download) { dlFirst = dlList[dk]; break; }
+    var weekRank = D.index + 1;
     var techList = (Array.isArray(p.tech) ? p.tech : []).filter(Boolean);
     D.el.style.setProperty('--accent', p.accent);
     D.el.style.setProperty('--accent-rgb', p.rgb);
@@ -754,7 +781,7 @@
           '<div class="d-cover-cap"><span>Project ' + escHtml(pIndex) + ' / ' + pad2(N) + (shots.length ? ' · 图集 ' + gallery.length + ' 张' : '') + '</span><span>' + escHtml(p.category) + '</span></div>' +
         '</div>' +
         '<div class="d-intro">' +
-          '<div class="d-kicker"><b>项目档案</b>' + (p.community ? '<em class="d-guest">访客投稿</em>' : '') + '<i></i><span>' + escHtml(p.category) + '</span><span>·</span><span>' + escHtml(p.year) + '</span></div>' +
+          '<div class="d-kicker"><b>项目档案</b>' + (p.community ? '<em class="d-guest">访客投稿</em>' : '') + '<em class="d-rank">本周第 ' + weekRank + ' 名</em><i></i><span>' + escHtml(p.category) + '</span><span>·</span><span>' + escHtml(p.year) + '</span></div>' +
           '<h1 class="d-title">' + pTitle + '</h1>' +
           '<div class="d-en">' + escHtml(p.en) + '</div>' +
           '<p class="d-summary">' + escHtml(p.summary) + '</p>' +
@@ -772,6 +799,9 @@
           '</dl>' +
           '<div class="d-cta">' +
             '<button class="btn-primary" type="button" data-action="demo">' + escHtml(p.demo.cta) + ' <span class="btn-arrow">↗</span></button>' +
+            (dlFirst
+              ? '<a class="btn-ghost d-dl-link" href="' + escHtml(dlFirst.href) + '" data-action="download" data-rk-id="' + escHtml(p.id) + '"' + (dlFirst.server ? ' data-rk-server="1"' : ' download') + '>下载作品文件 <span aria-hidden="true">↓</span></a>'
+              : '') +
             (p.code ? '<button class="btn-ghost" type="button" data-action="remix">复刻改编</button>' : '') +
             (hasVideo
               ? '<button class="btn-ghost" type="button" data-action="video"><span class="play-mark"><svg viewBox="0 0 8 10" aria-hidden="true"><path d="M0 0 L8 5 L0 10 Z" fill="currentColor"/></svg></span>' + (hasInlineVideo ? '观看过程短片' : '观看过程视频') + ' · ' + escHtml(p.video.duration || '') + '</button>'
@@ -785,7 +815,7 @@
             '<button class="d-eng-btn d-fav-btn' + (faved ? ' is-on' : '') + '" type="button" data-action="fav" aria-pressed="' + (faved ? 'true' : 'false') + '">' +
               '<span class="d-eng-ico" aria-hidden="true">' + HEART_SVG + '</span><b>' + (faved ? '已收藏' : '收藏') + '</b>' +
             '</button>' +
-            '<span class="d-eng-views">浏览 <b>' + viewCount(p.id) + '</b> 次 · 喜欢 / 收藏 / 浏览仅记录在当前浏览器（本地版）</span>' +
+            '<span class="d-eng-views">本周浏览 <b>' + viewCount(p.id) + '</b> 次 · 喜欢 / 收藏 / 下载 / 浏览计入本周热度，每周一 00:00 重新排名</span>' +
             (window.LSSocial ? (function () {
               var st = window.LSSocial.stats(p.id);
               var href = 'work.html#' + encodeURIComponent(p.id);
@@ -1130,26 +1160,33 @@
         showToast(p.community
           ? '作者暂未提供视频链接，可以先看看展品封面与项目档案。'
           : '当前为示例内容：正式版这里会播放《' + p.title + '》的「' + p.video.title + '」（' + p.video.duration + '），可嵌入视频或外链。');
+      } else if (action === 'download') {
+        if (RK && p && p.id && !actionEl.hasAttribute('data-rk-server')) {
+          try { RK.record(p.id, 'download', { silent: true }); } catch (err) {}
+        }
+        return;
       } else if (action === 'like' || action === 'fav') {
         if (!IT) return;
         var on;
         if (action === 'like') {
           on = IT.toggleLike(p.id);
+          if (RK) { try { RK.record(p.id, on ? 'like' : 'unlike', { silent: true }); } catch (err) {} }
           actionEl.classList.toggle('is-on', on);
           actionEl.setAttribute('aria-pressed', on ? 'true' : 'false');
           var lb = $('b', actionEl), li = $('i', actionEl);
           if (lb) lb.textContent = on ? '已喜欢' : '喜欢';
           if (li) li.textContent = String(likeCount(p.id));
-          showToast(on ? '已喜欢「' + p.title + '」（仅记录在当前浏览器）' : '已取消喜欢');
+          showToast(on ? '已喜欢「' + p.title + '」· 本周热度 +3' : '已取消喜欢');
         } else {
           on = IT.toggleFav(p.id);
+          if (RK) { try { RK.record(p.id, on ? 'fav' : 'unfav', { silent: true }); } catch (err) {} }
           actionEl.classList.toggle('is-on', on);
           actionEl.setAttribute('aria-pressed', on ? 'true' : 'false');
           var fi = $('.d-eng-ico', actionEl), fb = $('b', actionEl);
           if (fi) fi.innerHTML = HEART_SVG;
           if (fb) fb.textContent = on ? '已收藏' : '收藏';
           syncFavMarks_safe();
-          showToast(on ? '已收藏「' + p.title + '」，可在「更多作品」右侧「我的收藏」查看' : '已取消收藏');
+          showToast(on ? '已收藏「' + p.title + '」· 本周热度 +4' : '已取消收藏');
         }
       }
       return;
@@ -1526,24 +1563,47 @@
   /* ---------------------------------------------------------
      Dynamic projects — 访客发布的作品可实时加入 / 移出展厅
      --------------------------------------------------------- */
-  function refresh(nextIndex) {
+  function refresh(nextIndex, focusId) {
     N = PROJECTS.length;
     if (!N) return;
     PROJECTS.forEach(function (p, i) { p.index = pad2(i + 1); });
     buildStage();
     buildIndex();
-    $('#tbTotal').textContent = pad2(N);
-    $('#dTotal').textContent = pad2(N);
-    var target = typeof nextIndex === 'number' ? clamp(nextIndex, 0, N - 1) : clamp(C.active, 0, N - 1);
+    if ($('#tbTotal')) $('#tbTotal').textContent = pad2(N);
+    if ($('#dTotal')) $('#dTotal').textContent = pad2(N);
+    var target = clamp(C.active, 0, N - 1);
+    var focusAt = -1;
+    if (focusId) {
+      for (var a = 0; a < PROJECTS.length; a++) if (PROJECTS[a].id === focusId) { focusAt = a; break; }
+    }
+    if (focusAt >= 0) target = focusAt;
+    else if (typeof nextIndex === 'number') target = clamp(nextIndex, 0, N - 1);
     hashLock = true;
     cSelect(target, { force: true, instant: true });
     hashLock = false;
     if (dOpen) {
-      D.index = clamp(D.index, 0, N - 1);
+      D.index = focusAt >= 0 ? focusAt : clamp(typeof nextIndex === 'number' ? nextIndex : D.index, 0, N - 1);
       renderDossier(D.index);
     }
     writeHash();
     try { window.dispatchEvent(new CustomEvent('ls:projects-changed')); } catch (e) {}
+  }
+
+  /* 本周热度榜变化：重新取前 10 名并尽量停留在当前作品上 */
+  function reloadExhibition() {
+    if (!RK) return;
+    var list;
+    try { list = RK.exhibition(); } catch (e) { return; }
+    if (!Array.isArray(list) || !list.length) return;
+    var curId = PROJECTS[C.active] ? PROJECTS[C.active].id : '';
+    var dId = dOpen && PROJECTS[D.index] ? PROJECTS[D.index].id : '';
+    var sigOf = function (arr) { return arr.map(function (p) { return p.id; }).join('|'); };
+    var oldSig = sigOf(PROJECTS);
+    var newSig = sigOf(list);
+    if (newSig === oldSig) return;
+    PROJECTS = stampIndexes(list);
+    var keepId = dId || curId;
+    refresh(0, keepId);
   }
 
   window.LSApp = {
@@ -1724,6 +1784,12 @@
     if (dOpen) { renderDossier(D.index); syncFavMarks_safe(); }
   });
   window.addEventListener('ls-fav-change', function () { syncFavMarks_safe(); });
+  window.addEventListener('ls-ranking-change', function (e) {
+    var scope = e && e.detail ? String(e.detail.scope || '') : '';
+    if (scope.indexOf('record:') === 0) return;
+    if (scope === 'ls:projects-changed' || scope === 'ls-auth-change') return;
+    reloadExhibition();
+  });
 
   cSelect(initIdx, { force: true, instant: true });
   hashLock = false;

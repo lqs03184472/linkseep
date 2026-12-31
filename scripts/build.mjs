@@ -1545,7 +1545,7 @@ function buildWorkPage() {
     active: 'gallery',
     bodyClass: 'page-work',
     main,
-    scripts: ['projects.js', 'work-labs.js', 'community.js', 'interact.js', 'social.js', 'project-files.js', 'cloud-config.js', 'project-cloud.js', 'work.js'],
+    scripts: ['projects.js', 'work-labs.js', 'community.js', 'interact.js', 'social.js', 'project-files.js', 'cloud-config.js', 'project-cloud.js', 'ranking.js', 'work.js'],
     noindex: true
   });
 }
@@ -1576,26 +1576,31 @@ function gxCrumb(label) {
 function buildGalleryHotPage() {
   const main =
     '<main id="main" class="site-main gx-main" tabindex="-1">' +
-      gxCrumb('热门作品') +
+      gxCrumb('本周热度榜') +
       gxTabs('hot') +
       '<header class="gx-hero">' +
-        '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Gallery · Hot Works</p>' +
-        '<h1>热门作品</h1>' +
-        '<p class="lead">把展厅里的作品按人气排成一张榜单：评分、点赞、收藏与讨论热度都会计入综合热度，团队项目与访客投稿一起排名。点开任意一件，就能进入它的完整项目档案。</p>' +
-        '<p class="gx-formula" id="gxHotFormula"><b>热度算法</b>：点赞 × 3 + 收藏 × 4 + 评论 × 5 + 评分人数 × 2 + 平均分 × 10；分数实时读取当前浏览器里的评分、点赞、收藏与评论记录。</p>' +
+        '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Weekly Ranking · 本周热度榜</p>' +
+        '<h1>本周热度榜</h1>' +
+        '<p class="lead">整站全部作品（Vue / React / Next.js / Python / Dify / 手机 App 多元项目、团队精选作品与用户投稿）按本周的收藏、点赞、下载量与浏览量综合评分排名。每周一 00:00 重新排序并清零，<b>前 10 名进入沉浸展厅展览</b>；全部作品、在线体验与下载入口都在 <a class="textlink" href="projects.html">项目页</a>。</p>' +
+        '<p class="gx-formula" id="gxHotFormula"><b>热度算法</b>：收藏 × 4 + 点赞 × 3 + 下载量 × 5 + 浏览量 × 1；浏览与下载按访客每周去重一次，点赞 / 收藏可取消。每周一 00:00（UTC+8）清零，并把上一周榜单自动归档。</p>' +
+        '<p class="gx-week-meta" id="gxWeekMeta">正在读取本周榜单周期…</p>' +
         '<ul class="gx-hero-stats" aria-label="榜单概览">' +
-          '<li><b id="gxHotCount">—</b><span>上榜作品</span></li>' +
-          '<li><b id="gxHotMax">—</b><span>最高热度</span></li>' +
+          '<li><b id="gxHotCount">—</b><span>参与排名作品</span></li>' +
+          '<li><b id="gxHotMax">—</b><span>本周最高热度</span></li>' +
           '<li class="gx-hero-top"><b id="gxHotTop">—</b><span>当前榜首</span></li>' +
         '</ul>' +
       '</header>' +
       '<div id="galleryHot" class="gx-hot">' +
-        '<p class="gx-loading" id="gxHotLoading">正在加载热门榜单…</p>' +
-        '<ol class="gx-rank" id="gxHotList" aria-label="热门作品榜单"></ol>' +
+        '<p class="gx-loading" id="gxHotLoading">正在计算本周热度榜…</p>' +
+        '<ol class="gx-rank" id="gxHotList" aria-label="本周热度榜"></ol>' +
       '</div>' +
-      '<noscript><p class="gx-loading">热门榜单需要启用 JavaScript 才能显示，请直接前往 <a href="gallery.html">沉浸展厅</a> 或 <a href="gallery-more.html">更多作品</a> 浏览。</p></noscript>' +
+      '<section class="gx-archive" aria-labelledby="gxArchiveTitle">' +
+        '<div class="gx-archive-head"><h2 id="gxArchiveTitle">往期周榜归档</h2><p>每周一 00:00 自动把上一周的前 50 名归档，云端模式保留最近 16 周；本机模式只统计当前浏览器，不保留历史归档。</p></div>' +
+        '<ol class="gx-arch-list" id="gxArchiveList"><li class="gx-arch-empty">正在读取归档…</li></ol>' +
+      '</section>' +
+      '<noscript><p class="gx-loading">本周热度榜需要启用 JavaScript 才能显示，请直接前往 <a href="gallery.html">沉浸展厅</a>、<a href="projects.html">项目页</a> 或 <a href="gallery-more.html">更多作品</a> 浏览。</p></noscript>' +
       '<nav class="gx-cta" aria-label="继续浏览">' +
-        '<a class="btn btn-primary btn-sm" href="gallery-more.html">在更多作品中按功能与类型找作品 <span aria-hidden="true">→</span></a>' +
+        '<a class="btn btn-primary btn-sm" href="projects.html">去项目页查看全部作品与下载 <span aria-hidden="true">→</span></a>' +
         '<a class="btn btn-ghost btn-sm" href="gallery.html">回到沉浸展厅</a>' +
       '</nav>' +
     '</main>';
@@ -1603,20 +1608,20 @@ function buildGalleryHotPage() {
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: SITE_NAME + ' · 热门作品',
+    name: SITE_NAME + ' · 本周热度榜',
     url: SITE_URL + '/gallery-hot.html',
     inLanguage: 'zh-CN',
     isPartOf: { '@type': 'WebSite', url: SITE_URL + '/', name: SITE_NAME },
-    description: 'LinkSeep Team 展厅热门作品榜单：按评分、点赞、收藏与评论热度综合排序。'
+    description: 'LinkSeep 本周热度榜：全部多元项目、团队作品与用户投稿按本周收藏、点赞、下载量与浏览量综合排序，每周一重新排名，前 10 名进入沉浸展厅。'
   };
 
   return shell({
-    title: '热门作品',
-    desc: 'LinkSeep Team 展厅热门作品榜：综合评分、点赞、收藏与评论热度实时排序，团队项目与访客投稿一起上榜，点开即可查看完整项目档案。',
+    title: '本周热度榜 · 每周重新排名',
+    desc: 'LinkSeep 本周热度榜：全部多元项目、团队作品与用户投稿按本周收藏 × 4、点赞 × 3、下载量 × 5、浏览量 × 1 综合排序，前 10 名进入沉浸展厅，每周一 00:00 重新排名并归档往期榜单。',
     active: 'gallery',
     bodyClass: 'page-gallery-hot',
     main,
-    scripts: ['projects.js', 'work-labs.js', 'community.js', 'interact.js', 'social.js', 'gallery-view.js'],
+    scripts: ['projects.js', 'work-labs.js', 'projects-more.js', 'community.js', 'project-files.js', 'interact.js', 'social.js', 'cloud-config.js', 'project-cloud.js', 'ranking.js', 'ranking-page.js'],
     canonical: 'gallery-hot.html',
     jsonld: ld
   });
@@ -2947,6 +2952,7 @@ function buildProjectsPage() {
       if (!isFile) return;
       allDl.push({ p, d, type: dlType(d.href, d.download), kb: fileKb(d.href) });
     });
+    const primaryDl = dls.find((d) => d && d.href && (d.download || /^downloads\//.test(d.href))) || null;
     const cover = p.cover || ('assets/projects/' + p.id + '.webp');
     return '<li data-pm-card="' + esc(p.id) + '" data-cat="' + esc(p.cat || '') + '">' +
       '<article class="pm-card" style="--c:' + esc(p.accent || '#7fe2ff') + ';--crgb:' + esc(p.rgb || '127,226,255') + '">' +
@@ -2961,9 +2967,20 @@ function buildProjectsPage() {
           '<p class="pm-en" lang="en">' + esc(p.en || '') + '</p>' +
           '<p class="pm-sum">' + esc(p.summary || '') + '</p>' +
           '<ul class="pm-stack" aria-label="技术栈">' + stack + '</ul>' +
+          '<div class="pm-eng" data-pm-eng="' + esc(p.id) + '" role="group" aria-label="本周互动数据">' +
+            '<span class="pm-eng-stat"><em>浏览</em><b data-pm-stat="views">0</b></span>' +
+            '<span class="pm-eng-stat"><em>喜欢</em><b data-pm-stat="likes">0</b></span>' +
+            '<span class="pm-eng-stat"><em>收藏</em><b data-pm-stat="favs">0</b></span>' +
+            '<span class="pm-eng-stat"><em>下载</em><b data-pm-stat="downloads">0</b></span>' +
+          '</div>' +
+          '<div class="pm-react">' +
+            '<button type="button" class="pm-react-btn" data-pm-like="' + esc(p.id) + '" aria-pressed="false" aria-label="喜欢 ' + esc(p.title) + '"><span aria-hidden="true">♥</span><b>喜欢</b></button>' +
+            '<button type="button" class="pm-react-btn pm-react-fav" data-pm-fav="' + esc(p.id) + '" aria-pressed="false" aria-label="收藏 ' + esc(p.title) + '"><span aria-hidden="true">☆</span><b>收藏</b></button>' +
+          '</div>' +
           '<div class="pm-actions">' +
             '<a class="pm-btn pm-btn-main" href="' + esc(demoHref) + '" target="_blank" rel="noopener">' + esc(demo.label || '在线体验') + '</a>' +
             '<button type="button" class="pm-btn" data-pm-open="' + esc(p.id) + '" aria-haspopup="dialog">详情与下载' + (dls.length ? '（' + dls.length + '）' : '') + '</button>' +
+            (primaryDl ? '<a class="pm-btn pm-btn-dl" href="' + esc(primaryDl.href) + '"' + (primaryDl.download ? ' download="' + esc(primaryDl.download) + '"' : (/^downloads\//.test(primaryDl.href) ? ' download' : ' target="_blank" rel="noopener"')) + ' data-pm-card-dl="' + esc(p.id) + '">下载</a>' : '') +
           '</div>' +
         '</div>' +
       '</article>' +
@@ -2993,14 +3010,15 @@ function buildProjectsPage() {
     '<main id="main" class="site-main pm-main" tabindex="-1">' +
       '<nav class="crumb" aria-label="面包屑"><ol><li><a href="index.html">主页</a></li><li><span aria-current="page">项目矩阵</span></li></ol></nav>' +
       '<header class="pm-hero">' +
-        '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Project Matrix · 项目矩阵</p>' +
-        '<h1>不止精选作品：<br><span class="grad">' + MATRIX.projects.length + ' 个多元项目，在线玩、直接下载。</span></h1>' +
-        '<p class="lead">这里按技术方向陈列我们做过的另一批项目：Vue 3 / React 18 / Next.js 15 前端工程、Python FastAPI 与 pandas 数据自动化、Dify 知识库客服与内容审核工作流，以及可以直接装进手机离线使用的轻量 App。每个项目都能在线体验，源码与工作流文件可一键下载。</p>' +
+        '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>All Works · 全部项目与作品</p>' +
+        '<h1>全部项目与作品：<br><span class="grad">在线体验、直接下载，每周热度榜前 10 名进展厅。</span></h1>' +
+        '<p class="lead">这里收录了整站的全部作品：' + MATRIX.projects.length + ' 个多元项目（Vue 3 / React 18 / Next.js 15 前端工程、Python FastAPI 与 pandas 自动化、Dify 知识库客服与内容审核工作流、可安装到手机的离线 App）、5 件团队精选作品，以及访客发布上传的用户作品。每个项目都能在线体验或下载源码；用户上传的作品在这里也能被其他访客直接下载。</p>' +
         '<ul class="pm-hero-pills" aria-label="项目矩阵特点">' +
           '<li>Vue 3 · React 18 · Next.js 15</li>' +
           '<li>Python · FastAPI · pandas</li>' +
           '<li>Dify DSL 可导入控制台</li>' +
           '<li>手机 App 可安装 · 离线可用</li>' +
+          '<li>用户上传作品可下载</li>' +
         '</ul>' +
         '<ul class="pm-stats" aria-label="项目矩阵统计">' +
           '<li><b>' + MATRIX.projects.length + '</b><span>个多元项目</span></li>' +
@@ -3008,14 +3026,58 @@ function buildProjectsPage() {
           '<li><b>' + demoCount + '</b><span>个在线体验入口</span></li>' +
           '<li><b>' + allDl.length + '</b><span>个可下载文件</span></li>' +
         '</ul>' +
+        '<p class="pm-hero-total">全部作品 <b id="pmAllTotal">' + (MATRIX.projects.length + 5) + '</b> 件起（含 5 件团队作品与访客投稿），全部参与每周热度榜排名。</p>' +
       '</header>' +
+
+      '<section class="pm-week" id="pmWeekly" aria-labelledby="pmWeekTitle">' +
+        '<div class="pm-week-head">' +
+          '<div>' +
+            '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Weekly Ranking · 本周热度榜</p>' +
+            '<h2 id="pmWeekTitle">本周热度榜 · 前 10 名进入沉浸展厅</h2>' +
+            '<p class="sec-desc">按本周的收藏、点赞、下载量与浏览量综合评分：<b>收藏 × 4 + 点赞 × 3 + 下载量 × 5 + 浏览量 × 1</b>。每周一 00:00 重新排序并清零，前 10 名自动进入 <a class="textlink" href="gallery.html">沉浸展厅</a> 展览；全部项目、团队作品与用户投稿一起参与排名。</p>' +
+            '<p class="pm-week-meta"><span id="pmWeekLabel">正在读取本周榜单周期…</span><span id="pmWeekNext"></span><a class="textlink" href="gallery-hot.html">完整榜单与往期归档 →</a></p>' +
+          '</div>' +
+        '</div>' +
+        '<ol class="pm-rank" id="pmRankList" aria-label="本周热度榜前 10 名"><li class="pm-rank-loading">正在计算本周热度…</li></ol>' +
+        '<noscript><p class="pm-note">本周热度榜需要启用 JavaScript 才能显示。</p></noscript>' +
+      '</section>' +
 
       '<div class="pm-filter-wrap">' +
         '<div class="pm-filter" role="group" aria-label="按方向筛选项目">' + chips + '</div>' +
         '<p class="pm-filter-note" id="pmFilterNote" role="status" aria-live="polite">全部项目：' + MATRIX.projects.length + ' 个，覆盖前端框架、Python、Dify 工作流与可安装到手机的应用。</p>' +
         '<p class="sr-only" id="pmCount" role="status" aria-live="polite">共 ' + MATRIX.projects.length + ' 个项目</p>' +
+        '<div class="pm-tools" id="pmTools">' +
+          '<div class="pm-src" role="group" aria-label="按作品来源筛选">' +
+            '<span class="pm-tools-k">来源</span>' +
+            '<button type="button" class="pm-chip is-on" data-pm-src="all" aria-pressed="true">全部作品 <em id="pmSrcAllN">' + (MATRIX.projects.length + 5) + '</em></button>' +
+            '<button type="button" class="pm-chip" data-pm-src="matrix" aria-pressed="false">多元项目 <em>' + MATRIX.projects.length + '</em></button>' +
+            '<button type="button" class="pm-chip" data-pm-src="team" aria-pressed="false">团队作品 <em>5</em></button>' +
+            '<button type="button" class="pm-chip" data-pm-src="guest" aria-pressed="false">用户投稿 <em id="pmGuestN">0</em></button>' +
+          '</div>' +
+          '<div class="pm-sort-wrap"><span class="pm-tools-k">排序</span>' +
+            '<select id="pmSort" class="pm-sort" aria-label="排序方式">' +
+              '<option value="hot">本周热度</option>' +
+              '<option value="new">最新发布</option>' +
+              '<option value="downloads">下载最多</option>' +
+              '<option value="views">浏览最多</option>' +
+              '<option value="likes">点赞最多</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
       '</div>' +
       '<ul class="pm-grid" id="pmGrid">' + cards + '</ul>' +
+
+      '<section class="pm-sec pm-upload-cta" aria-labelledby="pmUploadTitle">' +
+        '<div class="pm-sec-head">' +
+          '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Upload Your Work</p>' +
+          '<h2 id="pmUploadTitle">你上传的作品，也会出现在这里供所有人下载</h2>' +
+          '<p class="sec-desc">在「发布作品」页上传 HTML / CSS / JS 源代码或项目压缩包，发布后作品会同步到云端，出现在这个项目的「用户投稿」里；其他访客可以直接在线体验、点赞收藏，也可以一键下载作品文件包。每周热度前 10 名还会被请进展厅展览。</p>' +
+        '</div>' +
+        '<div class="pm-upload-actions">' +
+          '<a class="pm-btn pm-btn-main" href="publish.html">上传我的作品 <span aria-hidden="true">↗</span></a>' +
+          '<a class="pm-btn" href="my-publish.html">查看我发布的作品</a>' +
+        '</div>' +
+      '</section>' +
 
       '<section class="pm-sec" aria-labelledby="pmDlTitle">' +
         '<div class="pm-sec-head">' +
@@ -3092,12 +3154,12 @@ function buildProjectsPage() {
   };
 
   return shell({
-    title: '项目矩阵 · Vue / React / Next / Python / Dify / 手机 App',
-    desc: 'LinkSeep 项目矩阵：Vue 3、React 18、Next.js 15 前端项目，Python FastAPI 与 pandas 项目，Dify 知识库客服与内容审核工作流，以及可安装到手机离线使用的 App，支持在线体验与源码下载。',
+    title: '全部项目与作品 · Vue / React / Next / Python / Dify / 手机 App',
+    desc: 'LinkSeep 全部项目与作品：Vue 3、React 18、Next.js 15 前端项目，Python FastAPI 与 pandas 项目，Dify 知识库客服与内容审核工作流，可安装到手机离线使用的 App，以及团队精选与用户投稿作品；按每周收藏、点赞、下载量与浏览量排出本周热度榜，前 10 名进入展厅，所有作品可在线体验与下载。',
     active: 'projects',
     bodyClass: 'page-projects',
     main,
-    scripts: ['projects-more.js', 'projects-page.js'],
+    scripts: ['projects.js', 'projects-more.js', 'community.js', 'project-files.js', 'interact.js', 'social.js', 'cloud-config.js', 'project-cloud.js', 'ranking.js', 'projects-page.js'],
     canonical: 'projects.html',
     css: ['projects.css'],
     jsonld: ld

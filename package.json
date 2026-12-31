@@ -12,7 +12,7 @@
     "assets:videos": "node .workbuddy/tools/build-videos.mjs",
     "assets": "npm run assets:images && npm run assets:brand && npm run assets:videos",
     "pinyin": "node .workbuddy/tools/gen-pinyin.mjs",
-    "test": "node .workbuddy/test-tools/mpa.test.mjs && node .workbuddy/test-tools/enhance.test.mjs && node .workbuddy/test-tools/retain.test.mjs && node .workbuddy/test-tools/playground.test.mjs && node .workbuddy/test-tools/editor-zoom.test.mjs && node .workbuddy/test-tools/publish-code.test.mjs && node .workbuddy/test-tools/extend.test.mjs && node .workbuddy/test-tools/social-admin.test.mjs && node .workbuddy/test-tools/search.test.mjs && node .workbuddy/test-tools/gallery-dossier.test.mjs && node .workbuddy/test-tools/gallery-pages.test.mjs && node .workbuddy/test-tools/me.test.mjs && node .workbuddy/test-tools/iter.test.mjs && node .workbuddy/test-tools/growth.test.mjs && node .workbuddy/test-tools/auth-fav.test.mjs && node .workbuddy/test-tools/upload-publish.test.mjs && node .workbuddy/test-tools/ux-tools.test.mjs && node .workbuddy/test-tools/cloud-hosting.test.mjs && node .workbuddy/test-tools/auth-cloud.test.mjs && node .workbuddy/test-tools/projects-matrix.test.mjs",
+    "test": "node .workbuddy/test-tools/mpa.test.mjs && node .workbuddy/test-tools/enhance.test.mjs && node .workbuddy/test-tools/retain.test.mjs && node .workbuddy/test-tools/playground.test.mjs && node .workbuddy/test-tools/editor-zoom.test.mjs && node .workbuddy/test-tools/publish-code.test.mjs && node .workbuddy/test-tools/extend.test.mjs && node .workbuddy/test-tools/social-admin.test.mjs && node .workbuddy/test-tools/search.test.mjs && node .workbuddy/test-tools/gallery-dossier.test.mjs && node .workbuddy/test-tools/gallery-pages.test.mjs && node .workbuddy/test-tools/me.test.mjs && node .workbuddy/test-tools/iter.test.mjs && node .workbuddy/test-tools/growth.test.mjs && node .workbuddy/test-tools/auth-fav.test.mjs && node .workbuddy/test-tools/upload-publish.test.mjs && node .workbuddy/test-tools/ux-tools.test.mjs && node .workbuddy/test-tools/cloud-hosting.test.mjs && node .workbuddy/test-tools/auth-cloud.test.mjs && node .workbuddy/test-tools/projects-matrix.test.mjs && node .workbuddy/test-tools/ranking-download.test.mjs",
     "test:html": "html-validate index.html projects.html gallery.html gallery-hot.html gallery-more.html about.html publish.html my-publish.html work.html learn.html learn-web.html learn-dify.html learn-tips.html paths.html finder.html challenge.html playground.html quest.html tools.html templates.html glossary.html record.html me.html admin.html 404.html \"lesson-*.html\"",
     "test:a11y": "node .workbuddy/test-tools/audit-mpa.mjs",
     "test:pwa": "node .workbuddy/test-tools/pwa.test.mjs",
@@ -37,7 +37,8 @@
     "test:upload": "node .workbuddy/test-tools/upload-publish.test.mjs",
     "test:ux": "node .workbuddy/test-tools/ux-tools.test.mjs",
     "test:cloud": "node .workbuddy/test-tools/cloud-hosting.test.mjs",
-    "test:projects": "node .workbuddy/test-tools/projects-matrix.test.mjs"
+    "test:projects": "node .workbuddy/test-tools/projects-matrix.test.mjs",
+    "test:ranking": "node .workbuddy/test-tools/ranking-download.test.mjs"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",

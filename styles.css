@@ -1204,3 +1204,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   transition:border-color .22s ease,background .22s ease,color .22s ease;
 }
 .d-eng-more:hover{border-color:rgba(127,226,255,.7);background:rgba(127,226,255,.16);color:#fff}
+
+/* 展厅档案：本周榜单名次 */
+.d-kicker .d-rank{
+  font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.08em;line-height:1.6;
+  padding:2px 9px;border-radius:999px;color:var(--accent);
+  border:1px solid rgba(var(--accent-rgb),.42);background:rgba(var(--accent-rgb),.1);
+}
+.d-dl-link{text-decoration:none}

@@ -956,20 +956,25 @@
     renderMine();
     toast(wasEdit ? '已保存修改 · 「' + published.title + '」' : '发布成功 · 「' + published.title + '」已进入展厅');
     showSuccess(published, wasEdit);
-    /* 路线 B：同步作品信息到云端，其他浏览器 / 访客打开站点即可看到并在线体验 Demo */
-    if (window.LSCloud && (dCloud || cloudFallback)) {
+    /* 路线 B：把作品同步到云端，其他浏览器 / 访客即可在项目页看到、在线体验并下载
+       · 上传了项目文件 / 云端托管的作品：同时同步 cloudDemo，供云端预览与打包下载
+       · 纯代码 / 本机文件包作品：同步代码与作品信息，服务端提供源码 ZIP / 单文件 HTML 下载 */
+    if (window.LSCloud) {
       window.LSCloud.isAvailable().then(function (on) {
         if (!on) return;
         return window.LSCloud.publishWork(published).then(function (saved) {
           if (saved && window.LSCommunity && typeof window.LSCommunity.save === 'function') {
             var cur = window.LSCommunity.get(saved.id);
             if (cur) {
-              cur.cloudDemo = saved.cloudDemo || cur.cloudDemo;
+              if (saved.cloudDemo) cur.cloudDemo = saved.cloudDemo;
               cur.updatedAt = saved.updatedAt || cur.updatedAt;
               window.LSCommunity.save();
             }
           }
-          toast('已同步到云端 · 其他访客也能看到并在线打开这个 Demo');
+          var hasDemo = !!(saved && saved.cloudDemo) || !!dCloud || !!cloudFallback;
+          toast(hasDemo
+            ? '已同步到云端 · 其他访客也能看到并在线打开这个 Demo'
+            : '已同步到云端 · 其他访客可以在项目页看到并下载这件作品');
         }).catch(function (err) {
           if (err && err.code === 'AUTH_REQUIRED') { toast('作品已保存在本机；云端同步需要上传口令'); return; }
           toast('作品已保存在本机，云端同步失败：' + (err && err.message ? err.message : '请稍后重试'));

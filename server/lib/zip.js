@@ -5,6 +5,7 @@
    · 防 ZIP 炸弹：预检中央目录声明总量 + 单条 maxOutputLength + 累加校验
    · 防路径穿越：拒绝 .. / 盘符 / 绝对路径，隐藏文件与依赖目录直接跳过
    · 自动剥掉外层目录（如 my-app/dist/ → 根），并从 dist/ 等入口目录归位
+   · createZip：把作品文件重新打回 ZIP（下载作品源码 / 托管项目时使用）
    ========================================================= */
 'use strict';
 const zlib = require('node:zlib');
@@ -306,4 +307,109 @@ function normalizeEntries(rawEntries, opts) {
   };
 }
 
-module.exports = { UploadError, safeRelPath, shouldSkipPath, readZip, normalizeEntries, listZipEntries, extOf };
+/* ---------- 创建 ZIP（供作品下载使用） ----------
+   · 仅用 node:zlib，无需第三方依赖；UTF-8 文件名（通用标志位 0x0800）
+   · 能压缩的条目用 deflate（method 8），否则 store（method 0）
+   · 结构 / 校验与上方解析器兼容：下载产物可被 readZip/listZipEntries 原样读回 */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function dosDateTime(d) {
+  const dt = d instanceof Date ? d : new Date();
+  const year = Math.max(1980, dt.getFullYear());
+  const time = ((dt.getHours() & 31) << 11) | ((dt.getMinutes() & 63) << 5) | ((Math.floor(dt.getSeconds() / 2)) & 31);
+  const date = (((year - 1980) & 127) << 9) | (((dt.getMonth() + 1) & 15) << 5) | (dt.getDate() & 31);
+  return { time, date };
+}
+
+/* entries: [{ path, buffer|string }] → 完整 ZIP Buffer */
+function createZip(entries, opts) {
+  opts = opts || {};
+  const list = Array.isArray(entries) ? entries : [];
+  if (!list.length) throw new UploadError('没有可打包的文件', 400, 'EMPTY_ZIP');
+  const when = dosDateTime(opts.date || new Date());
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  const seen = new Set();
+  for (let i = 0; i < list.length; i++) {
+    const raw = list[i] || {};
+    const name = safeRelPath(raw.path || raw.name || '');
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    let data = raw.buffer != null ? raw.buffer : (raw.data != null ? raw.data : '');
+    if (!Buffer.isBuffer(data)) data = Buffer.from(String(data), 'utf8');
+    const nameBuf = Buffer.from(name, 'utf8');
+    const crc = crc32(data);
+    let method = 0;
+    let body = data;
+    if (data.length > 24) {
+      try {
+        const packed = zlib.deflateRawSync(data, { level: 6 });
+        if (packed.length < data.length) { method = 8; body = packed; }
+      } catch (e) { method = 0; body = data; }
+    }
+    if (data.length > 0xffffff00 || body.length > 0xffffff00) throw new UploadError('打包文件过大：' + name, 413, 'ZIP_TOO_LARGE');
+    const flags = UTF8_FLAG;
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(LOC_SIG, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(flags, 6);
+    local.writeUInt16LE(method, 8);
+    local.writeUInt16LE(when.time, 10);
+    local.writeUInt16LE(when.date, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(body.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+    locals.push(local, nameBuf, body);
+
+    const cen = Buffer.alloc(46);
+    cen.writeUInt32LE(CEN_SIG, 0);
+    cen.writeUInt16LE(20, 4);
+    cen.writeUInt16LE(20, 6);
+    cen.writeUInt16LE(flags, 8);
+    cen.writeUInt16LE(method, 10);
+    cen.writeUInt16LE(when.time, 12);
+    cen.writeUInt16LE(when.date, 14);
+    cen.writeUInt32LE(crc, 16);
+    cen.writeUInt32LE(body.length, 20);
+    cen.writeUInt32LE(data.length, 24);
+    cen.writeUInt16LE(nameBuf.length, 28);
+    cen.writeUInt16LE(0, 30);
+    cen.writeUInt16LE(0, 32);
+    cen.writeUInt16LE(0, 34);
+    cen.writeUInt16LE(0, 36);
+    cen.writeUInt32LE(0, 38);
+    cen.writeUInt32LE(offset, 42);
+    centrals.push(cen, nameBuf);
+    offset += local.length + nameBuf.length + body.length;
+  }
+  if (!centrals.length) throw new UploadError('没有可打包的文件', 400, 'EMPTY_ZIP');
+  if (centrals.length / 2 > 65535) throw new UploadError('文件数量过多，无法打包', 413, 'ZIP_TOO_LARGE');
+  const cd = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(EOCD_SIG, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(centrals.length / 2, 8);
+  eocd.writeUInt16LE(centrals.length / 2, 10);
+  eocd.writeUInt32LE(cd.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+  return Buffer.concat([...locals, cd, eocd]);
+}
+
+module.exports = { UploadError, safeRelPath, shouldSkipPath, readZip, normalizeEntries, listZipEntries, extOf, createZip, crc32 };

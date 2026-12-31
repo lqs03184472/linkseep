@@ -291,6 +291,21 @@ class MetaStore {
     fs.writeFileSync(tmp, JSON.stringify({ works: list }));
     fs.renameSync(tmp, this.worksFile);
   }
+  /* 通用键值存储（周榜统计等）：key 仅允许字母数字与 _ : -，文件放在 meta/kv-<key>.json */
+  kvFile(key) {
+    const k = String(key || '');
+    if (!/^[a-z0-9_:-]{1,80}$/i.test(k)) throw new Error('非法键名');
+    return path.join(this.dir, 'kv-' + k.replace(/[^a-z0-9_-]/gi, '_') + '.json');
+  }
+  getKv(key) {
+    try { return JSON.parse(fs.readFileSync(this.kvFile(key), 'utf8')); } catch (e) { return null; }
+  }
+  setKv(key, value) {
+    const file = this.kvFile(key);
+    const tmp = file + '.' + process.pid + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(value == null ? null : value));
+    fs.renameSync(tmp, file);
+  }
 }
 
 /* ---------- Neon Postgres 元数据存储 ----------
@@ -371,6 +386,21 @@ class NeonMetaStore {
   async saveWorks(list) {
     await this.ensure();
     await this._upsert('works', { works: Array.isArray(list) ? list : [] });
+  }
+  /* 通用键值存储：与项目 / works 共用 ls_kv 表，key 保持纯文本（如 stats） */
+  async getKv(key) {
+    const k = String(key || '');
+    if (!/^[a-z0-9_:-]{1,80}$/i.test(k)) return null;
+    await this.ensure();
+    const rows = await this._run('SELECT value FROM public.' + this.table + ' WHERE key = $1', [k]);
+    const v = rows && rows[0] ? this._parse(rows[0].value) : null;
+    return v == null ? null : v;
+  }
+  async setKv(key, value) {
+    const k = String(key || '');
+    if (!/^[a-z0-9_:-]{1,80}$/i.test(k)) throw new Error('非法键名');
+    await this.ensure();
+    await this._upsert(k, value == null ? null : value);
   }
 }
 

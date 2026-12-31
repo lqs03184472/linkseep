@@ -270,6 +270,12 @@
       LSInteract.bumpView(p.id);
     }
   } catch (eView) {}
+  try {
+    if (window.LSRanking && !viewedInPage[p.id + ':rk']) {
+      viewedInPage[p.id + ':rk'] = true;
+      window.LSRanking.record(p.id, 'view', { silent: true });
+    }
+  } catch (eView2) {}
   try { if (window.LSRecent) window.LSRecent.add({ id: p.id, title: p.title, cover: p.cover }); } catch (eRec) {}
   var total = PROJECTS.length;
   var num = pad2(idx + 1);
@@ -298,6 +304,15 @@
   var demoUrl = httpUrl(demo.url);
   var repoUrl = httpUrl(p.repo);
   var videoUrl = httpUrl(video.url);
+  var workDl = null;
+  try {
+    if (window.LSRanking && typeof window.LSRanking.downloadsOf === 'function') {
+      var workDlList = window.LSRanking.downloadsOf(p) || [];
+      for (var wdi = 0; wdi < workDlList.length; wdi++) {
+        if (workDlList[wdi] && workDlList[wdi].download) { workDl = workDlList[wdi]; break; }
+      }
+    }
+  } catch (eDl) { workDl = null; }
   var vWebm = /^assets\/[a-z0-9_-]+\.webm$/i.test(video.src || '') ? video.src : '';
   var vMp4 = /^assets\/[a-z0-9_-]+\.(mp4|webm)$/i.test(video.srcMp4 || '') ? video.srcMp4 : '';
   /* 访客作品可携带源代码 {html, css, js}，空值不渲染对应标签 */
@@ -336,6 +351,7 @@
       '<div class="btn-row">' +
         (demoUrl ? '<a class="btn btn-primary" href="' + esc(demoUrl) + '" target="_blank" rel="noopener noreferrer">打开在线 Demo <span aria-hidden="true">↗</span><span class="sr-only">（在新标签页中打开）</span></a>' : '') +
         (!demoUrl && hasLive ? '<button type="button" class="btn btn-primary" data-wc-open-live>立即在线体验 Demo <span aria-hidden="true">↓</span></button>' : '') +
+        (workDl ? '<a class="btn btn-ghost work-dl-btn" href="' + esc(workDl.href) + '" data-work-dl="' + esc(p.id) + '"' + (workDl.server ? ' data-work-dl-server="1"' : ' download') + '>下载作品文件 <span aria-hidden="true">↓</span></a>' : '') +
         (repoUrl ? '<a class="btn btn-ghost" href="' + esc(repoUrl) + '" target="_blank" rel="noopener noreferrer">代码仓库 <span aria-hidden="true">↗</span><span class="sr-only">（在新标签页中打开）</span></a>' : '') +
         (codeLangs.length ? '<button type="button" class="btn btn-ghost" data-wc-jump>查看源代码</button>' : '') +
         (codeLangs.length ? '<button type="button" class="btn btn-ghost" data-wc-remix>复刻改编</button>' : '') +
@@ -645,6 +661,13 @@
           if (rec) { window.LSProjectFiles.downloadZip(rec, dlP.title); toast('已开始下载项目文件 ZIP'); }
           else toast('当前浏览器没有找到可下载的文件包');
         });
+      }
+      return;
+    }
+    var workDlBtn = t && t.closest('[data-work-dl]');
+    if (workDlBtn) {
+      if (window.LSRanking && !workDlBtn.hasAttribute('data-work-dl-server')) {
+        try { window.LSRanking.record(workDlBtn.getAttribute('data-work-dl'), 'download', { silent: true }); } catch (eDl2) {}
       }
       return;
     }

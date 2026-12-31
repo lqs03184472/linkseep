@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 /* =========================================================
    LinkSeep Cloud · 路线 B 托管服务（零第三方依赖，Node 18+）
-   静态资源版本：sw.js = linkseep-v35（2026-12-31 新增「项目矩阵」：Vue / React / Next / Python / Dify 工作流 / 可下载手机 App）
+   静态资源版本：sw.js = linkseep-v36（2026-12-31 新增「全部作品项目页 + 本周热度榜 + 作品打包下载」）
    ---------------------------------------------------------
    一个进程同时提供：
      1. 主站静态页面（SITE_ROOT，默认仓库根目录）
      2. /api/health           健康检查与限额信息
      3. /api/projects         上传构建产物（ZIP 或 dist 多文件 FormData），服务端解压校验后托管
-     4. /api/projects/:id     查询 / 删除托管项目
+     4. /api/projects/:id     查询 / 删除托管项目；/api/projects/:id/download 打包下载项目文件
      5. /api/works            云端发布作品元数据（让所有访客都能看到并在线打开 Demo）
-     6. /p/<id>/...           托管项目预览（CORS、SPA 回退、正确 MIME；可配独立预览域名）
-     7. /api/auth/*           云端账号：注册 / 登录 / 会话校验 / 退出 / 修改昵称 / 绑定或换绑邮箱（scrypt 哈希 + 随机 token）
+     6. /api/works/:id/download  打包下载作品（上传的项目文件 ZIP，或代码作品源码 ZIP / 单文件 HTML）
+     7. /api/stats            本周热度统计（浏览 / 点赞 / 收藏 / 下载，每周一 00:00 重置并归档）
+     8. /p/<id>/...           托管项目预览（CORS、SPA 回退、正确 MIME；可配独立预览域名）
+     9. /api/auth/*           云端账号：注册 / 登录 / 会话校验 / 退出 / 修改昵称 / 绑定或换绑邮箱（scrypt 哈希 + 随机 token）
    安全防护：
      · 全站安全响应头（CSP / X-Frame-Options / nosniff / Referrer-Policy / Permissions-Policy / HSTS）
      · 预览内容强制 CSP sandbox（无 allow-same-origin），直接打开用户上传页面也无法读取本站登录态
@@ -48,9 +50,10 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { UploadError, safeRelPath, readZip, normalizeEntries } = require('./lib/zip');
+const { UploadError, safeRelPath, readZip, normalizeEntries, createZip } = require('./lib/zip');
 const { mimeOf, isAllowedExt } = require('./lib/mime');
 const { createStorage, createMetaStore, ID_RE } = require('./lib/storage');
+const { createWeeklyStats, TYPES: STAT_TYPES, WEIGHTS: STAT_WEIGHTS } = require('./lib/stats');
 const {
   createAuthStore, hashPassword, verifyPassword, burnPasswordCheck,
   hashToken, newSessionToken, normalizeUsername,
@@ -84,6 +87,7 @@ function loadConfig(env) {
     rateUploads: toInt(env.RATE_LIMIT_UPLOADS, 30),
     rateApi: toInt(env.RATE_LIMIT_API, 180),
     rateApiRead: toInt(env.RATE_LIMIT_API_READ, 1800),
+    rateStats: toInt(env.RATE_LIMIT_STATS, 600),
     rateAuth: toInt(env.RATE_LIMIT_AUTH, 300),
     rateRegister: toInt(env.RATE_LIMIT_REGISTER, 8),
     rateLoginIp: toInt(env.RATE_LIMIT_LOGIN_IP, 30),
@@ -428,6 +432,8 @@ function createApp(env, deps) {
   const allowUpload = makeRateLimiter(config.rateUploads, 10 * 60 * 1000);
   const allowApi = makeRateLimiter(config.rateApi, 10 * 60 * 1000);
   const allowApiRead = makeRateLimiter(config.rateApiRead, 10 * 60 * 1000);
+  const allowStats = makeRateLimiter(config.rateStats, 10 * 60 * 1000);
+  const stats = createWeeklyStats(metaStore);
   const allowAuth = makeRateLimiter(config.rateAuth, 10 * 60 * 1000);
   const allowRegister = makeRateLimiter(config.rateRegister, 60 * 60 * 1000);
   const loginIpFail = makeLimiter(config.rateLoginIp, 15 * 60 * 1000);
@@ -733,6 +739,179 @@ function createApp(env, deps) {
     fail(res, 404, '接口不存在。', 'NOT_FOUND');
   }
 
+  /* ---------- 周榜统计（免上传口令，独立限流） ---------- */
+  async function handleStatsApi(req, res, method, ip) {
+    if (method === 'GET' || method === 'HEAD') {
+      try {
+        const doc = await stats.read();
+        json(res, 200, {
+          ok: true,
+          week: doc.week,
+          start: doc.start,
+          end: doc.end,
+          nextAt: doc.nextAt,
+          updatedAt: doc.updatedAt,
+          weights: STAT_WEIGHTS,
+          items: doc.items,
+          archive: doc.archive
+        });
+      } catch (e) {
+        console.error('[cloud] 读取周榜失败:', e && e.message || e);
+        json(res, 503, { ok: false, error: '周榜服务暂时不可用', code: 'STATS_UNAVAILABLE' });
+      }
+      return;
+    }
+    if (method === 'POST') {
+      if (!allowStats(ip)) {
+        json(res, 429, { ok: false, error: '操作过于频繁，请稍后再试', code: 'RATE_LIMITED' });
+        return;
+      }
+      const jb = await readJsonBody(req, 2 * 1024);
+      if (jb.error) { json(res, jb.error.status, { ok: false, error: jb.error.error, code: jb.error.code }); return; }
+      const raw = jb.data || {};
+      const id = String(raw.id || '');
+      const type = String(raw.type || '');
+      if (!/^[a-z0-9_-]{1,40}$/i.test(id)) { json(res, 400, { ok: false, error: '作品编号不合法', code: 'BAD_ID' }); return; }
+      if (STAT_TYPES.indexOf(type) < 0) { json(res, 400, { ok: false, error: '统计类型不支持', code: 'BAD_TYPE' }); return; }
+      const visitor = typeof raw.visitor === 'string' ? raw.visitor.slice(0, 64) : '';
+      try {
+        const out = await stats.record(id, type, visitor, ip);
+        json(res, 200, { ok: true, id: id, type: type, week: out.week, item: out.item, score: out.score });
+      } catch (e) {
+        json(res, 400, { ok: false, error: e && e.message || '记录失败', code: 'STATS_FAILED' });
+      }
+      return;
+    }
+    json(res, 405, { ok: false, error: '不支持的请求方法', code: 'METHOD_NOT_ALLOWED' });
+  }
+
+  /* ---------- 作品 / 项目下载（重新打成 ZIP，或输出单文件 HTML） ---------- */
+  function queryOf(req) {
+    try { return new URL(req.url || '/', 'http://localhost').searchParams; } catch (e) { return new URLSearchParams(); }
+  }
+  function escapeHtmlText(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function contentDisposition(name, ext) {
+    const base = String(name || 'work').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 48) || 'work';
+    const full = base + '.' + ext;
+    let asciiBase = base.replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '').replace(/\s+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+    if (!asciiBase) asciiBase = 'linkseep-work';
+    const ascii = asciiBase + '.' + ext;
+    const enc = encodeURIComponent(full).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+    return 'attachment; filename="' + ascii + '"; filename*=UTF-8\'\'' + enc;
+  }
+  function sendDownload(req, res, buffer, out) {
+    res.writeHead(200, {
+      'Content-Type': out.type || (out.ext === 'zip' ? 'application/zip' : 'application/octet-stream'),
+      'Content-Length': buffer.length,
+      'Content-Disposition': contentDisposition(out.name, out.ext),
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    res.end(req.method === 'HEAD' ? undefined : buffer);
+  }
+  async function projectFilesZip(projectId, meta) {
+    const list = [];
+    const paths = (meta && Array.isArray(meta.files) ? meta.files : []).map((f) => (f && f.path) || '').filter((p) => p && isAllowedExt(p));
+    for (const rel of paths) {
+      let got = null;
+      try { got = await store.driver.readFile(projectId, rel); } catch (e) { got = null; }
+      if (!got) continue;
+      let buf = got.buffer;
+      if (!buf && got.filePath) { try { buf = fs.readFileSync(got.filePath); } catch (e) { buf = null; } }
+      if (buf) list.push({ path: rel, buffer: buf });
+    }
+    if (!list.length) return null;
+    return createZip(list);
+  }
+  function codeSourceBundle(work) {
+    const code = work.code || {};
+    const css = String(code.css || '');
+    const js = String(code.js || '').replace(/<\/script/gi, '<\\/script');
+    let html = String(code.html || '');
+    if (!html && (css || js)) {
+      html = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' +
+        escapeHtmlText(work.title || '作品') + '</title>\n</head>\n<body>\n</body>\n</html>';
+    }
+    let doc = html;
+    if (css) {
+      const block = '<style>\n' + css + '\n</style>';
+      doc = /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, block + '\n</head>') : (block + '\n' + doc);
+    }
+    if (js) {
+      const block = '<script>\n' + js + '\n</script>';
+      doc = /<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, block + '\n</body>') : (doc + '\n' + block);
+    }
+    const readme = '# ' + (work.title || '作品') + '\n\n作者：' + (work.author || '匿名创作者') +
+      (work.summary ? '\n\n' + work.summary : '') +
+      '\n\n## 使用方式\n\n解压后直接双击 `index.html` 用浏览器打开即可运行（无需安装依赖）。\n' +
+      '\n来源：LinkSeep 项目页 · 作品编号 ' + work.id + '\n';
+    return { combined: doc, files: [{ path: 'index.html', buffer: Buffer.from(doc, 'utf8') }, { path: 'README.md', buffer: Buffer.from(readme, 'utf8') }] };
+  }
+  async function buildWorkDownload(work, format) {
+    if (work.cloudDemo && work.cloudDemo.id) {
+      let meta = null;
+      try { meta = await metaStore.getProject(work.cloudDemo.id); } catch (e) { meta = null; }
+      if (meta) {
+        const zip = await projectFilesZip(work.cloudDemo.id, meta);
+        if (zip) return { buffer: zip, ext: 'zip', name: work.title || work.id };
+      }
+    }
+    if (work.code && (work.code.html || work.code.css || work.code.js)) {
+      const src = codeSourceBundle(work);
+      if (format === 'html') {
+        return { buffer: Buffer.from(src.combined, 'utf8'), ext: 'html', name: work.title || work.id, type: 'text/html; charset=utf-8' };
+      }
+      return { buffer: createZip(src.files), ext: 'zip', name: work.title || work.id };
+    }
+    return null;
+  }
+  async function handleWorkDownload(req, res, id, ip) {
+    if (!/^[a-z0-9_-]{1,40}$/i.test(id)) { json(res, 400, { ok: false, error: '作品编号不合法', code: 'BAD_ID' }); return; }
+    let work = null;
+    try {
+      const list = await metaStore.listWorks();
+      work = (list || []).find((w) => w && w.id === id) || null;
+    } catch (e) { work = null; }
+    const format = String(queryOf(req).get('format') || '').toLowerCase();
+    const visitor = queryOf(req).get('v') || '';
+    if (!work) {
+      /* 也允许直接按托管项目编号下载（作品 id 与 cloudDemo 项目 id 一致时可省略作品记录） */
+      let meta = null;
+      try { meta = await metaStore.getProject(id); } catch (e) { meta = null; }
+      if (meta) {
+        const zip = await projectFilesZip(id, meta);
+        if (zip) {
+          sendDownload(req, res, zip, { ext: 'zip', name: id });
+          if (req.method === 'GET') { try { await stats.record(id, 'download', visitor, ip); } catch (e) {} }
+          return;
+        }
+      }
+      json(res, 404, { ok: false, error: '这件作品没有可下载的文件', code: 'NO_DOWNLOAD' });
+      return;
+    }
+    let out = null;
+    try { out = await buildWorkDownload(work, format); } catch (e) { out = null; }
+    if (!out) { json(res, 404, { ok: false, error: '这件作品没有可下载的文件（作者未上传文件包或源代码）', code: 'NO_DOWNLOAD' }); return; }
+    sendDownload(req, res, out.buffer, out);
+    if (req.method === 'GET') {
+      try { await stats.record(work.id, 'download', visitor, ip); } catch (e) {}
+    }
+  }
+  async function handleProjectDownload(req, res, id, ip) {
+    if (!ID_RE.test(id)) { json(res, 400, { ok: false, error: '项目编号不合法', code: 'BAD_ID' }); return; }
+    let meta = null;
+    try { meta = await metaStore.getProject(id); } catch (e) { meta = null; }
+    if (!meta) { json(res, 404, { ok: false, error: '项目不存在或已过期', code: 'NOT_FOUND' }); return; }
+    const zip = await projectFilesZip(id, meta);
+    if (!zip) { json(res, 404, { ok: false, error: '项目里没有可打包的文件', code: 'NO_DOWNLOAD' }); return; }
+    sendDownload(req, res, zip, { ext: 'zip', name: id });
+    if (req.method === 'GET') {
+      try { await stats.record(id, 'download', queryOf(req).get('v') || '', ip); } catch (e) {}
+    }
+  }
+
   async function handleApi(req, res, pathname) {
     apiHeaders(req, res, config);
     const method = req.method || 'GET';
@@ -768,6 +947,24 @@ function createApp(env, deps) {
         fail(res, 429, '请求过于频繁，请稍后再试', 'RATE_LIMITED');
         return;
       }
+    }
+
+    /* 周榜统计与作品下载：公开接口（访客可点赞 / 收藏 / 下载），单独限流，不要求上传口令 */
+    if (pathname === '/api/stats') {
+      await handleStatsApi(req, res, method, ip);
+      return;
+    }
+    const workDl = /^\/api\/works\/([a-z0-9_-]+)\/download$/i.exec(pathname);
+    if (workDl) {
+      if (method !== 'GET' && method !== 'HEAD') { json(res, 405, { ok: false, error: '不支持的请求方法', code: 'METHOD_NOT_ALLOWED' }); return; }
+      await handleWorkDownload(req, res, workDl[1], ip);
+      return;
+    }
+    const projDl = /^\/api\/projects\/([a-z0-9_-]+)\/download$/i.exec(pathname);
+    if (projDl) {
+      if (method !== 'GET' && method !== 'HEAD') { json(res, 405, { ok: false, error: '不支持的请求方法', code: 'METHOD_NOT_ALLOWED' }); return; }
+      await handleProjectDownload(req, res, projDl[1], ip);
+      return;
     }
 
     /* 写操作统一校验口令 + 限流 */
