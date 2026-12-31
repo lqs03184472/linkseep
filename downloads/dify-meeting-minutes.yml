@@ -1,0 +1,494 @@
+# =========================================================
+# LinkSeep · 项目矩阵 DSL：会议纪要助手（行动项提取工作流）
+# 格式：Dify DSL 0.1.5 / 应用类型 workflow（工作流）
+# 用法：Dify 控制台 → 工作室 → 导入 DSL 文件 → 选择本文件
+#       导入后需完成两件事：
+#         1) 打开「提取纪要」LLM 节点，选择你已配置好的模型
+#         2) 按团队习惯微调提示词里的行动项格式（默认「- [ ] 负责人 · 截止时间 · 任务」）
+#       流程：开始 → 文本规整（代码）→ 提取纪要（LLM）→ 统计行动项（代码）
+#             → 是否缺少行动项（条件分支）→ 生成纪要邮件（代码） / 直接输出
+# =========================================================
+app:
+  description: 把会议转写稿整理成结构化纪要：自动抽取摘要、决议、行动项与风险，统计行动项数量并生成可直接发送的纪要邮件；没有识别到行动项时明确提示人工复核。
+  icon: 📝
+  icon_background: '#FFF7E6'
+  mode: workflow
+  name: 会议纪要助手（行动项提取）
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+version: 0.1.5
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+          - local_file
+          - remote_url
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+      - data:
+          isInIteration: false
+          sourceType: start
+          targetType: code
+        id: edge-start-normalize
+        source: start
+        sourceHandle: source
+        target: normalize
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: code
+          targetType: llm
+        id: edge-normalize-minutes
+        source: normalize
+        sourceHandle: source
+        target: minutes
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: llm
+          targetType: code
+        id: edge-minutes-actions
+        source: minutes
+        sourceHandle: source
+        target: actions
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: code
+          targetType: if-else
+        id: edge-actions-branch
+        source: actions
+        sourceHandle: source
+        target: branch
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: end
+        id: edge-branch-none
+        source: branch
+        sourceHandle: 'true'
+        target: end_none
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: code
+        id: edge-branch-compose
+        source: branch
+        sourceHandle: 'false'
+        target: compose
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: code
+          targetType: end
+        id: edge-compose-ready
+        source: compose
+        sourceHandle: source
+        target: end_ready
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          desc: 业务系统传入会议转写稿、会议主题与日期
+          selected: false
+          title: 开始
+          type: start
+          variables:
+            - label: 会议转写稿
+              max_length: 8000
+              options: []
+              required: true
+              type: paragraph
+              variable: transcript
+            - label: 会议主题
+              max_length: 60
+              options: []
+              required: false
+              type: text-input
+              variable: meeting_title
+            - label: 会议日期
+              max_length: 24
+              options: []
+              required: false
+              type: text-input
+              variable: meeting_date
+        height: 134
+        id: start
+        position:
+          x: 40
+          y: 320
+        positionAbsolute:
+          x: 40
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 220
+      - data:
+          code: |-
+            import re
+
+            def main(transcript_raw: str, title_raw: str, date_raw: str) -> dict:
+                text = (transcript_raw or '').replace('\u3000', ' ').replace('\r\n', '\n')
+                text = re.sub(r'[ \t]+', ' ', text)
+                text = re.sub(r'\n{3,}', '\n\n', text).strip()
+                title = re.sub(r'\s+', ' ', (title_raw or '').strip())[:60] or '项目周会'
+                date = re.sub(r'[^0-9\-/.]', '', (date_raw or '').strip())[:24]
+                if not date:
+                    date = '未填写日期'
+                # 太长的转写稿只保留前 6000 字，尾注说明已截断
+                truncated = len(text) > 6000
+                if truncated:
+                    text = text[:6000] + '\n（转写稿过长，已截断，尾部内容请人工补充）'
+                return {'output': text, 'title': title, 'date': date, 'truncated': 'yes' if truncated else 'no'}
+          code_language: python3
+          desc: 规整空白、补齐默认主题与日期，并把超长转写稿截断到 6000 字
+          outputs:
+            output:
+              children: null
+              type: string
+          selected: false
+          title: 文本规整
+          type: code
+          variables:
+            - value_selector:
+                - start
+                - transcript
+              variable: transcript_raw
+            - value_selector:
+                - start
+                - meeting_title
+              variable: title_raw
+            - value_selector:
+                - start
+                - meeting_date
+              variable: date_raw
+        height: 54
+        id: normalize
+        position:
+          x: 320
+          y: 320
+        positionAbsolute:
+          x: 320
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 210
+      - data:
+          desc: 从转写稿中抽取三句摘要、决议、行动项与未决风险；行动项按固定格式输出便于程序统计
+          model:
+            completion_params:
+              temperature: 0.2
+            mode: chat
+            name: gpt-4o-mini
+            provider: openai
+          prompt_template:
+            - id: sys-prompt
+              role: system
+              text: |-
+                你是一名严谨的会议秘书。请把用户给出的会议转写稿整理成结构化纪要，只依据转写稿内容，不要编造没有出现的结论、负责人或日期。
+
+                输出必须严格使用下面四段，段落标题保持原样（含方括号）：
+                【摘要】
+                用不超过 3 句话概括会议主题、讨论重点与结论。
+                【决议】
+                逐条列出已经明确拍板的事项，每条以「- 」开头；没有就写「无」。
+                【行动项】
+                逐条列出后续要做的事，每条严格按「- [ ] 负责人 · 截止时间 · 任务」格式：
+                负责人取转写稿中明确认领的人，没提到写「待定」；截止时间写成「YYYY-MM-DD」或「本周内 / 下周内」这类转写稿中出现的说法，没提到写「待定」。
+                没有行动项就只写「行动项：0」。
+                【风险与待确认】
+                列出尚未确定、需要下次会议确认的问题，每条以「- 」开头；没有就写「无」。
+
+                规则：
+                1. 不要输出四段以外的解释、寒暄或 Markdown 代码块。
+                2. 每条行动项只写一件事，不要把多条任务挤在一行。
+                3. 保留转写稿里的人名与专有名词，不要改写。
+            - id: user-prompt
+              role: user
+              text: |-
+                会议主题：{{#start.meeting_title#}}
+                会议日期：{{#start.meeting_date#}}
+
+                会议转写稿：
+                {{#normalize.output#}}
+          selected: false
+          title: 提取纪要
+          type: llm
+          variables: []
+          vision:
+            enabled: false
+        height: 98
+        id: minutes
+        position:
+          x: 610
+          y: 320
+        positionAbsolute:
+          x: 610
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 260
+      - data:
+          code: |-
+            import re
+            import json
+
+            def main(llm_text: str) -> dict:
+                text = (llm_text or '').strip()
+
+                def section(name: str, nxt: str) -> str:
+                    pat = r'【' + name + r'】\s*(.*?)(?=【' + nxt + r'】|\Z)'
+                    m = re.search(pat, text, re.S)
+                    return m.group(1).strip() if m else ''
+
+                summary = section('摘要', '决议')
+                decisions = [x.strip() for x in section('决议', '行动项').split('\n') if x.strip().startswith('-')]
+                action_block = section('行动项', '风险与待确认')
+                risks = [x.strip() for x in section('风险与待确认', '____').split('\n') if x.strip().startswith('-')]
+
+                actions = []
+                for line in action_block.split('\n'):
+                    line = line.strip()
+                    if not line or line.startswith('行动项：0') or line == '无':
+                        continue
+                    line = re.sub(r'^[-*]\s*(\[[ xX]\]\s*)?', '', line).strip()
+                    if not line:
+                        continue
+                    parts = [p.strip() for p in re.split(r'[·・|｜]', line)]
+                    owner = parts[0] if len(parts) > 0 and parts[0] else '待定'
+                    due = parts[1] if len(parts) > 1 and parts[1] else '待定'
+                    task = parts[2] if len(parts) > 2 and parts[2] else (parts[-1] if len(parts) == 1 else '待补充任务描述')
+                    actions.append({'owner': owner, 'due': due, 'task': task, 'done': False})
+
+                decisions = [re.sub(r'^[-*]\s*', '', d).strip() for d in decisions if d.strip() not in ('-', '- 无', '- 无。')]
+                risks = [re.sub(r'^[-*]\s*', '', r).strip() for r in risks if r.strip() not in ('-', '- 无', '- 无。')]
+                data = {
+                    'summary': summary,
+                    'decisions': decisions,
+                    'actions': actions,
+                    'risks': risks,
+                    'action_count': len(actions),
+                }
+                return {'output': json.dumps(data, ensure_ascii=False)}
+          code_language: python3
+          desc: 解析四段纪要并统计行动项；没有任何行动项时标记 no_action=yes
+          outputs:
+            output:
+              children: null
+              type: string
+          selected: false
+          title: 统计行动项
+          type: code
+          variables:
+            - value_selector:
+                - minutes
+                - text
+              variable: llm_text
+        height: 54
+        id: actions
+        position:
+          x: 930
+          y: 320
+        positionAbsolute:
+          x: 930
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 210
+      - data:
+          cases:
+            - case_id: 'true'
+              conditions:
+                - comparison_operator: contains
+                  id: cond-no-action
+                  value: '"action_count": 0'
+                  varType: string
+                  variable_selector:
+                    - actions
+                    - output
+              id: 'true'
+              logical_operator: and
+          desc: 没识别到任何行动项时走提示分支，避免发出空任务清单
+          logical_operator: or
+          selected: false
+          title: 是否缺少行动项
+          type: if-else
+        height: 126
+        id: branch
+        position:
+          x: 1200
+          y: 320
+        positionAbsolute:
+          x: 1200
+          y: 320
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 220
+      - data:
+          code: |-
+            import json
+
+            def main(parsed: str, minutes_text: str, title: str, date: str) -> dict:
+                try:
+                    d = json.loads(parsed or '{}')
+                except Exception:
+                    d = {}
+                actions = d.get('actions') or []
+                lines = [
+                    '主题：' + (title or '项目周会'),
+                    '日期：' + (date or '未填写日期'),
+                    '',
+                    '【会议摘要】',
+                    (d.get('summary') or '（模型未给出摘要，请下方附原文）'),
+                    '',
+                    '【决议】',
+                ]
+                for x in d.get('decisions') or ['无']:
+                    lines.append('- ' + x)
+                lines += ['', '【行动项 · 共 %d 条】' % len(actions)]
+                for i, a in enumerate(actions, 1):
+                    lines.append('%d. %s｜负责人：%s｜截止：%s' % (i, a.get('task', ''), a.get('owner', '待定'), a.get('due', '待定')))
+                lines += ['', '【风险与待确认】']
+                for x in d.get('risks') or ['无']:
+                    lines.append('- ' + x)
+                lines += ['', '—— 以下为模型原始纪要，供人工核对 ——', (minutes_text or '').strip()]
+                return {'output': '\n'.join(lines).strip()}
+          code_language: python3
+          desc: 把结构化数据拼成可直接粘贴进邮件的纯文本纪要，并附模型原文供核对
+          outputs:
+            output:
+              children: null
+              type: string
+          selected: false
+          title: 生成纪要邮件
+          type: code
+          variables:
+            - value_selector:
+                - actions
+                - output
+              variable: parsed
+            - value_selector:
+                - minutes
+                - text
+              variable: minutes_text
+            - value_selector:
+                - start
+                - meeting_title
+              variable: title
+            - value_selector:
+                - start
+                - meeting_date
+              variable: date
+        height: 54
+        id: compose
+        position:
+          x: 1480
+          y: 400
+        positionAbsolute:
+          x: 1480
+          y: 400
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 210
+      - data:
+          desc: 没有识别到行动项：返回原始纪要与提示，请人工确认是否真的没有任务
+          outputs:
+            - value_selector:
+                - minutes
+                - text
+              variable: minutes
+            - value_selector:
+                - actions
+                - output
+              variable: checklist
+          selected: false
+          title: 缺少行动项 · 人工确认
+          type: end
+        height: 116
+        id: end_none
+        position:
+          x: 1480
+          y: 200
+        positionAbsolute:
+          x: 1480
+          y: 200
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 240
+      - data:
+          desc: 输出可直接发送的纪要邮件正文、行动项数量与结构化数据
+          outputs:
+            - value_selector:
+                - compose
+                - output
+              variable: email
+            - value_selector:
+                - minutes
+                - text
+              variable: minutes
+            - value_selector:
+                - actions
+                - output
+              variable: checklist
+          selected: false
+          title: 输出纪要邮件
+          type: end
+        height: 116
+        id: end_ready
+        position:
+          x: 1760
+          y: 400
+        positionAbsolute:
+          x: 1760
+          y: 400
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 240
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.62

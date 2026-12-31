@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FormCraft · Vue 3 表单设计器 Demo</title>
+<style>
+  :root{--c:#10b981;--c-dark:#059669;--bg:#f2faf6;--surf:#fff;--ink:#0f2a22;--text:#33504a;--muted:#6b857f;--line:#dcebe5;--warn:#ef4444;--shadow:0 12px 30px rgba(6,80,55,.08)}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .vf{max-width:1220px;margin:0 auto;padding:18px 16px 36px}
+  .vf-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .vf-brand{display:flex;align-items:center;gap:10px}
+  .vf-logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#34d399,#059669);display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:0 8px 18px rgba(5,150,105,.28)}
+  .vf-brand h1{margin:0;font-size:17px;color:var(--ink);letter-spacing:.01em}
+  .vf-brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+  .vf-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .vf-btn{padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--text);font-weight:600;font-size:13px}
+  .vf-btn:hover{border-color:var(--c);color:var(--c-dark)}
+  .vf-btn.primary{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 8px 18px rgba(5,150,105,.22)}
+  .vf-btn.primary:hover{background:var(--c-dark);border-color:var(--c-dark);color:#fff}
+  .vf-layout{display:grid;grid-template-columns:190px minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+  .vf-panel{background:var(--surf);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .vf-panel-head{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink)}
+  .vf-panel-head small{font-weight:500;color:var(--muted);font-size:11px}
+  .vf-palette{padding:10px;display:grid;grid-template-columns:1fr;gap:7px}
+  .vf-pal{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:11px;border:1px solid var(--line);background:#f9fdfb;color:var(--ink);font-weight:600;font-size:12.5px;text-align:left}
+  .vf-pal:hover{border-color:var(--c);background:#effbf5;color:var(--c-dark)}
+  .vf-pal i{width:24px;height:24px;border-radius:8px;background:rgba(16,185,129,.14);color:var(--c-dark);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;flex:none}
+  .vf-pal em{margin-left:auto;font-style:normal;color:#9ab5ad;font-size:16px;line-height:1}
+  .vf-canvas{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:420px}
+  .vf-field{border:1px solid var(--line);border-radius:12px;background:#fbfefd;padding:9px 10px;display:flex;gap:9px;align-items:flex-start;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .vf-field.is-sel{border-color:var(--c);box-shadow:0 0 0 3px rgba(16,185,129,.14);background:#fff}
+  .vf-field-idx{width:22px;height:22px;border-radius:7px;background:#e7f8f0;color:var(--c-dark);font-size:11px;font-weight:800;display:grid;place-items:center;flex:none;margin-top:1px}
+  .vf-field-main{flex:1;min-width:0}
+  .vf-field-label{font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vf-field-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+  .vf-tag{font-size:10.5px;padding:1px 7px;border-radius:99px;background:#eef6f3;color:#4b6a62}
+  .vf-tag.req{background:#fdecea;color:#b42318}
+  .vf-field-ops{display:flex;gap:3px;flex:none}
+  .vf-field-ops button{width:23px;height:23px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:11px;line-height:1;padding:0}
+  .vf-field-ops button:hover:not(:disabled){border-color:var(--c);color:var(--c-dark)}
+  .vf-field-ops button:disabled{opacity:.35;cursor:not-allowed}
+  .vf-empty{font-size:12.5px;color:var(--muted);text-align:center;padding:34px 10px;border:1px dashed #cfe4dc;border-radius:12px}
+  .vf-props{padding:11px 12px;border-top:1px solid var(--line);background:#f7fcf9}
+  .vf-props h3{margin:0 0 8px;font-size:12px;color:var(--ink)}
+  .vf-props label{display:block;font-size:11.5px;color:var(--muted);margin:7px 0 3px}
+  .vf-props input[type=text],.vf-props textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff;color:var(--ink);outline:none;font-size:12.5px}
+  .vf-props textarea{min-height:64px;resize:vertical}
+  .vf-props input[type=text]:focus,.vf-props textarea:focus{border-color:var(--c);box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+  .vf-check{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text);margin-top:8px}
+  .vf-check input{accent-color:var(--c)}
+  .vf-preview{padding:14px;background:#f7fcf9}
+  .vf-pv-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 8px 20px rgba(6,80,55,.05)}
+  .vf-pv-title{margin:0 0 3px;font-size:15px;color:var(--ink)}
+  .vf-pv-sub{margin:0 0 12px;font-size:11.5px;color:var(--muted)}
+  .vf-pv-field{margin-bottom:11px}
+  .vf-pv-field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:4px}
+  .vf-pv-field label i{color:var(--warn);font-style:normal;margin-left:2px}
+  .vf-pv-field input,.vf-pv-field textarea,.vf-pv-field select{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 9px;background:#fff;color:var(--ink);font-size:12.5px;outline:none}
+  .vf-pv-field input:focus,.vf-pv-field textarea:focus,.vf-pv-field select:focus{border-color:var(--c);box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+  .vf-pv-field .opts{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--text)}
+  .vf-pv-field .opts label{display:flex;align-items:center;gap:6px;font-weight:500;margin:0}
+  .vf-pv-field .opts input{width:auto;accent-color:var(--c)}
+  .vf-pv-submit{width:100%;margin-top:4px;padding:10px;border-radius:10px;border:0;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:700;font-size:13.5px;box-shadow:0 8px 18px rgba(5,150,105,.22)}
+  .vf-pv-note{margin:8px 0 0;font-size:11px;color:var(--muted);text-align:center;min-height:16px}
+  .vf-json{margin:0;padding:12px 14px;background:#0d1b17;color:#a7f3d0;font:12px/1.6 Consolas,"Courier New",monospace;max-height:190px;overflow:auto;white-space:pre}
+  .vf-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:11.5px;color:var(--muted)}
+  @media(max-width:1020px){.vf-layout{grid-template-columns:170px minmax(0,1fr)}.vf-panel.vf-right{grid-column:1 / -1}}
+  @media(max-width:640px){.vf-layout{grid-template-columns:1fr}.vf-canvas{min-height:200px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="vf">
+    <div class="vf-top">
+      <div class="vf-brand">
+        <div class="vf-logo" aria-hidden="true">F</div>
+        <div><h1>FormCraft · 表单设计器</h1><p>Vue 3 组合式 API · 改动自动保存在当前浏览器</p></div>
+      </div>
+      <div class="vf-actions">
+        <button type="button" class="vf-btn" id="vfReset" @click="resetDemo">恢复示例表单</button>
+        <button type="button" class="vf-btn primary" id="vfCopy" @click="copyJson">复制 JSON 配置</button>
+      </div>
+    </div>
+    <div class="vf-layout">
+      <section class="vf-panel" aria-label="字段组件库">
+        <div class="vf-panel-head">字段组件库 <small>点击添加</small></div>
+        <div class="vf-palette">
+          <button v-for="t in types" :key="t.type" type="button" class="vf-pal" :data-add="t.type" @click="addField(t.type)">
+            <i>{{ t.icon }}</i>{{ t.name }}<em>+</em>
+          </button>
+        </div>
+      </section>
+
+      <section class="vf-panel" aria-label="表单画布">
+        <div class="vf-panel-head">画布 <small>{{ fields.length }} 个字段</small></div>
+        <div class="vf-canvas" id="vfCanvas">
+          <div v-for="(f, i) in fields" :key="f.id" class="vf-field" :class="{ 'is-sel': f.id === selId }" :data-field="f.id" @click="select(f.id)">
+            <span class="vf-field-idx">{{ i + 1 }}</span>
+            <div class="vf-field-main">
+              <div class="vf-field-label">{{ f.label || '未命名字段' }}</div>
+              <div class="vf-field-meta">
+                <span class="vf-tag">{{ typeName(f.type) }}</span>
+                <span v-if="f.required" class="vf-tag req">必填</span>
+              </div>
+            </div>
+            <div class="vf-field-ops" @click.stop>
+              <button type="button" :disabled="i === 0" :aria-label="'上移「' + f.label + '」'" @click="move(i, -1)">↑</button>
+              <button type="button" :disabled="i === fields.length - 1" :aria-label="'下移「' + f.label + '」'" @click="move(i, 1)">↓</button>
+              <button type="button" :aria-label="'复制「' + f.label + '」'" @click="duplicate(i)">＋</button>
+              <button type="button" :aria-label="'删除「' + f.label + '」'" @click="remove(i)">×</button>
+            </div>
+          </div>
+          <p v-if="!fields.length" class="vf-empty">画布还是空的：从左侧点一个字段类型开始设计表单。</p>
+        </div>
+        <div class="vf-props" v-if="sel">
+          <h3>属性 · {{ sel.label || '未命名字段' }}</h3>
+          <label :for="'vfLabel'">字段标题</label>
+          <input id="vfLabel" type="text" maxlength="30" v-model.trim="sel.label">
+          <label :for="'vfPh'">占位提示</label>
+          <input id="vfPh" type="text" maxlength="40" v-model.trim="sel.placeholder">
+          <template v-if="hasOptions(sel.type)">
+            <label :for="'vfOpts'">选项（一行一个）</label>
+            <textarea id="vfOpts" :value="sel.optionsText" @input="sel.optionsText = $event.target.value"></textarea>
+          </template>
+          <label class="vf-check"><input id="vfReq" type="checkbox" v-model="sel.required"> 必填字段</label>
+        </div>
+      </section>
+
+      <section class="vf-panel vf-right" aria-label="实时预览与 JSON">
+        <div class="vf-panel-head">实时预览 <small>未连接后端</small></div>
+        <div class="vf-preview">
+          <form class="vf-pv-card" id="vfPreview" @submit.prevent="submitPreview">
+            <h2 class="vf-pv-title">{{ formTitle }}</h2>
+            <p class="vf-pv-sub">这是访客看到的表单样子，随画布实时更新。</p>
+            <div v-for="f in fields" :key="f.id" class="vf-pv-field">
+              <label :for="'pv-' + f.id">{{ f.label || '未命名字段' }}<i v-if="f.required">*</i></label>
+              <textarea v-if="f.type === 'textarea'" :id="'pv-' + f.id" :placeholder="f.placeholder" v-model="answers[f.id]"></textarea>
+              <select v-else-if="f.type === 'select'" :id="'pv-' + f.id" v-model="answers[f.id]">
+                <option value="">请选择</option>
+                <option v-for="o in optionsOf(f)" :key="o" :value="o">{{ o }}</option>
+              </select>
+              <div v-else-if="f.type === 'radio'" class="opts">
+                <label v-for="o in optionsOf(f)" :key="o"><input type="radio" :name="'pv-' + f.id" :value="o" v-model="answers[f.id]">{{ o }}</label>
+              </div>
+              <div v-else-if="f.type === 'checkbox'" class="opts">
+                <label v-for="o in optionsOf(f)" :key="o"><input type="checkbox" :value="o" v-model="answers[f.id]">{{ o }}</label>
+              </div>
+              <label v-else-if="f.type === 'switch'" class="vf-check"><input type="checkbox" :id="'pv-' + f.id" v-model="answers[f.id]"> 是</label>
+              <input v-else :id="'pv-' + f.id" :type="f.type === 'date' ? 'date' : 'text'" :placeholder="f.placeholder" v-model="answers[f.id]">
+            </div>
+            <p v-if="!fields.length" class="vf-empty" style="padding:18px 8px">还没有字段，先从左侧添加一个。</p>
+            <button v-else type="submit" class="vf-pv-submit">提交预览</button>
+            <p class="vf-pv-note" id="vfNote" role="status">{{ note }}</p>
+          </form>
+        </div>
+        <div class="vf-panel-head" style="border-top:1px solid var(--line)">JSON 配置 <small>{{ jsonText.length }} 字符</small></div>
+        <pre class="vf-json" id="vfJson">{{ jsonText }}</pre>
+      </section>
+    </div>
+    <div class="vf-foot">
+      <span>提示：点击画布里的字段可在下方修改标题、占位提示与选项；调整会自动保存到本机。</span>
+      <span>Vue {{ vueVersion }} · 本地运行，无网络请求</span>
+    </div>
+  </div>
+</div>
+<script src="../vendor/vue.global.prod.js"></script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'linkseep.demo.formcraft.v1';
+  var types = [
+    { type: 'text', name: '单行文本', icon: 'T' },
+    { type: 'textarea', name: '多行文本', icon: '¶' },
+    { type: 'select', name: '下拉选择', icon: '⌄' },
+    { type: 'radio', name: '单选', icon: '○' },
+    { type: 'checkbox', name: '多选', icon: '☑' },
+    { type: 'date', name: '日期', icon: '日' },
+    { type: 'switch', name: '开关', icon: '◐' }
+  ];
+  var NAMES = {};
+  types.forEach(function (t) { NAMES[t.type] = t.name; });
+  var OPTION_TYPES = { select: 1, radio: 1, checkbox: 1 };
+  var seed = [
+    { id: 'f1', type: 'text', label: '你的名字', placeholder: '怎么称呼你？', required: true, optionsText: '', options: [] },
+    { id: 'f2', type: 'select', label: '想参加的方向', placeholder: '', required: true, optionsText: '前端开发\n后端与数据\nAI 应用', options: ['前端开发', '后端与数据', 'AI 应用'] },
+    { id: 'f3', type: 'radio', label: '可参加的时间', placeholder: '', required: false, optionsText: '周末上午\n周末下午\n工作日晚上', options: ['周末上午', '周末下午', '工作日晚上'] },
+    { id: 'f4', type: 'textarea', label: '想解决的问题', placeholder: '简单说说你最近在做什么、卡在哪里', required: false, optionsText: '', options: [] }
+  ];
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function load() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && Array.isArray(raw.fields)) return raw;
+    } catch (e) {}
+    return { fields: clone(seed), title: '活动报名表' };
+  }
+  var saved = load();
+  var app = Vue.createApp({
+    setup: function () {
+      var fields = Vue.ref(clone(saved.fields));
+      var formTitle = Vue.ref(saved.title || '活动报名表');
+      var selId = Vue.ref(fields.value.length ? fields.value[0].id : '');
+      var answers = Vue.reactive({});
+      var note = Vue.ref('');
+      var seq = fields.value.length + 5;
+      fields.value.forEach(function (f) { if (f.type === 'checkbox') answers[f.id] = []; });
+
+      function save() {
+        try { localStorage.setItem(KEY, JSON.stringify({ v: 1, fields: fields.value, title: formTitle.value })); } catch (e) {}
+      }
+      Vue.watch([fields, formTitle], save, { deep: true });
+
+      var sel = Vue.computed(function () {
+        for (var i = 0; i < fields.value.length; i++) if (fields.value[i].id === selId.value) return fields.value[i];
+        return null;
+      });
+      function optionsOf(f) {
+        return String(f.optionsText || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+      }
+      var jsonText = Vue.computed(function () {
+        var out = { title: formTitle.value, fields: fields.value.map(function (f, i) {
+          var o = { key: 'field_' + (i + 1), type: f.type, label: f.label || '未命名字段', required: !!f.required };
+          if (f.placeholder) o.placeholder = f.placeholder;
+          if (OPTION_TYPES[f.type]) o.options = optionsOf(f);
+          return o;
+        }) };
+        return JSON.stringify(out, null, 2);
+      });
+      function addField(type) {
+        seq += 1;
+        var id = 'f' + Date.now().toString(36) + seq;
+        var f = { id: id, type: type, label: NAMES[type] + ' ' + fields.value.length, placeholder: '', required: false, optionsText: OPTION_TYPES[type] ? '选项一\n选项二' : '', options: [] };
+        if (type === 'checkbox') answers[id] = [];
+        fields.value.push(f);
+        selId.value = id;
+        note.value = '已添加「' + NAMES[type] + '」字段';
+      }
+      function select(id) { selId.value = id; }
+      function move(i, d) {
+        var j = i + d;
+        if (j < 0 || j >= fields.value.length) return;
+        var arr = fields.value;
+        var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      function duplicate(i) {
+        seq += 1;
+        var copy = clone(fields.value[i]);
+        copy.id = 'f' + Date.now().toString(36) + seq;
+        copy.label = (copy.label || '未命名字段') + ' 副本';
+        fields.value.splice(i + 1, 0, copy);
+        selId.value = copy.id;
+      }
+      function remove(i) {
+        var id = fields.value[i].id;
+        fields.value.splice(i, 1);
+        delete answers[id];
+        if (selId.value === id) selId.value = fields.value.length ? fields.value[Math.max(0, i - 1)].id : '';
+      }
+      function resetDemo() {
+        fields.value = clone(seed);
+        formTitle.value = '活动报名表';
+        selId.value = fields.value[0].id;
+        for (var k in answers) delete answers[k];
+        fields.value.forEach(function (f) { if (f.type === 'checkbox') answers[f.id] = []; });
+        note.value = '已恢复示例表单';
+      }
+      function submitPreview() {
+        var missing = [];
+        fields.value.forEach(function (f) {
+          if (!f.required) return;
+          var v = answers[f.id];
+          var empty = v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+          if (empty) missing.push(f.label || '未命名字段');
+        });
+        note.value = missing.length ? '还有必填项没填写：' + missing.join('、') : '预览提交成功：共收集 ' + fields.value.length + ' 个字段';
+      }
+      function copyJson() {
+        var done = function () { note.value = '已复制 JSON 配置到剪贴板'; };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(jsonText.value).then(done, function () { note.value = '当前浏览器不允许自动复制，请手动选择 JSON 文本'; });
+            return;
+          }
+        } catch (e) {}
+        note.value = '当前浏览器不支持自动复制，请手动选择 JSON 文本';
+      }
+      return {
+        vueVersion: Vue.version, types: types, fields: fields, selId: selId, sel: sel, answers: answers,
+        note: note, formTitle: formTitle, jsonText: jsonText, typeName: function (t) { return NAMES[t] || t; },
+        hasOptions: function (t) { return !!OPTION_TYPES[t]; }, optionsOf: optionsOf,
+        addField: addField, select: select, move: move, duplicate: duplicate, remove: remove,
+        resetDemo: resetDemo, submitPreview: submitPreview, copyJson: copyJson
+      };
+    }
+  });
+  app.mount('#app');
+})();
+</script>
+</body>
+</html>

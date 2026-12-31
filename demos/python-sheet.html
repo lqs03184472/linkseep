@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel 体检医生 · pandas 交互演示</title>
+<style>
+  :root{--c:#3fbf7f;--c-dark:#199b5f;--bg:#f2faf6;--surf:#fff;--ink:#10291f;--text:#355046;--muted:#6c877c;--line:#dbece3;--bad:#e5484d;--warn:#d97706;--shadow:0 12px 28px rgba(16,90,60,.08)}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button{font:inherit;cursor:pointer}
+  .sd{max-width:1160px;margin:0 auto;padding:18px 16px 36px}
+  .sd-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .sd-brand{display:flex;align-items:center;gap:10px}
+  .sd-logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#4ade80,#199b5f);display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:0 8px 18px rgba(25,155,95,.25)}
+  .sd-brand h1{margin:0;font-size:17px;color:var(--ink)}
+  .sd-brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+  .sd-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .sd-btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--text);font-weight:600;font-size:13px}
+  .sd-btn:hover{border-color:var(--c);color:var(--c-dark)}
+  .sd-btn.primary{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 8px 18px rgba(25,155,95,.22)}
+  .sd-btn.primary:hover{background:var(--c-dark);border-color:var(--c-dark);color:#fff}
+  .sd-btn.clean{background:#fff7ed;border-color:#fed7aa;color:#b45309}
+  .sd-btn.clean:hover{border-color:#f59e0b;color:#92400e}
+  .sd-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .sd-kpi{background:var(--surf);border:1px solid var(--line);border-radius:13px;padding:11px 13px;box-shadow:var(--shadow)}
+  .sd-kpi small{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+  .sd-kpi b{font-size:21px;color:var(--ink);line-height:1.2}
+  .sd-kpi b.bad{color:var(--bad)}
+  .sd-kpi b.ok{color:var(--c-dark)}
+  .sd-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.85fr);gap:14px;align-items:start}
+  .sd-card{background:var(--surf);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .sd-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink)}
+  .sd-card-head small{font-weight:500;color:var(--muted);font-size:11px}
+  .sd-table-wrap{overflow-x:auto}
+  table.sd-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+  .sd-table th{padding:8px 10px;text-align:left;font-size:11px;letter-spacing:.04em;color:var(--muted);background:#f7fbf9;border-bottom:1px solid var(--line);white-space:nowrap}
+  .sd-table td{padding:8px 10px;border-bottom:1px solid #edf5f1;white-space:nowrap}
+  .sd-table tr:last-child td{border-bottom:0}
+  .sd-table td.num{font-variant-numeric:tabular-nums;text-align:right}
+  .sd-table td.empty{color:#9bb3a8}
+  .sd-table td.is-bad{background:#fdeeee;color:#b42318;font-weight:700;box-shadow:inset 0 0 0 1px #f6c9c5}
+  .sd-table td.is-warn{background:#fff7e8;color:#92400e;font-weight:700;box-shadow:inset 0 0 0 1px #fcd9a4}
+  .sd-table td.is-fixed{background:#effbf4}
+  .sd-table tr.is-dup td{background:#fdf6f6}
+  .sd-tag{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#fde2e1;color:#b42318;margin-left:5px;vertical-align:middle}
+  .sd-tag.warn{background:#fdecc8;color:#92400e}
+  .sd-report{padding:11px 14px;display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto}
+  .sd-empty{font-size:12.5px;color:var(--muted);text-align:center;padding:24px 8px}
+  .sd-issue{display:flex;gap:9px;padding:9px 10px;border-radius:11px;border:1px solid var(--line);background:#fbfefd}
+  .sd-issue i{flex:none;width:22px;height:22px;border-radius:7px;background:#fdeeee;color:var(--bad);font-style:normal;font-size:11px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+  .sd-issue.warn i{background:#fff3dd;color:var(--warn)}
+  .sd-issue.fixed i{background:#e3f8ec;color:var(--c-dark)}
+  .sd-issue b{display:block;font-size:12.5px;color:var(--ink)}
+  .sd-issue span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+  .sd-issue em{display:block;font-style:normal;font-size:11.5px;color:#8a6a3a;background:#fff8ec;border-radius:7px;padding:4px 7px;margin-top:5px}
+  .sd-issue.fixed em{color:#1c7a52;background:#effbf4}
+  .sd-code{margin:0;padding:12px 14px;background:#0c1a15;color:#a7f3d0;font:11.5px/1.65 Consolas,"Courier New",monospace;overflow:auto;max-height:210px;white-space:pre}
+  .sd-status{margin:10px 0 0;font-size:12px;color:var(--muted)}
+  .sd-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:11.5px;color:var(--muted)}
+  @media(max-width:900px){.sd-grid{grid-template-columns:1fr}.sd-kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main class="sd">
+  <header class="sd-top">
+    <div class="sd-brand">
+      <div class="sd-logo" aria-hidden="true">✓</div>
+      <div><h1>Excel 体检医生</h1><p>pandas 交互演示 · 全部在浏览器本地模拟，不上传表格</p></div>
+    </div>
+    <div class="sd-actions">
+      <button type="button" class="sd-btn primary" id="sdRun">开始体检</button>
+      <button type="button" class="sd-btn clean" id="sdClean">一键清洗</button>
+      <button type="button" class="sd-btn" id="sdReset">重置数据</button>
+    </div>
+  </header>
+
+  <section class="sd-kpis" aria-label="体检概览">
+    <div class="sd-kpi"><small>数据行数</small><b id="sdRowsN">12</b></div>
+    <div class="sd-kpi"><small>当前问题</small><b id="sdIssuesN" class="bad">—</b></div>
+    <div class="sd-kpi"><small>已修复</small><b id="sdFixedN" class="ok">0</b></div>
+    <div class="sd-kpi"><small>异常阈值</small><b>¥20,000</b></div>
+  </section>
+
+  <div class="sd-grid">
+    <section class="sd-card" aria-label="订单明细表">
+      <div class="sd-card-head">orders.xlsx · 订单明细 <small id="sdTableNote">尚未体检</small></div>
+      <div class="sd-table-wrap">
+        <table class="sd-table" id="sdTable">
+          <thead><tr><th>#</th><th>单号</th><th>客户</th><th>日期</th><th>金额</th><th>数量</th></tr></thead>
+          <tbody id="sdBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div>
+      <section class="sd-card" style="margin-bottom:14px" aria-label="体检报告">
+        <div class="sd-card-head">体检报告 <small id="sdReportN">待运行</small></div>
+        <div class="sd-report" id="sdReport">
+          <p class="sd-empty">点击「开始体检」，逐行定位重复、缺失、格式与异常值问题。</p>
+        </div>
+      </section>
+      <section class="sd-card" aria-label="等价的 Python 代码">
+        <div class="sd-card-head">等价的 pandas 代码 <small>sheet_doctor.py</small></div>
+        <pre class="sd-code" id="sdCode">df = pd.read_excel("orders.xlsx")
+# 1. 去空白
+df["客户"] = df["客户"].str.strip()
+# 2. 统一日期格式
+df["日期"] = pd.to_datetime(df["日期"]).dt.strftime("%Y-%m-%d")
+# 3. 重复单号
+dups = df[df.duplicated("单号", keep=False)]
+# 4. 缺失值 / 负数 / 离群金额
+miss = df["客户"].isna() | df["金额"].isna()
+outlier = df["金额"] > 20000
+bad_qty = df["数量"] < 0
+# 5. 清洗并输出
+clean = df.drop_duplicates("单号").copy()
+clean["客户"] = clean["客户"].fillna("未知客户")
+clean.to_excel("orders_clean.xlsx", index=False)</pre>
+      </section>
+    </div>
+  </div>
+  <p class="sd-status" id="sdStatus" role="status">示例表里藏着 7 类常见问题：点击「开始体检」看看规则能不能全部找出来。</p>
+  <div class="sd-foot">
+    <span>规则：重复单号 / 客户缺失 / 日期格式 / 首尾空白 / 负数数量 / 金额缺失 / 异常金额（&gt; ¥20,000）</span>
+    <span>清洗会修复 6 类问题，异常金额保留给你人工确认</span>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var SEED = [
+    { id: 'SO-1001', customer: '张伟', date: '2026-12-01', amount: 328, qty: 2 },
+    { id: 'SO-1002', customer: '李娜', date: '2026-12-01', amount: 1280, qty: 5 },
+    { id: 'SO-1003', customer: '王芳', date: '2026-12-02', amount: 560, qty: 1 },
+    { id: 'SO-1003', customer: '王芳', date: '2026-12-02', amount: 560, qty: 1 },
+    { id: 'SO-1005', customer: ' 刘洋 ', date: '2026-12-03', amount: 890, qty: 3 },
+    { id: 'SO-1006', customer: '', date: '2026-12-03', amount: 450, qty: 1 },
+    { id: 'SO-1007', customer: '陈静', date: '2026/12/4', amount: 760, qty: 2 },
+    { id: 'SO-1008', customer: '赵磊', date: '2026-12-04', amount: 1120, qty: 4 },
+    { id: 'SO-1009', customer: '孙悦', date: '2026-12-05', amount: 128000, qty: 1 },
+    { id: 'SO-1010', customer: '周航', date: '2026-12-05', amount: null, qty: 2 },
+    { id: 'SO-1011', customer: '吴敏', date: '2026-12-06', amount: 640, qty: -2 },
+    { id: 'SO-1012', customer: '郑爽', date: '2026-12-06', amount: 980, qty: 2 }
+  ];
+  var TYPE_LABEL = {
+    dup: '重复单号', missCustomer: '客户缺失', dateFmt: '日期格式不一致', space: '首尾空白',
+    negative: '数量为负', missAmount: '金额缺失', outlier: '异常金额'
+  };
+  var THRESHOLD = 20000;
+  var rows = clone(SEED);
+  var audited = false, cleaned = false, fixedCount = 0;
+  var body = document.getElementById('sdBody');
+  var report = document.getElementById('sdReport');
+  var statusEl = document.getElementById('sdStatus');
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function issueType(it) {
+    if (it.col === 'customer' && it.type === 'missCustomer') return 'warn';
+    if (it.type === 'outlier' || it.type === 'missAmount' || it.type === 'negative') return 'warn';
+    return 'bad';
+  }
+  function audit(list) {
+    var out = [];
+    var idCount = {};
+    list.forEach(function (r) { idCount[r.id] = (idCount[r.id] || 0) + 1; });
+    list.forEach(function (r, i) {
+      if (idCount[r.id] > 1) out.push({ row: i, col: 'id', type: 'dup', msg: '单号 ' + r.id + ' 出现 ' + idCount[r.id] + ' 次' });
+      if (!r.customer || !String(r.customer).trim()) out.push({ row: i, col: 'customer', type: 'missCustomer', msg: '客户名称为空', fix: '补为「未知客户」' });
+      else if (r.customer !== String(r.customer).trim()) out.push({ row: i, col: 'customer', type: 'space', msg: '客户名首尾带空格', fix: '去除首尾空白' });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) out.push({ row: i, col: 'date', type: 'dateFmt', msg: '日期写成 ' + r.date, fix: '统一为 YYYY-MM-DD' });
+      if (r.amount === null || r.amount === '' || r.amount === undefined) out.push({ row: i, col: 'amount', type: 'missAmount', msg: '金额为空', fix: '暂补 0 并标记核对' });
+      else if (Number(r.amount) > THRESHOLD) out.push({ row: i, col: 'amount', type: 'outlier', msg: '金额 ¥' + Number(r.amount).toLocaleString('zh-CN') + ' 超过阈值 ¥20,000', keep: true });
+      if (Number(r.qty) < 0) out.push({ row: i, col: 'qty', type: 'negative', msg: '数量为 ' + r.qty + '，可能是退款冲销', fix: '清洗时归零' });
+    });
+    return out;
+  }
+  function buildIndex(issues) {
+    var idx = {};
+    issues.forEach(function (it) {
+      var k = it.row + ':' + it.col;
+      if (!idx[k] || (it.type === 'dup' && idx[k].type !== 'dup')) idx[k] = it;
+      if (it.type === 'dup') idx[k] = it;
+    });
+    return idx;
+  }
+  function renderTable(issues) {
+    var idx = buildIndex(issues);
+    var html = '';
+    rows.forEach(function (r, i) {
+      html += '<tr' + (cleaned ? '' : '') + '>';
+      html += '<td class="num">' + (i + 1) + '</td>';
+      var cols = [['id', r.id, ''], ['customer', r.customer, ''], ['date', r.date, ''], ['amount', r.amount, 'num'], ['qty', r.qty, 'num']];
+      cols.forEach(function (c) {
+        var it = idx[i + ':' + c[0]];
+        var cls = c[2];
+        var val = c[1];
+        var text;
+        if (val === null || val === undefined || val === '') text = '（空）';
+        else if (c[0] === 'amount') text = '¥' + Number(val).toLocaleString('zh-CN');
+        else if (c[0] === 'customer') text = String(val) === '' ? '（空）' : String(val).replace(/^(\s+)/, '␣').replace(/(\s+)$/, '␣');
+        else text = String(val);
+        var tag = '';
+        if (it) {
+          cls += it.type === 'outlier' ? ' is-warn' : ' is-bad';
+          if (it.type === 'outlier') tag = '<em class="sd-tag warn">异常?</em>';
+          else if (it.type === 'dup' && i > 0) tag = '<em class="sd-tag">重复</em>';
+        }
+        if (text === '（空）') cls += ' empty';
+        html += '<td' + (cls ? ' class="' + cls.trim() + '"' : '') + ' title="' + (it ? esc(it.msg) : '') + '">' + esc(text) + tag + '</td>';
+      });
+      html += '</tr>';
+    });
+    body.innerHTML = html;
+  }
+  function renderReport(issues, phase) {
+    report.innerHTML = '';
+    if (!issues.length) {
+      var p = document.createElement('p');
+      p.className = 'sd-empty';
+      p.textContent = phase === 'clean' ? '清洗完成：已无格式、重复与缺失问题，可以放心透视了。' : '没有发现问题，这张表很干净。';
+      report.appendChild(p);
+      return;
+    }
+    issues.forEach(function (it) {
+      var d = document.createElement('div');
+      d.className = 'sd-issue' + (it.keep ? ' warn' : '');
+      var i = document.createElement('i');
+      i.textContent = String(it.row + 1);
+      var box = document.createElement('div');
+      var b = document.createElement('b');
+      b.textContent = (it.type === 'dup' ? '重复单号' : it.type === 'space' ? '首尾空白' : it.type === 'dateFmt' ? '日期格式' : it.type === 'negative' ? '数量为负' : it.type === 'missCustomer' ? '客户缺失' : it.type === 'missAmount' ? '金额缺失' : '异常金额') + ' · 第 ' + (it.row + 1) + ' 行';
+      var s = document.createElement('span');
+      s.textContent = it.msg;
+      box.appendChild(b); box.appendChild(s);
+      if (it.fix || it.keep) {
+        var em = document.createElement('em');
+        em.textContent = it.keep ? '保留待确认：清洗不会自动修改异常大额订单' : '建议：' + it.fix;
+        box.appendChild(em);
+      }
+      d.appendChild(i); d.appendChild(box);
+      report.appendChild(d);
+    });
+  }
+  function setKpis(issues) {
+    document.getElementById('sdRowsN').textContent = String(rows.length);
+    var n = issues.length;
+    var el = document.getElementById('sdIssuesN');
+    el.textContent = audited || cleaned ? String(n) : '—';
+    el.className = n ? 'bad' : 'ok';
+    document.getElementById('sdFixedN').textContent = String(fixedCount);
+    document.getElementById('sdReportN').textContent = (audited || cleaned) ? (n ? n + ' 处待处理' : '全部通过') : '待运行';
+  }
+  function runAudit() {
+    audited = true; cleaned = false;
+    var issues = audit(rows);
+    renderTable(issues);
+    renderReport(issues, 'audit');
+    setKpis(issues);
+    document.getElementById('sdTableNote').textContent = '已体检 · ' + issues.length + ' 处高亮';
+    var byType = {};
+    issues.forEach(function (it) { byType[it.type] = (byType[it.type] || 0) + 1; });
+    var parts = [];
+    for (var k in byType) parts.push((TYPE_LABEL[k] || k) + ' ' + byType[k]);
+    statusEl.textContent = '体检完成：共发现 ' + issues.length + ' 处问题（' + parts.join(' / ') + '）。点击「一键清洗」按规则修复。';
+    return issues;
+  }
+  function cleanData() {
+    var seen = {};
+    var fixed = 0;
+    var next = [];
+    rows.forEach(function (r, i) {
+      if (seen[r.id]) { fixed += 1; return; }
+      seen[r.id] = true;
+      var c = { id: String(r.id).trim(), customer: r.customer, date: r.date, amount: r.amount, qty: r.qty };
+      if (c.customer && String(c.customer).trim() !== c.customer) { c.customer = String(c.customer).trim(); fixed += 1; }
+      if (!c.customer || !String(c.customer).trim()) { c.customer = '未知客户'; fixed += 1; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date)) {
+        var m = /^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})$/.exec(String(c.date).trim());
+        if (m) { c.date = m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2); }
+        else { c.date = '2026-12-01'; }
+        fixed += 1;
+      }
+      if (c.amount === null || c.amount === '' || c.amount === undefined) { c.amount = 0; fixed += 1; }
+      if (Number(c.qty) < 0) { c.qty = 0; fixed += 1; }
+      next.push(c);
+    });
+    rows = next;
+    cleaned = true;
+    fixedCount += fixed;
+    var issues = audit(rows);
+    renderTable(issues);
+    renderReport(issues, 'clean');
+    setKpis(issues);
+    document.getElementById('sdTableNote').textContent = '已清洗 · 保留 ' + rows.length + ' 行';
+    if (issues.length) {
+      statusEl.textContent = '清洗完成：修复 ' + fixedCount + ' 处问题，仍有 ' + issues.length + ' 处异常金额保留给你人工确认。';
+    } else {
+      statusEl.textContent = '清洗完成：修复 ' + fixedCount + ' 处问题，整张表已通过体检。';
+    }
+  }
+  function widgetsIssues() { return audit(rows); }
+  document.getElementById('sdRun').addEventListener('click', runAudit);
+  document.getElementById('sdClean').addEventListener('click', cleanData);
+  document.getElementById('sdReset').addEventListener('click', function () {
+    rows = clone(SEED); audited = false; cleaned = false; fixedCount = 0;
+    renderTable([]); renderReport([], 'idle'); setKpis([]);
+    document.getElementById('sdTableNote').textContent = '尚未体检';
+    document.getElementById('sdReport').innerHTML = '<p class="sd-empty">点击「开始体检」，逐行定位重复、缺失、格式与异常值问题。</p>';
+    statusEl.textContent = '已重置为原始示例表（12 行），点击「开始体检」重新开始。';
+  });
+  renderTable([]);
+  setKpis([]);
+})();
+</script>
+</body>
+</html>

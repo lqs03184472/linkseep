@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebula 文档站 · Astro 模板预览</title>
+<style>
+  :root{--bg:#0b1020;--side:#0e1428;--card:#111a33;--ink:#f2f5ff;--text:#c3cde6;--muted:#8b98b8;--line:rgba(255,255,255,.09);--accent:#ff9147;--accent2:#ffb078;--code:#0a0f1f;--ok:#4ade80}
+  body.light{--bg:#f7f8fc;--side:#ffffff;--card:#ffffff;--ink:#141a2b;--text:#3c4660;--muted:#6d7891;--line:#e2e7f2;--accent:#e06a1f;--accent2:#c9560f;--code:#0f172a}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:14.5px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;transition:background .2s}
+  a{color:var(--accent);text-decoration:none}
+  button{font:inherit;cursor:pointer}
+  .an-top{position:sticky;top:0;z-index:5;height:58px;display:flex;align-items:center;gap:14px;padding:0 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .an-brand{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--ink);font-size:15px}
+  .an-mark{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#ff5f8d);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:900}
+  .an-ver{font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(255,145,71,.14);color:var(--accent);font-weight:700;border:1px solid rgba(255,145,71,.3)}
+  .an-search{margin-left:auto;position:relative;width:min(280px,38vw)}
+  .an-search input{width:100%;padding:8px 12px 8px 32px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);outline:none;font-size:13px}
+  .an-search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,145,71,.15)}
+  .an-search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.55}
+  .an-theme{padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:12.5px;font-weight:600}
+  .an-theme:hover{border-color:var(--accent);color:var(--accent)}
+  .an-wrap{display:grid;grid-template-columns:230px minmax(0,1fr) 190px;gap:26px;max-width:1180px;margin:0 auto;padding:24px 20px 48px}
+  .an-side{position:sticky;top:82px;align-self:start;max-height:calc(100vh - 110px);overflow:auto}
+  .an-group{margin-bottom:16px}
+  .an-group h2{margin:0 0 6px;padding:0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .an-link{display:block;padding:6px 9px;border-radius:8px;color:var(--text);font-size:13px;border-left:2px solid transparent}
+  .an-link:hover{background:var(--card);color:var(--ink)}
+  .an-link.is-on{background:rgba(255,145,71,.1);color:var(--accent);border-left-color:var(--accent);font-weight:700}
+  .an-link.is-hide{display:none}
+  .an-main{min-width:0}
+  .an-crumb{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .an-crumb b{color:var(--text);font-weight:600}
+  .an-doc{display:none}
+  .an-doc.is-on{display:block}
+  .an-doc h1{margin:0 0 8px;font-size:30px;line-height:1.25;color:var(--ink);letter-spacing:-.01em}
+  .an-lead{margin:0 0 18px;font-size:15px;color:var(--text)}
+  .an-doc h2{margin:26px 0 10px;font-size:19px;color:var(--ink);scroll-margin-top:80px;padding-top:2px}
+  .an-doc h3{margin:18px 0 8px;font-size:15.5px;color:var(--ink)}
+  .an-doc p{margin:10px 0}
+  .an-doc ul,.an-doc ol{padding-left:20px;margin:10px 0}
+  .an-doc li{margin:4px 0}
+  .an-doc code{font:12.5px/1.6 Consolas,"Courier New",monospace;padding:2px 6px;border-radius:6px;background:var(--card);color:var(--accent2);border:1px solid var(--line)}
+  .an-pre{position:relative;margin:12px 0 16px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--code)}
+  .an-pre-bar{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.08);font-size:11px;color:#8b98b8;font-family:Consolas,monospace}
+  .an-pre pre{margin:0;padding:13px 14px;overflow:auto;font:12.5px/1.7 Consolas,"Courier New",monospace;color:#dbe6ff}
+  .an-pre .c{color:#7f93c4}.an-pre .k{color:#ff9d6b}.an-pre .s{color:#8ef0b0}
+  .an-note{display:flex;gap:10px;padding:11px 13px;border-radius:11px;margin:14px 0;border:1px solid var(--line);background:var(--card);font-size:13px}
+  .an-note i{font-style:normal;flex:none}
+  .an-note.tip{border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.08)}
+  .an-note.warn{border-color:rgba(255,145,71,.4);background:rgba(255,145,71,.08)}
+  .an-table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13px;background:var(--card);border-radius:11px;overflow:hidden;border:1px solid var(--line)}
+  .an-table th,.an-table td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line)}
+  .an-table th{font-size:11.5px;color:var(--muted);letter-spacing:.04em;background:rgba(255,255,255,.02)}
+  .an-table tr:last-child td{border-bottom:0}
+  .an-steps{list-style:none;padding:0;margin:14px 0;counter-reset:st}
+  .an-steps li{position:relative;padding:0 0 14px 38px;counter-increment:st;border-left:2px solid var(--line);margin-left:12px}
+  .an-steps li:last-child{border-left-color:transparent;padding-bottom:0}
+  .an-steps li::before{content:counter(st);position:absolute;left:-13px;top:-2px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+  .an-steps li b{display:block;color:var(--ink);margin-bottom:2px}
+  .an-toc{position:sticky;top:82px;align-self:start;font-size:12.5px}
+  .an-toc h2{margin:0 0 8px;font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+  .an-toc a{display:block;padding:4px 0;color:var(--muted);border-left:2px solid var(--line);padding-left:10px}
+  .an-toc a:hover{color:var(--accent);border-left-color:var(--accent)}
+  .an-foot{display:flex;justify-content:space-between;gap:10px;margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-size:13px}
+  .an-foot a{font-weight:600}
+  .an-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+  .an-stat div{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+  .an-stat b{display:block;color:var(--ink);font-size:18px}
+  .an-stat span{font-size:11.5px;color:var(--muted)}
+  .an-prev{display:none;padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:12px}
+  @media(max-width:1000px){.an-wrap{grid-template-columns:200px minmax(0,1fr)}.an-toc{display:none}}
+  @media(max-width:720px){.an-wrap{grid-template-columns:1fr;padding:18px 14px 36px}.an-side{position:static;max-height:none}.an-group{display:none}.an-group.is-open{display:block}.an-prev{display:inline-block}.an-search{width:auto;flex:1;min-width:0}.an-ver{display:none}.an-doc h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header class="an-top">
+  <div class="an-brand"><span class="an-mark" aria-hidden="true">N</span>Nebula Docs <span class="an-ver">Astro 5</span></div>
+  <button type="button" class="an-prev" id="anPrev" aria-label="打开目录">目录</button>
+  <div class="an-search">
+    <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.3"/><path d="M12.8 12.8 17 17"/></svg>
+    <label class="sr" for="anSearch" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">搜索文档</label>
+    <input id="anSearch" type="search" placeholder="搜索文档标题…" autocomplete="off">
+  </div>
+  <button type="button" class="an-theme" id="anTheme" aria-pressed="false">浅色</button>
+</header>
+<div class="an-wrap">
+  <aside class="an-side" id="anSide" aria-label="文档目录">
+    <div class="an-group is-open">
+      <h2>入门</h2>
+      <a class="an-link is-on" href="#start" data-doc="start">快速开始</a>
+      <a class="an-link" href="#config" data-doc="config">站点配置</a>
+    </div>
+    <div class="an-group is-open">
+      <h2>指南</h2>
+      <a class="an-link" href="#writing" data-doc="writing">写作与组件</a>
+      <a class="an-link" href="#deploy" data-doc="deploy">构建与部署</a>
+    </div>
+    <div class="an-group is-open">
+      <h2>参考</h2>
+      <a class="an-link" href="#theme" data-doc="theme">主题变量</a>
+    </div>
+  </aside>
+
+  <main class="an-main">
+    <p class="an-crumb">文档 / <b id="anCrumb">入门 · 快速开始</b></p>
+
+    <article class="an-doc is-on" data-doc="start" id="doc-start">
+      <h1>快速开始</h1>
+      <p class="an-lead">Nebula 是一个零运行时负担的 Astro 文档站模板：把 Markdown 放进 <code>src/content/docs/</code>，目录、搜索与上下页都会自动生成。</p>
+      <div class="an-stat">
+        <div><b>0 KB</b><span>默认运行时 JS</span></div>
+        <div><b>100</b><span>Lighthouse 文档页</span></div>
+        <div><b>1 文件</b><span>一篇 Markdown 即成页</span></div>
+      </div>
+      <h2>创建项目</h2>
+      <div class="an-pre">
+        <div class="an-pre-bar"><span>terminal</span><span>zsh</span></div>
+        <pre><span class="c"># 使用模板创建新站点</span>
+npm create astro@latest -- --template nebula-docs
+<span class="c"># 启动本地开发服务器</span>
+npm run dev</pre>
+      </div>
+      <ol class="an-steps">
+        <li><b>写一篇文档</b>在 <code>src/content/docs/guide/hello.md</code> 写好 frontmatter 与正文。</li>
+        <li><b>配置侧边目录</b>在 <code>src/config.ts</code> 的 <code>sidebar</code> 中把文档加进分组。</li>
+        <li><b>构建发布</b>运行 <code>npm run build</code>，输出纯静态文件到 <code>dist/</code>。</li>
+      </ol>
+      <div class="an-note tip"><i>✦</i><div><b>提示：</b>搜索框完全在客户端按标题与标签过滤，不需要任何搜索服务或后端。</div></div>
+      <div class="an-foot"><span>下一篇</span><a href="#config" data-doc="config">站点配置 →</a></div>
+    </article>
+
+    <article class="an-doc" data-doc="config" id="doc-config">
+      <h1>站点配置</h1>
+      <p class="an-lead">所有站点级选项都集中在 <code>astro.config.mjs</code> 与 <code>src/config.ts</code> 两个文件里，修改后立即生效。</p>
+      <h2>基础字段</h2>
+      <table class="an-table">
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>title</code></td><td>string</td><td>站点标题，显示在顶栏与页面 title</td></tr>
+          <tr><td><code>description</code></td><td>string</td><td>用于 SEO 描述与 RSS 摘要</td></tr>
+          <tr><td><code>accent</code></td><td>string</td><td>主强调色，同时驱动链接与高亮颜色</td></tr>
+          <tr><td><code>sidebar</code></td><td>array</td><td>文档目录分组，支持折叠与自定义排序</td></tr>
+          <tr><td><code>editUrl</code></td><td>string</td><td>「编辑本页」按钮指向的仓库地址前缀</td></tr>
+        </tbody>
+      </table>
+      <h2>示例配置</h2>
+      <div class="an-pre">
+        <div class="an-pre-bar"><span>src/config.ts</span><span>TypeScript</span></div>
+        <pre><span class="k">export const</span> site = {
+  title: <span class="s">'Nebula Docs'</span>,
+  description: <span class="s">'清爽、快速、可定制的文档站模板'</span>,
+  accent: <span class="s">'#ff9147'</span>,
+  editUrl: <span class="s">'https://github.com/your-org/nebula/edit/main/'</span>,
+  sidebar: [
+    { label: <span class="s">'入门'</span>, items: [<span class="s">'start'</span>, <span class="s">'config'</span>] },
+    { label: <span class="s">'指南'</span>, items: [<span class="s">'writing'</span>, <span class="s">'deploy'</span>] }
+  ]
+};</pre>
+      </div>
+      <div class="an-note warn"><i>!</i><div><b>注意：</b>修改 <code>sidebar</code> 后请确保每项的 id 与 Markdown 文件里的 <code>slug</code> 一致，否则导航会指向不存在的页面。</div></div>
+      <div class="an-foot"><a href="#start" data-doc="start">← 快速开始</a><a href="#writing" data-doc="writing">写作与组件 →</a></div>
+    </article>
+
+    <article class="an-doc" data-doc="writing" id="doc-writing">
+      <h1>写作与组件</h1>
+      <p class="an-lead">正文就是标准 Markdown，同时内置了提示框、步骤条、代码块与表格等文档常用组件，不需要引入任何 UI 库。</p>
+      <h2>提示框</h2>
+      <p>在 Markdown 中用 <code>:::tip</code>、<code>:::warn</code> 包裹段落，即会渲染为带色的提示卡片。</p>
+      <div class="an-note tip"><i>✦</i><div><b>擅长：</b>提示框可以嵌套代码与链接，例如 <code>npm run build</code>，样式会跟随主题自动切换。</div></div>
+      <h2>代码块</h2>
+      <div class="an-pre">
+        <div class="an-pre-bar"><span>src/content/docs/guide/hello.md</span><span>Markdown</span></div>
+        <pre>---
+title: 你好，Nebula
+description: 第一篇文档
+group: 入门
+order: 1
+---
+# 你好，Nebula
+
+这是一篇文档的开头，支持 <span class="k">**加粗**</span>、<code>行内代码</code> 与列表。</pre>
+      </div>
+      <h2>排版细节</h2>
+      <ul>
+        <li>正文最大宽度约 72ch，长文阅读不累眼</li>
+        <li>标题自动生成锚点，右侧「本页目录」自动跟随</li>
+        <li>窄屏下自动收起为单列，侧边目录折叠为抽屉按钮</li>
+      </ul>
+      <div class="an-foot"><a href="#config" data-doc="config">← 站点配置</a><a href="#deploy" data-doc="deploy">构建与部署 →</a></div>
+    </article>
+
+    <article class="an-doc" data-doc="deploy" id="doc-deploy">
+      <h1>构建与部署</h1>
+      <p class="an-lead">Astro 在构建时把页面渲染为纯 HTML，所以你可以把 <code>dist/</code> 部署到任何静态托管服务。</p>
+      <h2>构建命令</h2>
+      <div class="an-pre">
+        <div class="an-pre-bar"><span>terminal</span><span>zsh</span></div>
+        <pre>npm run build      <span class="c"># 产出 dist/ 静态站点</span>
+npm run preview    <span class="c"># 本地预览构建结果</span></pre>
+      </div>
+      <h2>部署到常见平台</h2>
+      <table class="an-table">
+        <thead><tr><th>平台</th><th>构建命令</th><th>输出目录</th></tr></thead>
+        <tbody>
+          <tr><td>GitHub Pages</td><td><code>npm run build</code></td><td><code>dist</code></td></tr>
+          <tr><td>Vercel</td><td><code>npm run build</code></td><td><code>dist</code></td></tr>
+          <tr><td>任意静态托管 / CDN</td><td>本地构建后上传</td><td><code>dist</code></td></tr>
+        </tbody>
+      </table>
+      <div class="an-note tip"><i>✦</i><div><b>小技巧：</b>如果站点部署在子路径下，请在 <code>astro.config.mjs</code> 中设置 <code>base</code>，模板会自动给所有资源与链接加上前缀。</div></div>
+      <div class="an-foot"><a href="#writing" data-doc="writing">← 写作与组件</a><a href="#theme" data-doc="theme">主题变量 →</a></div>
+    </article>
+
+    <article class="an-doc" data-doc="theme" id="doc-theme">
+      <h1>主题变量</h1>
+      <p class="an-lead">颜色、圆角与间距都来自 CSS 变量，改几行变量就能把文档站换成自己的品牌风格。</p>
+      <div class="an-pre">
+        <div class="an-pre-bar"><span>src/styles/theme.css</span><span>CSS</span></div>
+        <pre>:root {
+  <span class="k">--accent</span>: #ff9147;
+  <span class="k">--bg</span>: #0b1020;
+  <span class="k">--card</span>: #111a33;
+  <span class="k">--line</span>: rgba(255, 255, 255, .09);
+  <span class="k">--radius</span>: 12px;
+  <span class="k">--content-width</span>: 72ch;
+}
+body.light {
+  <span class="k">--bg</span>: #f7f8fc;
+  <span class="k">--card</span>: #ffffff;
+  <span class="k">--line</span>: #e2e7f2;
+}</pre>
+      </div>
+      <div class="an-foot"><a href="#deploy" data-doc="deploy">← 构建与部署</a><a href="#start" data-doc="start">回到快速开始 →</a></div>
+    </article>
+  </main>
+
+  <aside class="an-toc" aria-label="本页目录">
+    <h2>本页目录</h2>
+    <div id="anToc"></div>
+  </aside>
+</div>
+<script>
+(function () {
+  'use strict';
+  var DOC_TITLES = { start: '入门 · 快速开始', config: '入门 · 站点配置', writing: '指南 · 写作与组件', deploy: '指南 · 构建与部署', theme: '参考 · 主题变量' };
+  var links = Array.prototype.slice.call(document.querySelectorAll('.an-link'));
+  var docs = Array.prototype.slice.call(document.querySelectorAll('.an-doc'));
+  var crumb = document.getElementById('anCrumb');
+  var toc = document.getElementById('anToc');
+  function buildToc(key) {
+    toc.innerHTML = '';
+    var doc = document.getElementById('doc-' + key);
+    if (!doc) return;
+    var hs = doc.querySelectorAll('h2');
+    for (var i = 0; i < hs.length; i++) {
+      var a = document.createElement('a');
+      a.href = '#doc-' + key;
+      a.textContent = hs[i].textContent;
+      toc.appendChild(a);
+    }
+  }
+  function show(key) {
+    if (!DOC_TITLES[key]) key = 'start';
+    docs.forEach(function (d) { d.classList.toggle('is-on', d.getAttribute('data-doc') === key); });
+    links.forEach(function (l) { l.classList.toggle('is-on', l.getAttribute('data-doc') === key); });
+    crumb.textContent = DOC_TITLES[key];
+    buildToc(key);
+    try { if (history.replaceState) history.replaceState(null, '', '#' + key); } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('[data-doc]') : null;
+    if (!a) return;
+    e.preventDefault();
+    show(a.getAttribute('data-doc'));
+    if (window.innerWidth <= 720) document.getElementById('anSide').classList.remove('is-open');
+  });
+  var input = document.getElementById('anSearch');
+  input.addEventListener('input', function () {
+    var q = input.value.trim().toLowerCase();
+    links.forEach(function (l) {
+      var hit = !q || l.textContent.toLowerCase().indexOf(q) >= 0;
+      l.classList.toggle('is-hide', !hit);
+    });
+  });
+  var themeBtn = document.getElementById('anTheme');
+  themeBtn.addEventListener('click', function () {
+    var on = document.body.classList.toggle('light');
+    themeBtn.textContent = on ? '深色' : '浅色';
+    themeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  document.getElementById('anPrev').addEventListener('click', function () {
+    document.getElementById('anSide').classList.toggle('is-open');
+  });
+  var init = (location.hash || '').replace('#', '');
+  show(DOC_TITLES[init] ? init : 'start');
+})();
+</script>
+</body>
+</html>

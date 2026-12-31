@@ -345,6 +345,944 @@
         '  this.setAttribute("aria-pressed", dusk ? "true" : "false");\n' +
         '});\n' +
         'render();'
+    },
+
+    beat: {
+      id: 'beat',
+      name: '心跳节拍 · Beat Lab 步进鼓机',
+      short: '心跳节拍',
+      tagline: '点亮 16 步格子，四条音轨全部由浏览器实时合成，调一调 BPM 就能编出一段自己的节拍。',
+      skills: ['Web Audio', '步进音序', '实时合成'],
+      html: `<main class="beat">
+  <header class="b-head">
+    <div><p class="kicker">BEAT LAB · WEB AUDIO</p><h1>心跳节拍</h1></div>
+    <button type="button" id="play" class="play" aria-pressed="false">▶ 播放</button>
+  </header>
+  <section class="b-ctrl">
+    <label for="bpm">速度 <b id="bpmV">104 BPM</b></label>
+    <input id="bpm" type="range" min="70" max="160" value="104">
+    <div class="presets" role="group" aria-label="节奏预设">
+      <button type="button" data-preset="0" class="is-on">四拍心跳</button>
+      <button type="button" data-preset="1">切分律动</button>
+      <button type="button" data-preset="2">夜航</button>
+      <button type="button" data-preset="3">清空</button>
+    </div>
+  </section>
+  <section class="b-seq" aria-label="16 步音序器">
+    <div class="b-grid" id="grid"></div>
+  </section>
+  <p class="b-status" id="status" role="status">点击格子编一段节奏，再按播放 · 全部合成由浏览器实时完成，不加载任何音频文件</p>
+</main>`,
+      css: `body{background:#0b0f1a;color:#e9eefc;padding:16px;min-height:100%}
+.beat{max-width:740px;margin:0 auto}
+.b-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.kicker{margin:0;font-size:10.5px;letter-spacing:.2em;color:#ff9a8f;font-weight:700}
+.b-head h1{margin:3px 0 0;font-size:24px;color:#fff}
+.play{padding:11px 22px;border-radius:999px;border:0;background:linear-gradient(135deg,#ff7a6b,#ff4f7e);color:#fff;font-weight:800;font-size:14px;box-shadow:0 10px 24px rgba(255,90,110,.32);cursor:pointer}
+.play.is-on{background:#2a1b24;border:1px solid rgba(255,122,107,.5);box-shadow:none;color:#ffd9d3}
+.b-ctrl{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.b-ctrl label{display:flex;justify-content:space-between;font-size:12.5px;color:#c7d2e8;margin-bottom:4px}
+.b-ctrl input{width:100%;accent-color:#ff7a6b;margin:0 0 10px;display:block}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.presets button{padding:8px 4px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#cfd8ee;font-size:12px;font-weight:600;cursor:pointer}
+.presets button.is-on{background:rgba(255,122,107,.22);border-color:#ff7a6b;color:#fff}
+.b-seq{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:12px 14px}
+.b-grid{display:flex;flex-direction:column;gap:7px}
+.b-row{display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:center}
+.b-lab{font-size:11.5px;color:#93a1bd;font-weight:600}
+.b-cells{display:grid;grid-template-columns:repeat(16,1fr);gap:4px}
+.cell{height:28px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);padding:0;cursor:pointer;transition:transform .1s}
+.cell:hover{border-color:rgba(255,255,255,.3)}
+.cell.t0.on{background:#ff7a6b;border-color:#ff7a6b;box-shadow:0 0 12px rgba(255,122,107,.5)}
+.cell.t1.on{background:#ffb454;border-color:#ffb454;box-shadow:0 0 12px rgba(255,180,84,.45)}
+.cell.t2.on{background:#7ad9ff;border-color:#7ad9ff;box-shadow:0 0 12px rgba(122,217,255,.45)}
+.cell.t3.on{background:#c08bff;border-color:#c08bff;box-shadow:0 0 12px rgba(192,139,255,.45)}
+.cell.is-now{outline:2px solid #fff;outline-offset:1px;transform:scale(1.06)}
+.b-status{margin:10px 0 0;font-size:12px;color:#8e9bb7}
+@media(max-width:560px){.presets{grid-template-columns:repeat(2,1fr)}.b-row{grid-template-columns:32px 1fr}.cell{height:22px;border-radius:5px}.b-head h1{font-size:20px}}`,
+      js: `var AC = window.AudioContext || window.webkitAudioContext;
+var tracks = ["底鼓", "军鼓", "踩镲", "贝斯"];
+var patterns = [
+  [[0, 4, 8, 12], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14], [0, 3, 6, 8, 11, 14]],
+  [[0, 3, 6, 10, 12], [4, 12], [1, 3, 5, 7, 9, 11, 13, 15], [0, 3, 6, 10, 12, 14]],
+  [[0, 8, 10], [12], [2, 6, 10, 14], [0, 5, 8, 13]],
+  [[], [], [], []]
+];
+function emptyState() { return [[], [], [], []]; }
+function fromPattern(list) {
+  var s = emptyState();
+  list.forEach(function (steps, t) { steps.forEach(function (n) { s[t][n] = true; }); });
+  return s;
+}
+var state = fromPattern(patterns[0]);
+var ctx = null, timer = null, nextT = 0, step = 0, playing = false;
+var grid = document.getElementById("grid");
+var statusEl = document.getElementById("status");
+function ensureAudio() {
+  if (!ctx) ctx = new AC();
+  if (ctx.state === "suspended") ctx.resume();
+}
+function noiseBuf(dur) {
+  var n = Math.max(1, Math.floor(ctx.sampleRate * dur)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  return b;
+}
+function kick(t) {
+  var o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(155, t);
+  o.frequency.exponentialRampToValueAtTime(44, t + 0.16);
+  g.gain.setValueAtTime(0.85, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.32);
+}
+function snare(t) {
+  var s = ctx.createBufferSource(); s.buffer = noiseBuf(0.2);
+  var f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 1400;
+  var g = ctx.createGain(); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+  s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(t);
+}
+function hat(t) {
+  var s = ctx.createBufferSource(); s.buffer = noiseBuf(0.05);
+  var f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 7000;
+  var g = ctx.createGain(); g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+  s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(t);
+}
+function bass(t, i) {
+  var o = ctx.createOscillator(), g = ctx.createGain();
+  var notes = [55, 55, 65.41, 73.42, 82.41, 73.42, 65.41, 49];
+  o.type = "triangle";
+  o.frequency.setValueAtTime(notes[i % notes.length], t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+  o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.26);
+}
+function playStep(i, t) {
+  if (state[0][i]) kick(t);
+  if (state[1][i]) snare(t);
+  if (state[2][i]) hat(t);
+  if (state[3][i]) bass(t, i);
+}
+function highlight(col) {
+  var cells = grid.querySelectorAll(".cell");
+  for (var i = 0; i < cells.length; i++) {
+    cells[i].classList.toggle("is-now", col >= 0 && cells[i].classList.contains("on") && Number(cells[i].getAttribute("data-step")) === col);
+  }
+}
+function tick() {
+  var bpm = Number(document.getElementById("bpm").value);
+  var stepDur = 60 / bpm / 4;
+  var last = step;
+  while (nextT < ctx.currentTime + 0.12) {
+    playStep(step, nextT);
+    last = step;
+    nextT += stepDur;
+    step = (step + 1) % 16;
+  }
+  highlight(last);
+}
+function setPlaying(on) {
+  var btn = document.getElementById("play");
+  playing = on;
+  btn.textContent = on ? "■ 停止" : "▶ 播放";
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+  btn.classList.toggle("is-on", on);
+  if (on) {
+    ensureAudio();
+    step = 0; nextT = ctx.currentTime + 0.06;
+    timer = setInterval(tick, 25);
+    statusEl.textContent = "正在播放 · 可以边播边点亮格子，改动下一拍就生效";
+  } else {
+    if (timer) clearInterval(timer);
+    timer = null;
+    highlight(-1);
+    statusEl.textContent = "已停止 · 你的节奏会一直留在格子里";
+  }
+}
+function paintCells() {
+  var cells = grid.querySelectorAll(".cell");
+  for (var i = 0; i < cells.length; i++) {
+    var t = Number(cells[i].getAttribute("data-track")), s = Number(cells[i].getAttribute("data-step"));
+    cells[i].classList.toggle("on", !!state[t][s]);
+    cells[i].setAttribute("aria-pressed", state[t][s] ? "true" : "false");
+  }
+}
+function buildGrid() {
+  var html = "";
+  for (var t = 0; t < 4; t++) {
+    html += "<div class=\\"b-row\\"><span class=\\"b-lab\\">" + tracks[t] + "</span><span class=\\"b-cells\\">";
+    for (var s = 0; s < 16; s++) {
+      html += "<button type=\\"button\\" class=\\"cell t" + t + (state[t][s] ? " on" : "") + "\\" data-track=\\"" + t + "\\" data-step=\\"" + s + "\\" aria-pressed=\\"" + (state[t][s] ? "true" : "false") + "\\" aria-label=\\"" + tracks[t] + " 第 " + (s + 1) + " 步\\"></button>";
+    }
+    html += "</span></div>";
+  }
+  grid.innerHTML = html;
+  var cells = grid.querySelectorAll(".cell");
+  for (var i = 0; i < cells.length; i++) {
+    cells[i].addEventListener("click", function (e) {
+      var b = e.currentTarget;
+      var tr = Number(b.getAttribute("data-track")), st = Number(b.getAttribute("data-step"));
+      state[tr][st] = !state[tr][st];
+      b.classList.toggle("on", state[tr][st]);
+      b.setAttribute("aria-pressed", state[tr][st] ? "true" : "false");
+    });
+  }
+}
+document.getElementById("play").addEventListener("click", function () { setPlaying(!playing); });
+document.getElementById("bpm").addEventListener("input", function () {
+  document.getElementById("bpmV").textContent = this.value + " BPM";
+});
+var presetBtns = document.querySelectorAll("[data-preset]");
+for (var pi = 0; pi < presetBtns.length; pi++) {
+  presetBtns[pi].addEventListener("click", function () {
+    var idx = Number(this.getAttribute("data-preset"));
+    for (var k = 0; k < presetBtns.length; k++) presetBtns[k].classList.toggle("is-on", k === idx);
+    state = fromPattern(patterns[idx]);
+    paintCells();
+    var names = ["四拍心跳", "切分律动", "夜航", "清空"];
+    statusEl.textContent = idx === 3 ? "已清空音序器 · 试着点亮几个格子" : "已载入预设「" + names[idx] + "」";
+  });
+}
+buildGrid();`,
+    },
+
+    type: {
+      id: 'type',
+      name: '字体重力 · 动态排印实验',
+      short: '字体重力',
+      tagline: '输入一句话，让字粒在重力、弹性与风力中落下、弹跳、堆叠成一张会呼吸的海报。',
+      skills: ['Canvas 物理', '动态排印', '导出海报'],
+      html: `<main class="tg">
+  <div class="tg-stage"><canvas id="stage" aria-label="文字受重力落下的动态海报"></canvas><span class="tg-tag">TYPE GRAVITY · LIVE</span></div>
+  <aside class="tg-ctrl">
+    <p class="kicker">TYPE GRAVITY</p>
+    <h1>让文字落下来</h1>
+    <label for="word">海报文字（最多 12 个字）</label>
+    <div class="tg-word"><input id="word" type="text" maxlength="12" value="字有重力" autocomplete="off"><button type="button" id="drop" class="drop">落下</button></div>
+    <label for="grav">重力 <b id="gravV">0.42</b></label>
+    <input id="grav" type="range" min="10" max="90" value="42">
+    <label for="bounce">弹性 <b id="bounceV">0.62</b></label>
+    <input id="bounce" type="range" min="10" max="95" value="62">
+    <label for="wind">风力 <b id="windV">0.30</b></label>
+    <input id="wind" type="range" min="0" max="100" value="30">
+    <button type="button" id="save" class="save">保存海报 PNG</button>
+    <p class="status" id="status" role="status">按「落下」重新开始 · 拖动滑杆可实时改变物理</p>
+  </aside>
+</main>`,
+      css: `body{background:#080c1a;color:#eaf0ff;padding:16px;min-height:100%}
+.tg{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(230px,.92fr);gap:14px;max-width:780px;margin:0 auto;align-items:stretch}
+.tg-stage{position:relative;height:460px;border-radius:20px;overflow:hidden;border:1px solid rgba(150,170,255,.22);background:#0a1024}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tg-tag{position:absolute;left:14px;top:12px;font:600 10px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.16em;color:rgba(200,215,255,.6);pointer-events:none}
+.tg-ctrl{background:#fff;color:#1f2a44;border-radius:20px;padding:18px;border:1px solid #e3e9fb;box-shadow:0 12px 30px rgba(20,30,80,.16);display:flex;flex-direction:column}
+.kicker{margin:0;font-size:10.5px;font-weight:700;letter-spacing:.18em;color:#7184ff}
+.tg-ctrl h1{margin:4px 0 12px;font-size:22px;color:#111b36}
+.tg-ctrl label{display:block;font-size:12.5px;font-weight:600;color:#3c4a68;margin:9px 0 4px}
+.tg-ctrl label b{float:right;font-weight:700;color:#3f51d6}
+.tg-word{display:flex;gap:7px}
+.tg-word input{flex:1;min-width:0;border:1px solid #dfe5f7;border-radius:10px;padding:9px 11px;font-size:14px;color:#111b36;outline:none}
+.tg-word input:focus{border-color:#7184ff;box-shadow:0 0 0 3px rgba(113,132,255,.16)}
+.drop{border:0;border-radius:10px;padding:0 16px;background:linear-gradient(135deg,#7184ff,#4f5fe8);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+.tg-ctrl input[type=range]{width:100%;accent-color:#5b6cf0;margin:0}
+.save{margin-top:14px;padding:10px;border-radius:11px;border:1px solid #dfe5f7;background:#f6f8ff;color:#3345b8;font-weight:700;font-size:13px;cursor:pointer}
+.save:hover{border-color:#7184ff}
+.status{margin:10px 0 0;font-size:11.5px;color:#6b7896;line-height:1.5}
+@media(max-width:640px){.tg{grid-template-columns:1fr}.tg-stage{height:360px}}`,
+      js: `var cv = document.getElementById("stage"), ctx = cv.getContext("2d");
+var parts = [], W = 320, H = 460, dpr = 1, t0 = 0;
+var statusEl = document.getElementById("status");
+function resize() {
+  var r = cv.parentNode.getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(220, Math.floor(r.width));
+  H = Math.max(300, Math.floor(r.height));
+  cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!parts.length) spawn();
+}
+function spawn() {
+  var txt = (document.getElementById("word").value || "字有重力").slice(0, 12);
+  var chars = txt.split("");
+  parts = [];
+  for (var i = 0; i < chars.length; i++) {
+    if (!chars[i].trim()) continue;
+    var size = 34 + ((i * 17 + 11) % 40);
+    parts.push({
+      ch: chars[i],
+      x: 28 + Math.random() * Math.max(40, W - 56),
+      y: -40 - i * 52 - Math.random() * 30,
+      vx: (Math.random() - 0.5) * 1.5,
+      vy: 0,
+      rot: (Math.random() - 0.5) * 0.5,
+      vr: (Math.random() - 0.5) * 0.05,
+      size: size,
+      hue: 212 + ((i * 27) % 92)
+    });
+  }
+  statusEl.textContent = "共 " + parts.length + " 个字粒 · 重力 / 弹性 / 风力可随时调整";
+}
+function loop(now) {
+  if (!t0) t0 = now;
+  var time = (now - t0) / 1000;
+  var g = 0.08 + Number(document.getElementById("grav").value) / 100 * 0.85;
+  var e = Number(document.getElementById("bounce").value) / 100;
+  var wind = Number(document.getElementById("wind").value) / 100;
+  var wf = (Math.sin(time * 0.9) + Math.sin(time * 2.1 + 1.3) * 0.5) * wind * 0.085;
+  var ground = H - 16;
+  var bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#0a1024");
+  bg.addColorStop(0.6, "#101a3c");
+  bg.addColorStop(1, "#0b1228");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  var glow = ctx.createRadialGradient(W * 0.5, H * 0.3, 2, W * 0.5, H * 0.3, W * 0.7);
+  glow.addColorStop(0, "rgba(96,116,255,.22)");
+  glow.addColorStop(1, "rgba(96,116,255,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(160,180,255,.26)";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(16, ground + 8); ctx.lineTo(W - 16, ground + 8); ctx.stroke();
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i];
+    var half = p.size / 2;
+    p.vy += g * 0.9;
+    p.vx += wf;
+    p.vx *= 0.995;
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    if (p.y + half > ground) {
+      p.y = ground - half;
+      if (Math.abs(p.vy) > 1.1) { p.vy = -p.vy * e; p.vx *= 0.86; p.vr = -p.vr * 0.8; }
+      else { p.vy = 0; p.vx *= 0.82; p.vr *= 0.7; }
+    }
+    if (p.x - half < 12) { p.x = 12 + half; p.vx = Math.abs(p.vx) * e; }
+    if (p.x + half > W - 12) { p.x = W - 12 - half; p.vx = -Math.abs(p.vx) * e; }
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.font = "800 " + p.size + "px \\"PingFang SC\\", \\"Microsoft YaHei\\", \\"Noto Serif SC\\", serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "hsla(" + p.hue + ", 95%, 70%, .55)";
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = "hsla(" + p.hue + ", 92%, 78%, .96)";
+    ctx.fillText(p.ch, 0, 0);
+    ctx.restore();
+  }
+  requestAnimationFrame(loop);
+}
+function bindRange(id, outId) {
+  var el = document.getElementById(id), out = document.getElementById(outId);
+  el.addEventListener("input", function () { out.textContent = (Number(el.value) / 100).toFixed(2); });
+}
+bindRange("grav", "gravV");
+bindRange("bounce", "bounceV");
+bindRange("wind", "windV");
+document.getElementById("drop").addEventListener("click", spawn);
+document.getElementById("word").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); spawn(); } });
+document.getElementById("save").addEventListener("click", function () {
+  try {
+    var a = document.createElement("a");
+    a.href = cv.toDataURL("image/png");
+    a.download = "type-gravity.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    statusEl.textContent = "已生成当前帧海报 PNG · 若浏览器拦截下载请允许下载权限";
+  } catch (e) { statusEl.textContent = "当前环境不允许直接下载，可截图保存海报"; }
+});
+window.addEventListener("resize", function () { resize(); });
+resize();
+spawn();
+requestAnimationFrame(loop);`,
+    },
+
+    chroma: {
+      id: 'chroma',
+      name: '天气色谱 · 一周天空海报',
+      short: '天气色谱',
+      tagline: '选一座城市、翻到某一周：温度、湿度与天气被翻译成七道色带，一张可以收藏的天气海报就出现了。',
+      skills: ['数据映射', 'Canvas 渐变', '色彩系统'],
+      html: `<main class="wc">
+  <header class="wc-head">
+    <div><p class="kicker">WEATHER CHROMA</p><h1>天气色谱</h1></div>
+    <div class="wc-pick">
+      <label class="sr" for="city" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">选择城市</label>
+      <select id="city" aria-label="选择城市"></select>
+      <div class="wc-week" role="group" aria-label="选择周次">
+        <button type="button" data-w="0" class="is-on">本周</button>
+        <button type="button" data-w="1">上周</button>
+        <button type="button" data-w="2">前一周</button>
+      </div>
+    </div>
+  </header>
+  <div class="wc-stage"><canvas id="poster" width="720" height="960" aria-label="一周天气色谱海报"></canvas></div>
+  <div class="wc-legend" id="legend"></div>
+  <div class="wc-foot">
+    <p class="status" id="status" role="status"></p>
+    <button type="button" id="save" class="save">保存海报 PNG</button>
+  </div>
+</main>`,
+      css: `body{background:#0c1018;color:#eef2fb;padding:16px;min-height:100%}
+.wc{max-width:760px;margin:0 auto}
+.wc-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:12px}
+.kicker{margin:0;font-size:10.5px;letter-spacing:.2em;color:#ffb07d;font-weight:700}
+.wc-head h1{margin:3px 0 0;font-size:24px;color:#fff}
+.wc-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#city{background:#151c2b;color:#eef2fb;border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:8px 10px;font-size:13px}
+.wc-week{display:flex;gap:5px}
+.wc-week button{padding:7px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#cbd5ea;font-size:12px;cursor:pointer}
+.wc-week button.is-on{background:rgba(255,176,125,.2);border-color:#ffb07d;color:#fff;font-weight:700}
+.wc-stage{display:flex;justify-content:center;background:radial-gradient(420px 300px at 50% 0%,rgba(255,154,98,.16),transparent 70%),#0a0e16;border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:16px}
+#poster{width:min(100%,340px);height:auto;border-radius:14px;box-shadow:0 24px 50px rgba(0,0,0,.45);display:block}
+.wc-legend{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.wc-leg{border-radius:11px;padding:8px 6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);text-align:center}
+.wc-leg i{display:block;height:26px;border-radius:7px;margin-bottom:5px}
+.wc-leg b{display:block;font-size:11px;color:#eef2fb}
+.wc-leg span{display:block;font-size:10.5px;color:#93a0b9;margin-top:1px}
+.wc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
+.status{margin:0;font-size:12px;color:#9aa7bf}
+.save{padding:9px 14px;border-radius:10px;border:1px solid rgba(255,176,125,.45);background:rgba(255,154,98,.14);color:#ffd6bd;font-weight:700;font-size:12.5px;cursor:pointer}
+@media(max-width:560px){.wc-legend{grid-template-columns:repeat(4,1fr)}.wc-head h1{font-size:20px}}`,
+      js: `var CITIES = [
+  { name: "北京", hi: 3, lo: -6, w: ["sun", "sun", "cloud", "wind", "sun", "cloud", "sun"], hum: 38 },
+  { name: "上海", hi: 11, lo: 4, w: ["cloud", "rain", "rain", "cloud", "sun", "cloud", "sun"], hum: 66 },
+  { name: "成都", hi: 10, lo: 5, w: ["fog", "cloud", "cloud", "rain", "cloud", "fog", "sun"], hum: 74 },
+  { name: "广州", hi: 22, lo: 14, w: ["sun", "cloud", "sun", "sun", "rain", "cloud", "sun"], hum: 62 },
+  { name: "哈尔滨", hi: -10, lo: -20, w: ["snow", "snow", "cloud", "sun", "cloud", "snow", "sun"], hum: 52 },
+  { name: "拉萨", hi: 7, lo: -8, w: ["sun", "sun", "sun", "wind", "sun", "cloud", "sun"], hum: 24 },
+  { name: "杭州", hi: 13, lo: 6, w: ["rain", "cloud", "sun", "sun", "cloud", "rain", "cloud"], hum: 68 },
+  { name: "昆明", hi: 17, lo: 5, w: ["sun", "sun", "cloud", "sun", "rain", "sun", "cloud"], hum: 46 }
+];
+var WNAMES = { sun: "晴", cloud: "多云", rain: "雨", snow: "雪", fog: "雾", wind: "风" };
+var DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+var WEEK_LABELS = ["本周", "上周", "前一周"];
+var cv = document.getElementById("poster"), ctx = cv.getContext("2d");
+var cityEl = document.getElementById("city"), statusEl = document.getElementById("status");
+var week = 0;
+for (var i = 0; i < CITIES.length; i++) {
+  var op = document.createElement("option");
+  op.value = String(i); op.textContent = CITIES[i].name;
+  cityEl.appendChild(op);
+}
+function weekData(ci, wi) {
+  var c = CITIES[ci], out = [];
+  for (var d = 0; d < 7; d++) {
+    var delta = ((ci * 7 + wi * 13 + d * 5) % 9) - 4;
+    var hi = c.hi + delta + (wi === 2 ? -2 : 0);
+    var lo = Math.min(hi - 2, c.lo + delta);
+    var wx = c.w[(d + wi * 2) % 7];
+    out.push({ hi: hi, lo: lo, w: wx, hum: Math.max(15, Math.min(95, c.hum + ((d * 7 + wi * 11) % 17) - 8)) });
+  }
+  return out;
+}
+function hueOf(t) {
+  var c = Math.max(-20, Math.min(35, t));
+  return (252 - ((c + 20) / 55) * 242 + 360) % 360;
+}
+function colOf(t, l, a) {
+  return "hsla(" + hueOf(t).toFixed(0) + ", 66%, " + l + "%, " + (a === undefined ? 1 : a) + ")";
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawWeather(wx, x, top, w, h, rnd) {
+  var cx = x + w / 2;
+  if (wx === "sun") {
+    var sx = cx, sy = top + 70 + rnd * 30;
+    var g = ctx.createRadialGradient(sx, sy, 4, sx, sy, 72);
+    g.addColorStop(0, "rgba(255,244,214,.95)");
+    g.addColorStop(0.32, "rgba(255,220,150,.55)");
+    g.addColorStop(1, "rgba(255,200,120,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(sx, sy, 72, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,250,235,.92)";
+    ctx.beginPath(); ctx.arc(sx, sy, 17, 0, Math.PI * 2); ctx.fill();
+  } else if (wx === "cloud") {
+    ctx.fillStyle = "rgba(255,255,255,.30)";
+    for (var k = 0; k < 3; k++) {
+      ctx.beginPath();
+      ctx.ellipse(cx + (k - 1) * 16, top + 84 + k * 10, 24, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (wx === "rain") {
+    ctx.strokeStyle = "rgba(225,240,255,.62)";
+    ctx.lineWidth = 2;
+    for (var r = 0; r < 10; r++) {
+      var rx = x + 12 + ((r * 37 + Math.floor(rnd * 40)) % (w - 24));
+      var ry = top + 46 + ((r * 53) % 210);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 16); ctx.stroke();
+    }
+  } else if (wx === "snow") {
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    for (var s = 0; s < 18; s++) {
+      var nx = x + 10 + ((s * 41 + Math.floor(rnd * 60)) % (w - 20));
+      var ny = top + 42 + ((s * 61) % 230);
+      ctx.beginPath(); ctx.arc(nx, ny, 2 + (s % 2), 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (wx === "fog") {
+    ctx.fillStyle = "rgba(255,255,255,.10)";
+    for (var f = 0; f < 5; f++) ctx.fillRect(x + 6, top + 60 + f * 42, w - 12, 16);
+  } else if (wx === "wind") {
+    ctx.strokeStyle = "rgba(255,255,255,.5)";
+    ctx.lineWidth = 2;
+    for (var v = 0; v < 5; v++) {
+      var wy = top + 60 + v * 42;
+      ctx.beginPath();
+      ctx.moveTo(x + 8, wy);
+      ctx.bezierCurveTo(x + w * 0.35, wy - 18, x + w * 0.65, wy + 18, x + w - 8, wy - 4);
+      ctx.stroke();
+    }
+  }
+}
+function render() {
+  var ci = Number(cityEl.value || 0);
+  var city = CITIES[ci], data = weekData(ci, week);
+  var rnd = ((ci * 7 + week * 13) % 17) / 17;
+  ctx.clearRect(0, 0, 720, 960);
+  var bg = ctx.createLinearGradient(0, 0, 0, 960);
+  bg.addColorStop(0, "#0b101a"); bg.addColorStop(1, "#070a12");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 720, 960);
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "rgba(255,255,255,.5)";
+  ctx.font = "600 15px ui-monospace, Consolas, monospace";
+  ctx.fillText("WEATHER CHROMA · 7 DAYS", 52, 66);
+  ctx.fillStyle = "#fff";
+  ctx.font = "800 46px \\"PingFang SC\\", \\"Microsoft YaHei\\", sans-serif";
+  ctx.fillText(city.name + " · " + WEEK_LABELS[week], 50, 126);
+  ctx.fillStyle = "rgba(255,255,255,.55)";
+  ctx.font = "500 17px \\"PingFang SC\\", \\"Microsoft YaHei\\", sans-serif";
+  ctx.fillText("温度是底色，湿度是雾度，天气是纹理", 52, 162);
+  var top = 204, h = 588, x0 = 44, gap = 8, w = (720 - x0 * 2 - gap * 6) / 7;
+  for (var d = 0; d < 7; d++) {
+    var it = data[d];
+    var x = x0 + d * (w + gap);
+    var g = ctx.createLinearGradient(0, top, 0, top + h);
+    g.addColorStop(0, colOf(it.hi, 64));
+    g.addColorStop(0.55, colOf((it.hi + it.lo) / 2, 52));
+    g.addColorStop(1, colOf(it.lo, 40));
+    ctx.fillStyle = g;
+    roundRect(x, top, w, h, 14);
+    ctx.fill();
+    var fogA = Math.max(0, Math.min(0.3, (it.hum - 45) / 150));
+    if (fogA > 0) { ctx.fillStyle = "rgba(255,255,255," + fogA.toFixed(2) + ")"; roundRect(x, top, w, h, 14); ctx.fill(); }
+    ctx.save();
+    ctx.beginPath(); roundRect(x, top, w, h, 14); ctx.clip();
+    drawWeather(it.w, x, top, w, h, rnd + d * 0.13);
+    ctx.restore();
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    ctx.font = "700 14px \\"PingFang SC\\", \\"Microsoft YaHei\\", sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(DAYS[d], x + w / 2, top + h + 26);
+    ctx.fillStyle = "rgba(255,255,255,.72)";
+    ctx.font = "600 13px ui-monospace, Consolas, monospace";
+    ctx.fillText(Math.round(it.hi) + "° / " + Math.round(it.lo) + "°", x + w / 2, top + h + 46);
+    ctx.fillStyle = "rgba(255,255,255,.92)";
+    ctx.font = "600 13px \\"PingFang SC\\", \\"Microsoft YaHei\\", sans-serif";
+    ctx.fillText(WNAMES[it.w], x + w / 2, top + 26);
+    ctx.textAlign = "left";
+  }
+  ctx.fillStyle = "rgba(255,255,255,.34)";
+  ctx.font = "500 13px ui-monospace, Consolas, monospace";
+  ctx.fillText("DATA ART · TEMP / HUMIDITY / WEATHER   ·   LINKSEEP TEAM", 52, 922);
+  var ws = {}, hiSum = 0, loSum = 0;
+  for (var k = 0; k < 7; k++) { ws[data[k].w] = (ws[data[k].w] || 0) + 1; hiSum += data[k].hi; loSum += data[k].lo; }
+  var parts = [];
+  for (var key in ws) { if (ws[key]) parts.push(WNAMES[key] + " " + ws[key] + " 天"); }
+  statusEl.textContent = city.name + " · " + WEEK_LABELS[week] + " · 平均 " + Math.round((hiSum + loSum) / 14) + "°C · " + parts.join(" / ");
+  var legend = document.getElementById("legend");
+  var lh = "";
+  for (var j = 0; j < 7; j++) {
+    var it2 = data[j];
+    lh += "<div class=\\"wc-leg\\"><i style=\\"background:linear-gradient(180deg," + colOf(it2.hi, 62) + "," + colOf(it2.lo, 42) + ")\\"></i><b>" + DAYS[j] + "</b><span>" + Math.round(it2.hi) + "° " + WNAMES[it2.w] + "</span></div>";
+  }
+  legend.innerHTML = lh;
+}
+cityEl.addEventListener("change", render);
+var wb = document.querySelectorAll(".wc-week button");
+for (var wbi = 0; wbi < wb.length; wbi++) {
+  wb[wbi].addEventListener("click", function () {
+    week = Number(this.getAttribute("data-w"));
+    for (var k = 0; k < wb.length; k++) wb[k].classList.toggle("is-on", k === week);
+    render();
+  });
+}
+document.getElementById("save").addEventListener("click", function () {
+  try {
+    var a = document.createElement("a");
+    a.href = cv.toDataURL("image/png");
+    a.download = "weather-chroma.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    statusEl.textContent = "已生成当前海报 PNG · 若浏览器拦截下载请允许下载权限";
+  } catch (e) { statusEl.textContent = "当前环境不允许直接下载，可截图保存海报"; }
+});
+render();`,
+    },
+
+    plotter: {
+      id: 'plotter',
+      name: '线稿工坊 · 流场绘图仪',
+      short: '线稿工坊',
+      tagline: '换一个种子，流场、等高线与星轨就会在画布上重新生长，每一张都是可以打印的 SVG 线稿。',
+      skills: ['SVG 路径', '流场算法', '生成艺术'],
+      html: `<main class="pl">
+  <header class="pl-head">
+    <div><p class="kicker">PLOTTER STUDIO · SVG</p><h1>线稿工坊</h1></div>
+    <div class="pl-modes" role="group" aria-label="生成母题">
+      <button type="button" data-mode="flow" class="is-on">流场</button>
+      <button type="button" data-mode="contour">等高线</button>
+      <button type="button" data-mode="orbit">星轨</button>
+    </div>
+  </header>
+  <div class="pl-stage">
+    <svg id="art" viewBox="0 0 720 480" role="img" aria-label="生成的 SVG 线稿"></svg>
+    <span class="pl-seed" id="seedTag">SEED 4821</span>
+  </div>
+  <div class="pl-ctrl">
+    <label for="density">线条密度 <b id="densityV">64</b></label>
+    <input id="density" type="range" min="16" max="120" value="64">
+    <label for="curl">弯曲程度 <b id="curlV">52</b></label>
+    <input id="curl" type="range" min="10" max="90" value="52">
+    <button type="button" id="reroll" class="reroll">换一张线稿</button>
+    <button type="button" id="save" class="save">保存 SVG</button>
+  </div>
+  <p class="status" id="status" role="status">每换一次种子，都会得到一张永不重复的线稿</p>
+</main>`,
+      css: `body{background:#070b14;color:#e6f1ff;padding:16px;min-height:100%}
+.pl{max-width:760px;margin:0 auto}
+.pl-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:12px}
+.kicker{margin:0;font-size:10.5px;letter-spacing:.2em;color:#69d9ff;font-weight:700}
+.pl-head h1{margin:3px 0 0;font-size:24px;color:#fff}
+.pl-modes{display:flex;gap:6px}
+.pl-modes button{padding:8px 13px;border-radius:999px;border:1px solid rgba(105,217,255,.24);background:rgba(105,217,255,.06);color:#b9e9ff;font-size:12.5px;font-weight:600;cursor:pointer}
+.pl-modes button.is-on{background:#69d9ff;border-color:#69d9ff;color:#042334}
+.pl-stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(105,217,255,.22);background:#060b16;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+#art{display:block;width:100%;height:auto;aspect-ratio:3/2}
+.pl-seed{position:absolute;top:10px;left:12px;font:600 10.5px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.14em;color:rgba(160,220,255,.72);pointer-events:none}
+.pl-ctrl{display:grid;grid-template-columns:1fr 1fr auto auto;gap:12px;align-items:end;margin-top:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:12px 14px}
+.pl-ctrl label{display:flex;justify-content:space-between;font-size:11.5px;color:#a9bdd6;margin-bottom:4px}
+.pl-ctrl label b{color:#e6f1ff}
+.pl-ctrl input{width:100%;accent-color:#69d9ff;margin:0;display:block}
+.reroll,.save{padding:9px 13px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.reroll{border:0;background:linear-gradient(135deg,#45c8f5,#3f8cff);color:#04202f}
+.save{border:1px solid rgba(105,217,255,.4);background:rgba(105,217,255,.1);color:#bfeaff}
+.status{margin:10px 0 0;font-size:12px;color:#8ea3bd}
+@media(max-width:600px){.pl-ctrl{grid-template-columns:1fr 1fr}.pl-modes button{padding:7px 10px;font-size:12px}}`,
+      js: `var NS = "http://www.w3.org/2000/svg";
+var svg = document.getElementById("art");
+var seed = 4821, mode = "flow";
+var statusEl = document.getElementById("status"), seedTag = document.getElementById("seedTag");
+function makeRng(s) {
+  var x = s >>> 0;
+  return function () { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
+}
+function addPath(d, stroke, width, opacity) {
+  var p = document.createElementNS(NS, "path");
+  p.setAttribute("d", d);
+  p.setAttribute("fill", "none");
+  p.setAttribute("stroke", stroke);
+  p.setAttribute("stroke-width", width);
+  p.setAttribute("stroke-opacity", opacity);
+  p.setAttribute("stroke-linecap", "round");
+  p.setAttribute("stroke-linejoin", "round");
+  svg.appendChild(p);
+}
+function clearSvg() {
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  var bg = document.createElementNS(NS, "rect");
+  bg.setAttribute("width", "720"); bg.setAttribute("height", "480"); bg.setAttribute("fill", "#060b16");
+  svg.appendChild(bg);
+}
+function fieldAngle(x, y, t) {
+  return Math.sin(x * 0.011 + t) * Math.cos(y * 0.014 - t * 0.7) * Math.PI * 1.35 + Math.sin((x + y) * 0.006 + t * 1.7) * 0.8;
+}
+function renderFlow(rnd, density, curl) {
+  var t = rnd() * 6.28 + curl * 0.02;
+  var steps = 70;
+  for (var i = 0; i < density; i++) {
+    var x = rnd() * 720, y = rnd() * 480, d = "M " + x.toFixed(1) + " " + y.toFixed(1);
+    for (var s = 0; s < steps; s++) {
+      var a = fieldAngle(x, y, t);
+      x += Math.cos(a) * 6.4;
+      y += Math.sin(a) * 6.4;
+      if (x < -20 || x > 740 || y < -20 || y > 500) break;
+      d += " L " + x.toFixed(1) + " " + y.toFixed(1);
+    }
+    var cyan = i % 4 === 0;
+    addPath(d, cyan ? "#7de6ff" : "#eaf8ff", cyan ? 1.5 : 1.05, cyan ? 0.82 : 0.62);
+  }
+}
+function renderContour(rnd, density, curl) {
+  var centers = [];
+  for (var c = 0; c < 2; c++) centers.push({ x: 160 + rnd() * 400, y: 130 + rnd() * 220, f: 2 + rnd() * 2, p: rnd() * 6.28 });
+  var rings = Math.max(10, Math.round(density * 0.55));
+  for (var i = 0; i < rings; i++) {
+    var ctr = centers[i % centers.length];
+    var base = 16 + i * (6.4 - curl * 0.03);
+    var pts = 64;
+    var d = "";
+    for (var k = 0; k <= pts; k++) {
+      var ang = (k / pts) * Math.PI * 2;
+      var wob = 1 + Math.sin(ang * ctr.f + ctr.p + i * 0.18) * (0.16 + curl * 0.0022) + Math.sin(ang * (ctr.f * 2.3) - i * 0.12) * 0.07;
+      var x = ctr.x + Math.cos(ang) * base * wob;
+      var y = ctr.y + Math.sin(ang) * base * wob * 0.72;
+      d += (k === 0 ? "M " : " L ") + x.toFixed(1) + " " + y.toFixed(1);
+    }
+    d += " Z";
+    addPath(d, i % 3 === 0 ? "#7de6ff" : "#dff6ff", i % 3 === 0 ? 1.45 : 0.95, 0.6 + (i % 5) * 0.06);
+  }
+}
+function renderOrbit(rnd, density, curl) {
+  var cx = 360, cy = 240;
+  var n = Math.round(density * 1.1);
+  for (var i = 0; i < n; i++) {
+    var rx = 40 + rnd() * 320;
+    var ry = rx * (0.18 + rnd() * 0.5);
+    var rot = rnd() * Math.PI;
+    var tilt = 0.32 + curl * 0.004;
+    var pts = 72;
+    var d = "";
+    for (var k = 0; k <= pts; k++) {
+      var ang = (k / pts) * Math.PI * 2;
+      var px = Math.cos(ang) * rx, py = Math.sin(ang) * ry;
+      var x = cx + px * Math.cos(rot) - py * Math.sin(rot) * tilt;
+      var y = cy + px * Math.sin(rot) + py * Math.cos(rot);
+      d += (k === 0 ? "M " : " L ") + x.toFixed(1) + " " + y.toFixed(1);
+    }
+    d += " Z";
+    addPath(d, i % 5 === 0 ? "#7de6ff" : "#eaf8ff", i % 5 === 0 ? 1.35 : 0.9, 0.34 + rnd() * 0.4);
+  }
+}
+function render() {
+  clearSvg();
+  var rnd = makeRng(seed);
+  var density = Number(document.getElementById("density").value);
+  var curl = Number(document.getElementById("curl").value);
+  if (mode === "flow") renderFlow(rnd, density, curl);
+  else if (mode === "contour") renderContour(rnd, density, curl);
+  else renderOrbit(rnd, density, curl);
+  var count = svg.querySelectorAll("path").length;
+  seedTag.textContent = "SEED " + seed;
+  statusEl.textContent = "共 " + count + " 条路径 · SEED " + seed + " · 同一组参数与种子会得到完全相同的一张图";
+}
+document.getElementById("density").addEventListener("input", function () {
+  document.getElementById("densityV").textContent = this.value;
+  render();
+});
+document.getElementById("curl").addEventListener("input", function () {
+  document.getElementById("curlV").textContent = this.value;
+  render();
+});
+document.getElementById("reroll").addEventListener("click", function () {
+  seed = 1000 + Math.floor(Math.random() * 8999);
+  render();
+});
+var modeBtns = document.querySelectorAll("[data-mode]");
+for (var mi = 0; mi < modeBtns.length; mi++) {
+  modeBtns[mi].addEventListener("click", function () {
+    mode = this.getAttribute("data-mode");
+    for (var k = 0; k < modeBtns.length; k++) modeBtns[k].classList.toggle("is-on", modeBtns[k] === this);
+    render();
+  });
+}
+document.getElementById("save").addEventListener("click", function () {
+  try {
+    var xml = new XMLSerializer().serializeToString(svg);
+    var blob = new Blob([xml], { type: "image/svg+xml" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "plotter-" + mode + "-" + seed + ".svg";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    statusEl.textContent = "已导出 SVG（" + mode + " · SEED " + seed + "）";
+  } catch (e) { statusEl.textContent = "当前环境不允许直接下载，可右键保存 SVG"; }
+});
+render();`,
+    },
+
+    onepager: {
+      id: 'onepager',
+      name: '一页纸 · 长文提纯器',
+      short: '一页纸',
+      tagline: '把长文粘贴进来，几秒内抽出三句核心摘要、关键词与压缩比，全程本地计算。',
+      skills: ['抽取式摘要', '关键词加权', '信息设计'],
+      html: `<main class="op">
+  <header class="op-head">
+    <div><p class="kicker">ONE PAGER · 本地摘要</p><h1>一页纸</h1></div>
+    <button type="button" id="sample" class="ghost">载入示例</button>
+  </header>
+  <section class="op-input">
+    <label for="src">粘贴一段长文（不会上传，全部在本机计算）</label>
+    <textarea id="src" rows="6" placeholder="把文章或会议记录粘贴到这里…"></textarea>
+    <div class="op-row"><button type="button" id="run" class="run">提纯成一页纸</button><span class="op-hint" id="hint">支持中文 / 英文段落 · 建议 200 字以上</span></div>
+  </section>
+  <section class="op-sheet" id="sheet" aria-live="polite">
+    <div class="op-empty" id="empty">提纯结果会显示在这里：三句核心摘要、关键词与压缩比。</div>
+  </section>
+</main>`,
+      css: `body{background:#0f1117;color:#eef0f6;padding:16px;min-height:100%}
+.op{max-width:740px;margin:0 auto}
+.op-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:10px}
+.kicker{margin:0;font-size:10.5px;letter-spacing:.2em;color:#f3c768;font-weight:700}
+.op-head h1{margin:3px 0 0;font-size:24px;color:#fff}
+.ghost{padding:8px 13px;border-radius:10px;border:1px solid rgba(243,199,104,.4);background:rgba(243,199,104,.08);color:#f6d68e;font-size:12.5px;font-weight:600;cursor:pointer}
+.op-input{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:13px 14px;margin-bottom:12px}
+.op-input label{display:block;font-size:12.5px;color:#c3c9d8;margin-bottom:6px}
+#src{width:100%;box-sizing:border-box;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:#0a0d14;color:#eef0f6;padding:10px 12px;font:13px/1.65 inherit;resize:vertical;min-height:120px;outline:none}
+#src:focus{border-color:#f3c768;box-shadow:0 0 0 3px rgba(243,199,104,.12)}
+.op-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;flex-wrap:wrap}
+.run{padding:10px 18px;border-radius:11px;border:0;background:linear-gradient(135deg,#f3c768,#f0a84a);color:#2c1c05;font-weight:800;font-size:13.5px;cursor:pointer;box-shadow:0 8px 20px rgba(240,168,74,.24)}
+.op-hint{font-size:11.5px;color:#8b93a7}
+.op-sheet{background:linear-gradient(180deg,#171a22,#12151c);border:1px solid rgba(243,199,104,.22);border-radius:18px;padding:16px 18px;min-height:120px;box-shadow:0 16px 36px rgba(0,0,0,.32)}
+.op-empty{font-size:12.5px;color:#8b93a7;text-align:center;padding:22px 6px}
+.op-top{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px dashed rgba(255,255,255,.12);padding-bottom:10px;margin-bottom:10px}
+.op-top b{font-size:15px;color:#fff;letter-spacing:.02em}
+.op-top span{font-size:11px;color:#8b93a7}
+.op-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.op-met{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:9px 10px}
+.op-met small{display:block;font-size:10.5px;color:#8b93a7;margin-bottom:3px}
+.op-met b{font-size:16px;color:#f6d68e}
+.op-sec-t{font-size:11px;letter-spacing:.14em;color:#f3c768;font-weight:700;margin:12px 0 7px}
+.op-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.op-list li{display:flex;gap:9px;font-size:13.5px;line-height:1.65;color:#e3e7f0}
+.op-list li i{flex:none;width:22px;height:22px;border-radius:7px;background:rgba(243,199,104,.16);border:1px solid rgba(243,199,104,.4);color:#f6d68e;font-style:normal;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.op-keys{display:flex;flex-wrap:wrap;gap:7px}
+.op-key{font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(243,199,104,.1);border:1px solid rgba(243,199,104,.32);color:#f6d68e}
+@media(max-width:560px){.op-metrics{grid-template-columns:repeat(2,1fr)}.op-head h1{font-size:20px}}`,
+      js: `var SAMPLE = "远程团队最浪费时间的，往往不是写代码，而是信息在传递过程中不断失真。需求从产品经理传到设计，再传到开发，每经过一次转述，就会丢失一部分上下文。我们复盘了过去半年的 24 个迭代，发现有三分之一的返工并不是能力问题，而是目标没有对齐。为此团队做了三件事：第一，把每次需求评审写成一页纸，只保留目标、约束和验收标准；第二，所有决策都在同一个文档里留痕，口头结论必须 24 小时内补记录；第三，每个迭代结束做一次十五分钟的复盘，只讨论可以立刻改的一件小事。三个月后，返工率从 31% 降到了 12%，会议时长也缩短了近一半。工具本身不会让团队变好，但清晰的记录会让协作变得可追溯，让新成员也能快速理解为什么事情是这样决定的。";
+var STOP = "的了是在和与及也就都而但我你这那个们着过把被让给对为以等中上下里有不说会能要到用可很非常还又再才只把从向于之其或并且";
+var srcEl = document.getElementById("src"), sheet = document.getElementById("sheet");
+var hint = document.getElementById("hint");
+function splitSentences(text) {
+  var out = [], buf = "", marks = "。！？!?；;.\\n";
+  for (var i = 0; i < text.length; i++) {
+    var c = text.charAt(i);
+    buf += c;
+    if (marks.indexOf(c) >= 0) {
+      var t = buf.trim();
+      if (t.replace(/[。！？!?；;.\\n]/g, "").length >= 4) out.push(t);
+      buf = "";
+    }
+  }
+  var rest = buf.trim();
+  if (rest.replace(/[。！？!?；;.\\n]/g, "").length >= 4) out.push(rest);
+  return out;
+}
+function keywordsOf(text, sentences) {
+  var freq = {}, latin = {};
+  for (var s = 0; s < sentences.length; s++) {
+    var st = sentences[s];
+    for (var i = 0; i < st.length - 1; i++) {
+      var a = st.charAt(i), b = st.charAt(i + 1);
+      if (/[\\u4e00-\\u9fa5]/.test(a) && /[\\u4e00-\\u9fa5]/.test(b) && STOP.indexOf(a) < 0 && STOP.indexOf(b) < 0) {
+        var bg = a + b;
+        freq[bg] = (freq[bg] || 0) + 1;
+      }
+    }
+    var words = st.toLowerCase().match(/[a-z][a-z-]{2,}/g) || [];
+    for (var w = 0; w < words.length; w++) latin[words[w]] = (latin[words[w]] || 0) + 1;
+  }
+  var list = [];
+  for (var k in freq) if (freq[k] >= 2) list.push({ w: k, n: freq[k] });
+  for (var lw in latin) if (latin[lw] >= 1) list.push({ w: lw, n: latin[lw] + 0.5 });
+  list.sort(function (x, y) { return y.n - x.n || y.w.length - x.w.length; });
+  var picked = [];
+  for (var j = 0; j < list.length && picked.length < 6; j++) {
+    var cand = list[j].w, dup = false;
+    for (var p = 0; p < picked.length; p++) {
+      if (picked[p].indexOf(cand) >= 0 || cand.indexOf(picked[p]) >= 0) { dup = true; break; }
+    }
+    if (!dup) picked.push(cand);
+  }
+  return picked;
+}
+function scoreSentences(sentences, keys) {
+  var scored = [];
+  for (var i = 0; i < sentences.length; i++) {
+    var st = sentences[i], sc = 0;
+    for (var k = 0; k < keys.length; k++) if (st.indexOf(keys[k]) >= 0) sc += 3;
+    for (var c = 0; c < st.length - 1; c++) {
+      var bg = st.substr(c, 2);
+      if (keys.indexOf(bg) >= 0) sc += 1;
+    }
+    if (i === 0) sc += 3;
+    if (i === sentences.length - 1) sc += 1;
+    var len = st.length;
+    if (len > 70) sc -= (len - 70) * 0.04;
+    if (len < 14) sc -= 2;
+    scored.push({ i: i, s: st, score: sc });
+  }
+  var top = scored.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, Math.min(3, scored.length));
+  top.sort(function (a, b) { return a.i - b.i; });
+  return top;
+}
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function summarize() {
+  var raw = srcEl.value.replace(/\\r/g, "");
+  var text = raw.replace(/[ \\t]+/g, " ").trim();
+  sheet.innerHTML = "";
+  if (text.length < 40) {
+    var emp = el("div", "op-empty", "内容太短了：至少粘贴 40 个字再提纯。");
+    sheet.appendChild(emp);
+    return;
+  }
+  var sentences = splitSentences(text);
+  var keys = keywordsOf(text, sentences);
+  var top = scoreSentences(sentences, keys);
+  var sumText = "";
+  for (var i = 0; i < top.length; i++) sumText += top[i].s;
+  var ratio = Math.max(1, Math.round(sumText.length / text.length * 100));
+  var readSec = Math.max(1, Math.round(text.length / 400 * 60));
+  var wrap = el("div");
+  var head = el("div", "op-top");
+  head.appendChild(el("b", "", "一页纸 · 摘要卡"));
+  head.appendChild(el("span", "", "本地生成 · 不上传任何内容"));
+  wrap.appendChild(head);
+  var mets = el("div", "op-metrics");
+  var cols = [["原文", text.length + " 字"], ["摘要", sumText.length + " 字"], ["压缩比", ratio + "%"], ["原阅读", "约 " + Math.max(1, Math.round(readSec / 60)) + " 分钟"]];
+  for (var m = 0; m < cols.length; m++) {
+    var met = el("div", "op-met");
+    met.appendChild(el("small", "", cols[m][0]));
+    met.appendChild(el("b", "", cols[m][1]));
+    mets.appendChild(met);
+  }
+  wrap.appendChild(mets);
+  wrap.appendChild(el("p", "op-sec-t", "核心摘要 · 三句话"));
+  var ol = el("ol", "op-list");
+  for (var t = 0; t < top.length; t++) {
+    var li = el("li");
+    li.appendChild(el("i", "", String(t + 1)));
+    li.appendChild(el("span", "", top[t].s));
+    ol.appendChild(li);
+  }
+  wrap.appendChild(ol);
+  wrap.appendChild(el("p", "op-sec-t", "关键词"));
+  var kw = el("div", "op-keys");
+  if (!keys.length) kw.appendChild(el("span", "op-key", "内容较短，暂无高频关键词"));
+  for (var k = 0; k < keys.length; k++) kw.appendChild(el("span", "op-key", keys[k]));
+  wrap.appendChild(kw);
+  sheet.appendChild(wrap);
+  hint.textContent = "已提纯：" + text.length + " 字 → " + sumText.length + " 字（" + ratio + "%）";
+}
+document.getElementById("run").addEventListener("click", summarize);
+srcEl.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); summarize(); } });
+document.getElementById("sample").addEventListener("click", function () {
+  srcEl.value = SAMPLE;
+  hint.textContent = "已载入示例长文 · 点击「提纯成一页纸」试试";
+  summarize();
+});
+srcEl.value = SAMPLE;
+summarize();`,
     }
   };
 

@@ -13,7 +13,7 @@
 window.LS_PROJECT_MATRIX = {
   updated: '2026-12-31',
   categories: [
-    { id: 'frontend', name: '前端框架', en: 'Frontend Frameworks', desc: 'Vue 3 · React 18 · Next.js 15' },
+    { id: 'frontend', name: '前端框架', en: 'Frontend Frameworks', desc: 'Vue 3 · React 18 · Next.js 15 · Astro' },
     { id: 'python', name: 'Python', en: 'Python & Data', desc: 'FastAPI · pandas · 自动化' },
     { id: 'dify', name: 'Dify 工作流', en: 'Dify Workflows', desc: 'RAG 客服 · 内容审核' },
     { id: 'mobile', name: '移动应用', en: 'Mobile Apps', desc: 'PWA · 可安装 · 离线可用' }
@@ -150,6 +150,92 @@ window.LS_PROJECT_MATRIX = {
       ]
     },
 
+    {
+      id: 'vue-form',
+      title: 'FormCraft 表单设计器',
+      en: 'Vue 3 Form Builder',
+      cat: 'frontend',
+      badge: 'Vue 3',
+      year: '2026',
+      role: '组件架构 · 交互设计',
+      duration: '2 周',
+      accent: '#10b981',
+      rgb: '16,185,129',
+      cover: 'assets/projects/vue-form.webp',
+      summary: '拖拽式表单设计器：从左侧组件栏添加字段，在属性面板改标题、必填与选项，右侧实时预览并同步生成 JSON 结构。',
+      background: '运营同学做活动报名表时，总要找开发改页面。FormCraft 把常用字段和校验规则做成可以拼装的积木：设计完就能拿到结构化 JSON，前端直接渲染，不需要为每张表单独开发。',
+      features: [
+        '字段组件库：单行文本、多行文本、下拉选择、单选、多选、日期与开关七种字段',
+        '所见即所得画布：点击添加字段，支持上移 / 下移 / 复制 / 删除，实时查看字段顺序',
+        '属性面板：修改标签、占位提示、是否必填、下拉与单选选项（一行一个）',
+        '实时预览：右侧手机宽度表单随配置即时更新，必填项带星号与校验提示',
+        '一键生成 JSON Schema，并可导出为一段可直接粘贴的表单配置'
+      ],
+      stack: ['Vue 3', 'Vite', '组合式 API', 'JavaScript', 'CSS Grid'],
+      steps: [
+        { name: '数据模型', desc: '每个字段用 { id, type, label, required, placeholder, options } 描述，画布与预览都从同一份 schema 派生。' },
+        { name: '组件拆分', desc: '拆成字段面板、画布列表、属性面板与预览表单四个区域，用 reactive 状态与 computed 保持同步。' },
+        { name: '配置输出', desc: '用模板把当前字段渲染成格式化 JSON，支持一键重置为示例表单，方便回归测试。' }
+      ],
+      results: [
+        { value: '7', label: '种字段类型' },
+        { value: '2 周', label: '从原型到可用' },
+        { value: '0', label: '个第三方 UI 库' }
+      ],
+      outcome: '内部做活动页时已经用它替代了手写表单，一张报名表从半天缩短到十分钟。',
+      demo: {
+        label: '在线体验 FormCraft',
+        desc: '真实 Vue 3 应用 · 添加字段、改属性、看预览',
+        url: 'demos/vue-form.html',
+        kind: 'live'
+      },
+      downloads: [
+        { label: '下载 Vue 3 源码包', href: 'downloads/vue-form-src.zip', note: 'Vite 工程 · 含表单画布、属性面板与 README' }
+      ]
+    },
+    {
+      id: 'astro-notes',
+      title: 'Nebula 文档站模板',
+      en: 'Astro Docs Starter',
+      cat: 'frontend',
+      badge: 'Astro',
+      year: '2026',
+      role: '信息架构 · 文档站模板',
+      duration: '2 周',
+      accent: '#ff9147',
+      rgb: '255,145,71',
+      cover: 'assets/projects/astro-notes.webp',
+      summary: '基于 Astro 的文档站模板：侧边目录、文档搜索、深浅主题、代码块与提示框，内容用 Markdown 写，构建后是零 JS 的纯静态站点。',
+      background: '开源项目和小产品都值得一个清爽的文档站。Nebula 把文档站最常用的部分做成约定：Markdown 放进来就有目录、锚点、搜索与上一页下一页，不用再为每个项目搭一遍。',
+      features: [
+        '左侧分组目录自动从 Markdown 标题生成，当前阅读项高亮并可折叠',
+        '顶部搜索框即时过滤目录与标题，支持键盘快捷键唤起',
+        '深浅主题一键切换并记住偏好，颜色全部来自 CSS 变量',
+        '正文支持代码块、引用提示框、步骤列表与表格等常用排版',
+        '内置上一页 / 下一页、右侧本页目录、编辑本页链接与移动端抽屉导航'
+      ],
+      stack: ['Astro', 'Markdown', 'TypeScript', 'CSS 变量', '静态构建'],
+      steps: [
+        { name: '站点骨架', desc: '用 Astro 的 layouts 与 pages 组织文档路由，Markdown 内容通过 glob 导入为内容集合。' },
+        { name: '目录与搜索', desc: '构建时解析 frontmatter 与标题生成导航树，客户端只保留极少量脚本处理搜索与主题切换。' },
+        { name: '排版系统', desc: '用 CSS 变量定义间距、字号与强调色，保证文档长文阅读舒适、代码块可横向滚动。' }
+      ],
+      results: [
+        { value: '0 KB', label: '默认运行时 JS' },
+        { value: '100', label: 'Lighthouse 文档页' },
+        { value: '1 文件', label: '一篇 Markdown 即成页' }
+      ],
+      outcome: '已作为团队内部组件库文档站的底座，新增一篇文档只需要放一个 .md 文件。',
+      demo: {
+        label: '查看文档站预览',
+        desc: '与 Astro 模板同版式的静态预览（含目录搜索与主题切换）',
+        url: 'demos/astro-notes.html',
+        kind: 'preview'
+      },
+      downloads: [
+        { label: '下载 Astro 源码包', href: 'downloads/astro-notes-src.zip', note: 'Astro 工程 · 含布局、文档页面与配置说明' }
+      ]
+    },
     /* ================= Python ================= */
     {
       id: 'py-fastapi-oms',
@@ -238,6 +324,49 @@ window.LS_PROJECT_MATRIX = {
       ]
     },
 
+    {
+      id: 'py-sheet-doctor',
+      title: 'Excel 体检医生',
+      en: 'Pandas Sheet Doctor',
+      cat: 'python',
+      badge: 'Python · pandas',
+      year: '2026',
+      role: '数据质量 · 自动化清洗',
+      duration: '2 周',
+      accent: '#3fbf7f',
+      rgb: '63,191,127',
+      cover: 'assets/projects/py-sheet-doctor.webp',
+      summary: '自动体检 Excel / CSV 的 Python 工具：找出重复单号、缺失值、异常金额、格式不一致与空白字符，生成体检报告并一键输出清洗后的表格。',
+      background: '业务同事发来的表格常常藏着重复行、空值和格式乱七八糟的日期，等到透视出错才发现。我们把这些高频问题做成规则化的「体检」：先出一份问题清单，再按规则修复，整个过程可复现。',
+      features: [
+        '五类体检规则：重复主键、关键列缺失、数值离群、日期格式不一致与文本首尾空白',
+        '体检报告：逐行定位问题单元格，标注问题类型与建议处理方式',
+        '一键清洗：去重、补默认值、统一日期格式、去除空白并标记异常值',
+        '修复前后对比摘要：输出每个问题被修复的数量与剩余风险提示',
+        '支持命令行批量处理多个文件，并导出干净表格与 Markdown 体检报告'
+      ],
+      stack: ['Python 3.12', 'pandas', 'openpyxl', 'Click CLI', 'pytest'],
+      steps: [
+        { name: '规则引擎', desc: '把每类数据问题封装成独立检查函数，统一返回 { 行号, 列名, 问题, 建议 } 列表。' },
+        { name: '清洗流水线', desc: '按「去空白 → 统一格式 → 去重 → 处理缺失 → 标记离群」的顺序修复，每一步都记录变更数量。' },
+        { name: '报告输出', desc: '用 pandas 写出清洗后的 xlsx，同时生成一份 Markdown 体检报告与终端彩色摘要。' }
+      ],
+      results: [
+        { value: '5', label: '类体检规则' },
+        { value: '1 条命令', label: '完成检查与清洗' },
+        { value: '100%', label: '变更可追溯' }
+      ],
+      outcome: '财务与运营的月度表格现在先过一遍体检，因数据格式导致的返工基本消失。',
+      demo: {
+        label: '体验交互版体检',
+        desc: '示例订单表 · 点击体检与清洗，查看问题定位与修复结果',
+        url: 'demos/python-sheet.html',
+        kind: 'mock'
+      },
+      downloads: [
+        { label: '下载 Python 源码包', href: 'downloads/py-sheet-doctor.zip', note: '含体检脚本、示例 CSV、测试与 requirements.txt' }
+      ]
+    },
     /* ================= Dify 工作流 ================= */
     {
       id: 'dify-support',
@@ -326,6 +455,49 @@ window.LS_PROJECT_MATRIX = {
       ]
     },
 
+    {
+      id: 'dify-minutes',
+      title: '会议纪要助手',
+      en: 'Dify Minutes Workflow',
+      cat: 'dify',
+      badge: 'Dify Workflow',
+      year: '2026',
+      role: '工作流编排 · 信息抽取',
+      duration: '2 周',
+      accent: '#8b6dff',
+      rgb: '139,109,255',
+      cover: 'assets/projects/dify-minutes.webp',
+      summary: '把会议转写文本丢进 Dify 工作流，自动产出结构化纪要：三句摘要、关键决议、带负责人和截止日的行动项，以及待确认的风险问题。',
+      background: '开完会最怕没人写纪要，或者写完没人看。我们用 Dify Workflow 把「转写 → 摘要 → 决议 → 行动项 → 风险」串成固定流水线，输出标准 Markdown 与 JSON，直接推送到群里或任务系统。',
+      features: [
+        '参数提取：自动识别会议主题、参会人与会议时间，统一格式',
+        '分段摘要：对长转写按段落提炼要点，再汇总成三句核心摘要',
+        '决议提取：区分「已达成共识」与「仅讨论未定」，避免把讨论当结论',
+        '行动项结构化：抽取负责人、事项与截止日期，输出 JSON 数组便于建任务',
+        '条件分支：没有行动项时跳过任务同步，存在高风险争议时标记待确认并提醒主持人'
+      ],
+      stack: ['Dify Workflow', '参数提取', 'LLM 节点', '条件分支', '代码节点', '变量聚合'],
+      steps: [
+        { name: '输入与清洗', desc: '接收会议转写文本与可选参会名单，在代码节点中清洗时间戳与口语停顿词。' },
+        { name: '摘要与抽取', desc: 'LLM 节点按固定提示词输出摘要、决议与行动项三段 JSON，再用代码节点校验结构。' },
+        { name: '路由与输出', desc: '根据行动项数量与风险标记走不同分支，最后用模板节点拼装 Markdown 纪要。' }
+      ],
+      results: [
+        { value: '8', label: '个工作流节点' },
+        { value: '3 类', label: '结构化输出' },
+        { value: '<60s', label: '一篇纪要生成' }
+      ],
+      outcome: '每周例会结束后一分钟内纪要自动发到群里，行动项直接同步进任务看板。',
+      demo: {
+        label: '体验会议纪要工作流',
+        desc: '粘贴或编辑一段会议转写，查看节点运行与生成的纪要',
+        url: 'demos/dify-minutes.html',
+        kind: 'mock'
+      },
+      downloads: [
+        { label: '下载 Dify 工作流 DSL', href: 'downloads/dify-meeting-minutes.yml', note: '在 Dify 控制台「导入 DSL 文件」即可复用' }
+      ]
+    },
     /* ================= 移动应用 ================= */
     {
       id: 'app-ledger',
@@ -463,6 +635,52 @@ window.LS_PROJECT_MATRIX = {
         { label: '打开手机版 / 安装到桌面', href: 'apps/countdown/index.html', note: '手机浏览器打开后，点菜单里的「添加到主屏幕」', primary: true },
         { label: '下载单文件 HTML', href: 'apps/countdown/index.html', note: '离线单文件，用手机浏览器打开即可使用', download: '倒数日.html' },
         { label: '下载完整安装包 ZIP', href: 'downloads/app-countdown.zip', note: '含 index.html、manifest 与图标，可自行部署' }
+      ]
+    },
+    {
+      id: 'app-focus',
+      title: '专注番茄钟',
+      en: 'Focus Pomodoro',
+      cat: 'mobile',
+      badge: '手机 App · PWA',
+      year: '2026',
+      role: '产品设计 · 交互开发',
+      duration: '1 周',
+      accent: '#ef5f5f',
+      rgb: '239,95,95',
+      cover: 'assets/projects/app-focus.webp',
+      summary: '安静不打扰的番茄钟：25 / 15 / 45 分钟专注与 5 分钟休息一键切换，环形进度与结束提示音，自动记录今天的专注次数与总时长。',
+      background: '很多番茄钟塞满了任务列表和排行榜，反而让人更焦虑。专注番茄钟只保留一个圆环和一个开始键：专注时全屏只看到剩余时间，休息时提醒你离开屏幕，数据只存在本机。',
+      features: [
+        '专注 / 休息一键切换：25、15、45 分钟专注与 5 分钟休息预设',
+        '环形进度可视化：剩余时间与进度环实时更新，支持暂停与重置',
+        '今日统计：自动记录完成的番茄数与专注总分钟数，跨天自动重置',
+        '结束提示：到点用 Web Audio 播放一声柔和提示音，不依赖任何音频文件',
+        '可安装到主屏幕：manifest 与离线缓存齐备，断网也能计时'
+      ],
+      stack: ['PWA', 'localStorage', 'Web Audio', 'CSS / SVG 进度环', '离线可用'],
+      steps: [
+        { name: '计时内核', desc: '用时间戳记录开始与暂停时刻，即使标签页切到后台也按真实时间校准剩余秒数。' },
+        { name: '界面与手感', desc: '用 SVG 圆环呈现进度，专注与休息切换主题色；大号按钮适配单手操作。' },
+        { name: '统计与离线', desc: '完成的专注写入 localStorage 并汇总今日数据，配合 manifest 与图标支持安装到桌面。' }
+      ],
+      results: [
+        { value: '3', label: '档专注时长' },
+        { value: '0', label: '条网络请求' },
+        { value: '100%', label: '离线可用' }
+      ],
+      outcome: '团队里几位总是忘记休息的同学，现在会在番茄钟响的时候起身去接一杯水。',
+      demo: {
+        label: '手机预览',
+        desc: '真实 App 页面 · 可直接试用',
+        url: 'apps/focus/index.html',
+        kind: 'live',
+        phone: true
+      },
+      downloads: [
+        { label: '打开手机版 / 安装到桌面', href: 'apps/focus/index.html', note: '手机浏览器打开后，点菜单里的「添加到主屏幕」', primary: true },
+        { label: '下载单文件 HTML', href: 'apps/focus/index.html', note: '离线单文件，用手机浏览器打开即可使用', download: '专注番茄钟.html' },
+        { label: '下载完整安装包 ZIP', href: 'downloads/app-focus.zip', note: '含 index.html、manifest 与图标，可自行部署' }
       ]
     }
   ]

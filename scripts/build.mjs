@@ -111,7 +111,8 @@ const sandbox = { window: {} };
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'projects.js'), 'utf8'), sandbox);
 const EXHIBITION = sandbox.window.EXHIBITION || {};
-const PROJECTS = Array.isArray(EXHIBITION.projects) ? EXHIBITION.projects : [];
+const PROJECTS = Array.isArray(EXHIBITION.projects) ? EXHIBITION.projects.filter((p) => p && !p.community) : [];
+const TEAM_TOTAL = PROJECTS.length;
 
 /* ---------- 项目矩阵数据（projects-more.js：Vue / React / Next / Python / Dify / 手机 App） ---------- */
 const matrixBox = { window: {} };
@@ -574,7 +575,7 @@ function buildHome() {
           '<div>' +
             '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Project Matrix</p>' +
             '<h2 id="matrixTitle">项目矩阵 · 更多元的一手项目</h2>' +
-            '<p class="sec-desc">除了精选作品，这里还有 ' + MATRIX.projects.length + ' 个多元项目：Vue 3 / React 18 / Next.js 15、Python FastAPI 与 pandas、Dify 知识库客服与内容审核工作流，以及能直接装进手机离线使用的 App。全部提供在线体验与可下载源码。</p>' +
+            '<p class="sec-desc">除了团队作品，这里还有 ' + MATRIX.projects.length + ' 个多元项目：Vue 3 / React 18 / Next.js 15 / Astro、Python FastAPI 与 pandas、Dify 知识库客服 / 内容审核 / 会议纪要工作流，以及能直接装进手机离线使用的 App。全部提供在线体验与可下载源码。</p>' +
           '</div>' +
           '<a class="textlink" href="projects.html">查看全部 ' + MATRIX.projects.length + ' 个项目 <span aria-hidden="true">→</span></a>' +
         '</div>' +
@@ -3004,6 +3005,7 @@ function buildProjectsPage() {
   }).join('');
 
   const appCount = MATRIX.projects.filter((p) => p.cat === 'mobile').length;
+  const dslCount = allDl.filter((x) => /\.ya?ml$/i.test(x.d.href)).length;
   const demoCount = MATRIX.projects.filter((p) => p.demo && p.demo.url).length;
 
   const main =
@@ -3012,9 +3014,9 @@ function buildProjectsPage() {
       '<header class="pm-hero">' +
         '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>All Works · 全部项目与作品</p>' +
         '<h1>全部项目与作品：<br><span class="grad">在线体验、直接下载，每周热度榜前 10 名进展厅。</span></h1>' +
-        '<p class="lead">这里收录了整站的全部作品：' + MATRIX.projects.length + ' 个多元项目（Vue 3 / React 18 / Next.js 15 前端工程、Python FastAPI 与 pandas 自动化、Dify 知识库客服与内容审核工作流、可安装到手机的离线 App）、5 件团队精选作品，以及访客发布上传的用户作品。每个项目都能在线体验或下载源码；用户上传的作品在这里也能被其他访客直接下载。</p>' +
+        '<p class="lead">这里收录了整站的全部作品：' + MATRIX.projects.length + ' 个多元项目（Vue 3 / React 18 / Next.js 15 / Astro 前端工程、Python FastAPI 与 pandas 自动化、Dify 知识库客服 / 内容审核 / 会议纪要工作流、可安装到手机的离线 App）、' + TEAM_TOTAL + ' 件团队作品，以及访客发布上传的用户作品。每个项目都能在线体验或下载源码；用户上传的作品在这里也能被其他访客直接下载。</p>' +
         '<ul class="pm-hero-pills" aria-label="项目矩阵特点">' +
-          '<li>Vue 3 · React 18 · Next.js 15</li>' +
+          '<li>Vue 3 · React 18 · Next.js 15 · Astro</li>' +
           '<li>Python · FastAPI · pandas</li>' +
           '<li>Dify DSL 可导入控制台</li>' +
           '<li>手机 App 可安装 · 离线可用</li>' +
@@ -3026,7 +3028,7 @@ function buildProjectsPage() {
           '<li><b>' + demoCount + '</b><span>个在线体验入口</span></li>' +
           '<li><b>' + allDl.length + '</b><span>个可下载文件</span></li>' +
         '</ul>' +
-        '<p class="pm-hero-total">全部作品 <b id="pmAllTotal">' + (MATRIX.projects.length + 5) + '</b> 件起（含 5 件团队作品与访客投稿），全部参与每周热度榜排名。</p>' +
+        '<p class="pm-hero-total">全部作品 <b id="pmAllTotal">' + (MATRIX.projects.length + TEAM_TOTAL) + '</b> 件起（含 ' + TEAM_TOTAL + ' 件团队作品与访客投稿），全部参与每周热度榜排名。</p>' +
       '</header>' +
 
       '<section class="pm-week" id="pmWeekly" aria-labelledby="pmWeekTitle">' +
@@ -3049,9 +3051,9 @@ function buildProjectsPage() {
         '<div class="pm-tools" id="pmTools">' +
           '<div class="pm-src" role="group" aria-label="按作品来源筛选">' +
             '<span class="pm-tools-k">来源</span>' +
-            '<button type="button" class="pm-chip is-on" data-pm-src="all" aria-pressed="true">全部作品 <em id="pmSrcAllN">' + (MATRIX.projects.length + 5) + '</em></button>' +
+            '<button type="button" class="pm-chip is-on" data-pm-src="all" aria-pressed="true">全部作品 <em id="pmSrcAllN">' + (MATRIX.projects.length + TEAM_TOTAL) + '</em></button>' +
             '<button type="button" class="pm-chip" data-pm-src="matrix" aria-pressed="false">多元项目 <em>' + MATRIX.projects.length + '</em></button>' +
-            '<button type="button" class="pm-chip" data-pm-src="team" aria-pressed="false">团队作品 <em>5</em></button>' +
+            '<button type="button" class="pm-chip" data-pm-src="team" aria-pressed="false">团队作品 <em>' + TEAM_TOTAL + '</em></button>' +
             '<button type="button" class="pm-chip" data-pm-src="guest" aria-pressed="false">用户投稿 <em id="pmGuestN">0</em></button>' +
           '</div>' +
           '<div class="pm-sort-wrap"><span class="pm-tools-k">排序</span>' +
@@ -3083,7 +3085,7 @@ function buildProjectsPage() {
         '<div class="pm-sec-head">' +
           '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Downloads</p>' +
           '<h2 id="pmDlTitle">下载中心 · 源码包、Dify DSL 与手机 App</h2>' +
-          '<p class="sec-desc">共 ' + allDl.length + ' 个文件：前端与 Python 源码 ZIP、2 份可导入 Dify 的 DSL 文件、' + appCount + ' 个手机 App 的单文件 HTML 与完整安装包 ZIP。全部为静态文件，下载后离线可用。</p>' +
+          '<p class="sec-desc">共 ' + allDl.length + ' 个文件：前端与 Python 源码 ZIP、' + dslCount + ' 份可导入 Dify 的 DSL 文件、' + appCount + ' 个手机 App 的单文件 HTML 与完整安装包 ZIP。全部为静态文件，下载后离线可用。</p>' +
         '</div>' +
         '<ul class="pm-dl-list">' + dlList + '</ul>' +
         '<p class="pm-note">源码包内均含 README 与运行步骤：前端执行 <code>npm install &amp;&amp; npm run dev</code>，Python 执行 <code>pip install -r requirements.txt</code> 后按说明启动；Dify DSL 在 Dify 控制台「工作室 → 导入 DSL 文件」导入，再选择自己的知识库与模型。</p>' +
@@ -3093,7 +3095,7 @@ function buildProjectsPage() {
         '<div class="pm-sec-head">' +
           '<p class="eyebrow"><span class="dot" aria-hidden="true"></span>Install to Phone</p>' +
           '<h2 id="pmInstallTitle">把手机 App 装到桌面，像原生应用一样打开</h2>' +
-          '<p class="sec-desc">三个手机 App 都是 PWA：不需要应用商店，不用注册，数据只保存在你自己的手机浏览器里。下面三种方式任选。</p>' +
+          '<p class="sec-desc">' + appCount + ' 个手机 App 都是 PWA：不需要应用商店，不用注册，数据只保存在你自己的手机浏览器里。下面三种方式任选。</p>' +
         '</div>' +
         '<ol class="pm-install-grid">' +
           '<li class="pm-install-card">' +
@@ -3124,7 +3126,7 @@ function buildProjectsPage() {
               '<li>需要自己部署时，下载「完整安装包 ZIP」：解压后含 <code>index.html</code>、<code>manifest.webmanifest</code> 与图标。</li>' +
               '<li>把解压后的文件夹放到任意静态空间，即可通过链接访问与安装。</li>' +
             '</ol>' +
-            '<p class="pm-note">所有 App 都不依赖服务器：记账、习惯与倒数日的数据保存在浏览器 localStorage。</p>' +
+            '<p class="pm-note">所有 App 都不依赖服务器：记账、习惯、倒数日与专注番茄钟的数据保存在浏览器 localStorage。</p>' +
           '</li>' +
         '</ol>' +
       '</section>' +
@@ -3138,7 +3140,7 @@ function buildProjectsPage() {
     name: '项目矩阵 · ' + SITE_NAME,
     url: SITE_URL + '/projects.html',
     inLanguage: 'zh-CN',
-    description: 'LinkSeep Team 项目矩阵：Vue 3 / React 18 / Next.js 15、Python FastAPI 与 pandas、Dify 工作流与可安装到手机的应用。',
+    description: 'LinkSeep Team 项目矩阵：Vue 3 / React 18 / Next.js 15 / Astro、Python FastAPI 与 pandas、Dify 知识库客服 / 内容审核 / 会议纪要工作流与可安装到手机的应用。',
     mainEntity: {
       '@type': 'ItemList',
       numberOfItems: MATRIX.projects.length,
@@ -3155,7 +3157,7 @@ function buildProjectsPage() {
 
   return shell({
     title: '全部项目与作品 · Vue / React / Next / Python / Dify / 手机 App',
-    desc: 'LinkSeep 全部项目与作品：Vue 3、React 18、Next.js 15 前端项目，Python FastAPI 与 pandas 项目，Dify 知识库客服与内容审核工作流，可安装到手机离线使用的 App，以及团队精选与用户投稿作品；按每周收藏、点赞、下载量与浏览量排出本周热度榜，前 10 名进入展厅，所有作品可在线体验与下载。',
+    desc: 'LinkSeep 全部项目与作品：Vue 3、React 18、Next.js 15、Astro 前端项目，Python FastAPI 与 pandas 项目，Dify 知识库客服 / 内容审核 / 会议纪要工作流，可安装到手机离线使用的 App，以及团队作品与用户投稿作品；按每周收藏、点赞、下载量与浏览量排出本周热度榜，前 10 名进入展厅，所有作品可在线体验与下载。',
     active: 'projects',
     bodyClass: 'page-projects',
     main,

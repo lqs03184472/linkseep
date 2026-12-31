@@ -2,7 +2,7 @@
    LinkSeep · 全部项目与作品页交互（projects.html）
    ---------------------------------------------------------
    数据来源：
-     · window.LS_PROJECT_MATRIX（projects-more.js）→ 10 个多元项目（服务端已渲染卡片）
+     · window.LS_PROJECT_MATRIX（projects-more.js）→ 15 个多元项目（服务端已渲染卡片）
      · window.LSRanking（ranking.js）→ 团队作品 / 用户投稿 / 本周热度榜 / 互动统计
    功能：
      · 方向筛选（全部 / 前端框架 / Python / Dify 工作流 / 移动应用）
@@ -27,9 +27,9 @@
 
   var CAT_NOTE = {
     all: '全部作品：包含 ' + projects.length + ' 个多元项目、团队精选作品与访客投稿，按本周热度实时排序。',
-    frontend: '前端框架项目：Vue 3、React 18 与 Next.js 15，每个都附带可运行的在线 Demo 或静态预览与可下载源码包。',
-    python: 'Python 项目：FastAPI 业务接口与 pandas 数据自动化，源码包内含可运行代码、示例数据与说明文档。',
-    dify: 'Dify 工作流项目：知识库客服与内容合规审核，提供可在 Dify 控制台导入的 DSL 文件（.yml）。',
+    frontend: '前端框架项目：Vue 3、React 18、Next.js 15 与 Astro，每个都附带可运行的在线 Demo 或静态预览与可下载源码包。',
+    python: 'Python 项目：FastAPI 业务接口、pandas 销售报表与表格体检，源码包内含可运行代码、示例数据与说明文档。',
+    dify: 'Dify 工作流项目：知识库客服、内容合规审核与会议纪要助手，提供可在 Dify 控制台导入的 DSL 文件（.yml）。',
     mobile: '移动应用：可直接在手机浏览器打开、添加到主屏幕离线使用的 PWA，也支持下载单文件 HTML 或完整 ZIP。'
   };
 

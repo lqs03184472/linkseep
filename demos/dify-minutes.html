@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会议纪要助手 · Dify 工作流交互演示</title>
+<style>
+  :root{--c:#8b6dff;--c-dark:#6b4cf0;--bg:#f4f3fb;--surf:#fff;--ink:#1b1735;--text:#3c3759;--muted:#716c8f;--line:#e4e1f4;--ok:#12a26b;--warn:#d97706;--shadow:0 12px 28px rgba(60,40,140,.09)}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button,textarea{font:inherit}
+  button{cursor:pointer}
+  .dm{max-width:1180px;margin:0 auto;padding:18px 16px 36px}
+  .dm-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .dm-brand{display:flex;align-items:center;gap:10px}
+  .dm-logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#a78bfa,#6b4cf0);display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:0 8px 18px rgba(107,76,240,.28)}
+  .dm-brand h1{margin:0;font-size:17px;color:var(--ink)}
+  .dm-brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+  .dm-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .dm-btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--text);font-weight:600;font-size:13px}
+  .dm-btn:hover{border-color:var(--c);color:var(--c-dark)}
+  .dm-btn.primary{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 8px 18px rgba(107,76,240,.24)}
+  .dm-btn.primary:hover{background:var(--c-dark);border-color:var(--c-dark);color:#fff}
+  .dm-btn:disabled{opacity:.6;cursor:wait}
+  .dm-flow{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:14px;box-shadow:var(--shadow)}
+  .dm-flow-t{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin-bottom:10px}
+  .dm-flow-t b{color:var(--ink);font-size:12.5px}
+  .dm-nodes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .dm-node{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:11px;border:1px solid var(--line);background:#faf9ff;font-size:12px;color:var(--text);transition:all .2s}
+  .dm-node i{width:22px;height:22px;border-radius:7px;background:#ece8fd;color:var(--c-dark);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;flex:none}
+  .dm-node b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dm-node.is-run{border-color:var(--c);background:#f1eeff;color:var(--ink);box-shadow:0 6px 14px rgba(107,76,240,.12)}
+  .dm-node.is-run i{background:var(--c);color:#fff}
+  .dm-layout{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px;align-items:start}
+  .dm-card{background:var(--surf);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .dm-card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink)}
+  .dm-card-h small{font-weight:500;color:var(--muted);font-size:11px}
+  .dm-in{padding:12px 14px}
+  .dm-in label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  #dmInput{width:100%;min-height:260px;border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:#fbfaff;color:var(--ink);font:13px/1.75 inherit;resize:vertical;outline:none}
+  #dmInput:focus{border-color:var(--c);box-shadow:0 0 0 3px rgba(139,109,255,.13)}
+  .dm-tip{font-size:11.5px;color:var(--muted);margin:8px 0 0}
+  .dm-out{padding:14px}
+  .dm-placeholder{font-size:12.5px;color:var(--muted);text-align:center;padding:34px 10px;border:1px dashed #d8d3ef;border-radius:12px}
+  .dm-sum{padding:12px 14px;border-radius:13px;background:linear-gradient(135deg,#f3efff,#eef7ff);border:1px solid #e0d8ff;margin-bottom:12px}
+  .dm-sum h3{margin:0 0 7px;font-size:12px;letter-spacing:.06em;color:var(--c-dark)}
+  .dm-sum ul{margin:0;padding-left:18px;font-size:13px;color:var(--ink)}
+  .dm-sum li{margin:3px 0}
+  .dm-sec{margin-bottom:12px}
+  .dm-sec h3{margin:0 0 7px;font-size:12px;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .dm-sec h3 em{font-style:normal;font-size:10.5px;padding:1px 7px;border-radius:99px;background:#efeaff;color:var(--c-dark);font-weight:700}
+  .dm-dec{display:flex;gap:8px;padding:8px 10px;border-radius:10px;background:#fbfaff;border:1px solid var(--line);font-size:12.5px;margin-bottom:6px}
+  .dm-dec i{font-style:normal;flex:none;color:var(--ok);font-weight:800}
+  .dm-dec.risk i{color:var(--warn)}
+  .dm-table{width:100%;border-collapse:collapse;font-size:12.5px;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .dm-table th{background:#f7f5ff;color:var(--muted);font-size:11px;text-align:left;padding:7px 9px;letter-spacing:.03em}
+  .dm-table td{padding:8px 9px;border-top:1px solid var(--line);color:var(--ink)}
+  .dm-owner{display:inline-flex;align-items:center;gap:5px;font-weight:700}
+  .dm-owner i{width:21px;height:21px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#6b4cf0);color:#fff;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800}
+  .dm-due{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#fff4e5;color:#9a5b06;font-weight:700;white-space:nowrap}
+  .dm-md{margin:0;padding:12px 14px;background:#160f2e;color:#d6ccff;font:11.5px/1.7 Consolas,"Courier New",monospace;overflow:auto;max-height:190px;white-space:pre-wrap}
+  .dm-status{margin:10px 0 0;font-size:12px;color:var(--muted)}
+  @media(max-width:960px){.dm-layout{grid-template-columns:1fr}.dm-nodes{grid-template-columns:repeat(2,1fr)}.dm-node:last-child{grid-column:1 / -1}}
+</style>
+</head>
+<body>
+<main class="dm">
+  <header class="dm-top">
+    <div class="dm-brand">
+      <div class="dm-logo" aria-hidden="true">M</div>
+      <div><h1>会议纪要助手</h1><p>Dify Workflow 交互演示 · 浏览器内模拟节点运行</p></div>
+    </div>
+    <div class="dm-actions">
+      <button type="button" class="dm-btn" id="dmSample">载入示例</button>
+      <button type="button" class="dm-btn primary" id="dmRun">运行工作流</button>
+    </div>
+  </header>
+
+  <section class="dm-flow" aria-label="工作流节点">
+    <div class="dm-flow-t"><b>工作流 · 会议纪要生成</b><span>开始 → 参数提取 → 摘要 → 决议与行动项 → 输出</span></div>
+    <div class="dm-nodes">
+      <div class="dm-node" data-node="start"><i>1</i><b>开始</b></div>
+      <div class="dm-node" data-node="extract"><i>2</i><b>参数提取</b></div>
+      <div class="dm-node" data-node="summary"><i>3</i><b>分段摘要</b></div>
+      <div class="dm-node" data-node="actions"><i>4</i><b>决议与行动项</b></div>
+      <div class="dm-node" data-node="output"><i>5</i><b>汇总输出</b></div>
+    </div>
+  </section>
+
+  <div class="dm-layout">
+    <section class="dm-card" aria-label="会议转写输入">
+      <div class="dm-card-h">会议转写 <small>编辑后重新运行即可看到新结果</small></div>
+      <div class="dm-in">
+        <label for="dmInput">把会议转写或速记粘贴到这里</label>
+        <textarea id="dmInput" spellcheck="false"></textarea>
+        <p class="dm-tip">演示规则：包含「XX负责…」的句子会进入行动项表；包含「决定 / 一致认为」的句子进入决议；包含「没有确定 / 待确认」的句子进入风险提示。</p>
+      </div>
+    </section>
+
+    <div>
+      <section class="dm-card" style="margin-bottom:14px" aria-label="生成的会议纪要">
+        <div class="dm-card-h">生成的会议纪要 <small id="dmMeta">尚未运行</small></div>
+        <div class="dm-out" id="dmOut">
+          <div class="dm-placeholder">点击右上角「运行工作流」，纪要会出现在这里。转写文档不会离开当前浏览器。</div>
+        </div>
+      </section>
+      <section class="dm-card" aria-label="Markdown 输出">
+        <div class="dm-card-h">Markdown 输出 <small>可直接粘贴到群里</small></div>
+        <pre class="dm-md" id="dmMd">（运行后生成）</pre>
+      </section>
+    </div>
+  </div>
+  <p class="dm-status" id="dmStatus" role="status">示例转写已准备好：点击「运行工作流」查看 5 个节点的处理结果。</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var SAMPLE = [
+    '【产品周会 · 2026-12-31】',
+    '主题：新版发布节奏与增长实验',
+    '主持人：今天主要对齐新版发布节奏，并确认春节活动的分工。',
+    '林可负责在 1 月 7 日前完成落地页文案定稿。',
+    '阿澈负责本周五前排查支付流程失败率偏高的问题。',
+    '小满负责 1 月 5 日前提交春节活动方案。',
+    '我们决定新版先在小范围灰度一周，再根据数据决定是否全量发布。',
+    '大家一致认为支付失败率是当前最高优先级。',
+    '数据埋点的统计口径还没有确定，需要下周再确认。'
+  ].join('\n');
+  var input = document.getElementById('dmInput');
+  var out = document.getElementById('dmOut');
+  var statusEl = document.getElementById('dmStatus');
+  var metaEl = document.getElementById('dmMeta');
+  var mdEl = document.getElementById('dmMd');
+  var nodes = Array.prototype.slice.call(document.querySelectorAll('.dm-node'));
+  var running = false;
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function cleanLine(s) {
+    return String(s).replace(/^[\s\-•\d.、]+/, '').trim();
+  }
+  function normalizeDue(d) {
+    if (!d) return '';
+    return d.replace(/\s+/g, ' ').replace(/前$/, '').trim();
+  }
+  function parse(text) {
+    var lines = text.split(/\r?\n/).map(cleanLine).filter(Boolean);
+    var title = '会议纪要', date = '', topic = '', actions = [], decisions = [], risks = [];
+    var people = [];
+    lines.forEach(function (line) {
+      var mTitle = /^主题[:：]\s*(.*)$/.exec(line);
+      if (mTitle) { topic = mTitle[1].trim(); return; }
+      var mDate = /(\d{4})[-\/年.](\d{1,2})[-\/月.](\d{1,2})/.exec(line);
+      if (mDate && !date) date = mDate[1] + '-' + ('0' + mDate[2]).slice(-2) + '-' + ('0' + mDate[3]).slice(-2);
+      if (/^【.*】$/.test(line)) return;
+      if (/^主持人[:：]/.test(line)) { if (people.indexOf('主持人') < 0) people.push('主持人'); return; }
+      var mAct = /^(.{1,8}?)(?:负责|跟进)(.*)$/.exec(line);
+      if (mAct && mAct[2].replace(/[\s。；;]/g, '').length >= 2) {
+        var owner = mAct[1].replace(/^由/, '').trim();
+        var rest = mAct[2];
+        var due = '';
+        var mDue = /(在\s*)?(\d{1,2}\s*月\s*\d{1,2}\s*日前?|本周[一二三四五六日天]前?|下周[一二三四五六日天]前?|\d{4}[-\/]\d{1,2}[-\/]\d{1,2}前?)/.exec(rest);
+        if (mDue) { due = normalizeDue(mDue[2]); rest = rest.replace(mDue[0], ''); }
+        var task = rest.replace(/^[在\s]+/, '').replace(/^前\s*/, '').replace(/[。；;]+$/, '').trim();
+        if (task) {
+          actions.push({ owner: owner, task: task, due: due || '未指定' });
+          if (people.indexOf(owner) < 0) people.push(owner);
+        }
+        return;
+      }
+      if (/(没有|还没|尚未)(确定|定)|待确认|需要再确认|再确认/.test(line)) { risks.push(line.replace(/[。；;]+$/, '')); return; }
+      if (/决定|确定|一致认为|结论/.test(line)) { decisions.push(line.replace(/[。；;]+$/, '')); return; }
+      if (!topic && line.length >= 6 && line.length <= 30 && !/[:：]/.test(line)) { topic = line; return; }
+    });
+    if (!topic) topic = '未命名会议';
+    var participants = people.filter(function (p, i) { return people.indexOf(p) === i; });
+    var summary = [];
+    summary.push('本次会议围绕「' + topic + '」展开' + (date ? '（' + date + '）' : '') + '，共识别 ' + Math.max(1, participants.length) + ' 位参与者，形成 ' + decisions.length + ' 条决议与 ' + actions.length + ' 项行动项。');
+    if (decisions.length) summary.push('会议决定：' + decisions[0]);
+    if (risks.length) summary.push('待确认：' + risks[0] + '。');
+    else if (actions.length) summary.push('下一步：' + actions[0].owner + ' 将在 ' + actions[0].due + ' 前' + actions[0].task + '。');
+    else summary.push('本次会议以信息同步为主，暂无需要跟进的风险项。');
+    return { title: title, date: date, topic: topic, participants: participants, summary: summary, decisions: decisions, risks: risks, actions: actions };
+  }
+  function render(r) {
+    out.innerHTML = '';
+    var sum = el('div', 'dm-sum');
+    sum.appendChild(el('h3', '', '核心摘要 · 三句话'));
+    var ul = el('ul');
+    r.summary.forEach(function (s) { ul.appendChild(el('li', '', s)); });
+    sum.appendChild(ul);
+    out.appendChild(sum);
+    var decWrap = el('div', 'dm-sec');
+    var dh = el('h3', '', '关键决议 ');
+    dh.appendChild(el('em', '', String(r.decisions.length) + ' 条'));
+    decWrap.appendChild(dh);
+    if (!r.decisions.length) decWrap.appendChild(el('div', 'dm-dec', '本次会议暂未识别到明确决议。'));
+    r.decisions.forEach(function (d) {
+      var row = el('div', 'dm-dec');
+      row.appendChild(el('i', '', '✓'));
+      row.appendChild(el('span', '', d));
+      decWrap.appendChild(row);
+    });
+    out.appendChild(decWrap);
+    var riskWrap = el('div', 'dm-sec');
+    var rh = el('h3', '', '待确认与风险 ');
+    rh.appendChild(el('em', '', String(r.risks.length) + ' 条'));
+    riskWrap.appendChild(rh);
+    if (!r.risks.length) riskWrap.appendChild(el('div', 'dm-dec risk', '没有识别到待确认事项。'));
+    r.risks.forEach(function (t) {
+      var row = el('div', 'dm-dec risk');
+      row.appendChild(el('i', '', '!'));
+      row.appendChild(el('span', '', t));
+      riskWrap.appendChild(row);
+    });
+    out.appendChild(riskWrap);
+    var actWrap = el('div', 'dm-sec');
+    var ah = el('h3', '', '行动项 ');
+    ah.appendChild(el('em', '', String(r.actions.length) + ' 项'));
+    actWrap.appendChild(ah);
+    if (!r.actions.length) {
+      actWrap.appendChild(el('div', 'dm-dec', '未识别到「XX负责…」格式的行动项。'));
+    } else {
+      var table = el('table', 'dm-table');
+      var thead = document.createElement('thead');
+      var trh = document.createElement('tr');
+      ['负责人', '事项', '截止'].forEach(function (h) { trh.appendChild(el('th', '', h)); });
+      thead.appendChild(trh);
+      table.appendChild(thead);
+      var tbody = document.createElement('tbody');
+      r.actions.forEach(function (a) {
+        var tr = document.createElement('tr');
+        var td1 = document.createElement('td');
+        var ow = el('span', 'dm-owner');
+        ow.appendChild(el('i', '', a.owner.slice(0, 1)));
+        ow.appendChild(el('span', '', a.owner));
+        td1.appendChild(ow);
+        tr.appendChild(td1);
+        tr.appendChild(el('td', '', a.task));
+        var td3 = document.createElement('td');
+        td3.appendChild(el('span', 'dm-due', a.due));
+        tr.appendChild(td3);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      actWrap.appendChild(table);
+    }
+    out.appendChild(actWrap);
+    var md = '# 会议纪要 · ' + r.topic + '\n';
+    if (r.date) md += '日期：' + r.date + '\n\n';
+    md += '## 核心摘要\n' + r.summary.map(function (s) { return '- ' + s; }).join('\n') + '\n\n';
+    md += '## 关键决议\n' + (r.decisions.length ? r.decisions.map(function (d) { return '- ' + d; }).join('\n') : '- 无') + '\n\n';
+    md += '## 行动项\n' + (r.actions.length ? '| 负责人 | 事项 | 截止 |\n| --- | --- | --- |\n' + r.actions.map(function (a) { return '| ' + a.owner + ' | ' + a.task + ' | ' + a.due + ' |'; }).join('\n') : '暂无') + '\n\n';
+    md += '## 待确认\n' + (r.risks.length ? r.risks.map(function (x) { return '- ' + x; }).join('\n') : '- 无') + '\n';
+    mdEl.textContent = md;
+    metaEl.textContent = (r.date ? r.date + ' · ' : '') + r.participants.length + ' 位参与者 · ' + r.actions.length + ' 项行动项';
+  }
+  function run() {
+    if (running) return;
+    var text = input.value.trim();
+    if (!text) {
+      statusEl.textContent = '请先粘贴一段会议转写，或点击「载入示例」。';
+      return;
+    }
+    running = true;
+    var btn = document.getElementById('dmRun');
+    btn.disabled = true;
+    btn.textContent = '运行中…';
+    nodes.forEach(function (n) { n.classList.remove('is-run'); });
+    out.innerHTML = '<div class="dm-placeholder">工作流运行中：正在解析转写、提取行动项并生成纪要…</div>';
+    metaEl.textContent = '运行中…';
+    var result = parse(text);
+    var done = 0;
+    nodes.forEach(function (n, i) {
+      setTimeout(function () {
+        n.classList.add('is-run');
+        done += 1;
+        if (done === nodes.length) {
+          render(result);
+          running = false;
+          btn.disabled = false;
+          btn.textContent = '运行工作流';
+          metaEl.textContent = (result.date ? result.date + ' · ' : '') + result.participants.length + ' 位参与者 · ' + result.actions.length + ' 项行动项';
+          statusEl.textContent = '工作流已完成：5 个节点 · 识别 ' + result.decisions.length + ' 条决议、' + result.actions.length + ' 项行动项、' + result.risks.length + ' 条待确认。';
+          setTimeout(function () {}, 0);
+        }
+      }, 110 * (i + 1));
+    });
+  }
+  document.getElementById('dmRun').addEventListener('click', run);
+  document.getElementById('dmSample').addEventListener('click', function () {
+    input.value = SAMPLE;
+    statusEl.textContent = '已载入示例会议转写，点击「运行工作流」查看结果。';
+  });
+  input.value = SAMPLE;
+})();
+</script>
+</body>
+</html>
