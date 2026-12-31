@@ -3709,6 +3709,7 @@ html[data-theme="light"] .gx-favside-count{color:#b31b38}
   border-radius:22px;padding:26px 26px 22px;
   box-shadow:0 28px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.06);
   color:#eef2f8;
+  max-height:calc(100vh - 28px);overflow-y:auto;overscroll-behavior:contain;
 }
 html[data-theme="light"] .auth-card{
   background:#ffffff;background-image:none;border-color:rgba(18,44,82,.22);
@@ -3769,7 +3770,13 @@ html[data-theme="light"] .auth-profile{background:#f3f7fc;border-color:rgba(18,4
 .auth-menu-links{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
 .auth-nick-form{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
 .auth-nick-row{display:flex;gap:8px}
+.auth-nick-row input{flex:1 1 auto;min-width:0}
 .auth-nick-row .btn{flex:none}
+.auth-email-form{margin-top:2px;padding-top:12px;border-top:1px solid rgba(160,190,230,.18)}
+.auth-email-form[hidden]{display:none}
+html[data-theme="light"] .auth-email-form{border-top-color:rgba(18,44,82,.12)}
+.auth-email-hint{margin:0;font-size:12px;line-height:1.6;color:#b7c3d4;word-break:break-word}
+html[data-theme="light"] .auth-email-hint{color:#42546d}
 .auth-sync{width:100%;justify-content:center;margin-bottom:10px}
 .auth-logout{width:100%;justify-content:center}
 

@@ -10,7 +10,7 @@
      4. /api/projects/:id     查询 / 删除托管项目
      5. /api/works            云端发布作品元数据（让所有访客都能看到并在线打开 Demo）
      6. /p/<id>/...           托管项目预览（CORS、SPA 回退、正确 MIME；可配独立预览域名）
-     7. /api/auth/*           云端账号：注册 / 登录 / 会话校验 / 退出 / 修改昵称（scrypt 哈希 + 随机 token）
+     7. /api/auth/*           云端账号：注册 / 登录 / 会话校验 / 退出 / 修改昵称 / 绑定或换绑邮箱（scrypt 哈希 + 随机 token）
    安全防护：
      · 全站安全响应头（CSP / X-Frame-Options / nosniff / Referrer-Policy / Permissions-Policy / HSTS）
      · 预览内容强制 CSP sandbox（无 allow-same-origin），直接打开用户上传页面也无法读取本站登录态
@@ -645,6 +645,58 @@ function createApp(env, deps) {
       return;
     }
 
+    /* 绑定 / 换绑邮箱：需要已登录会话 + 当前密码确认；无邮件服务，因此不做邮件验证码 */
+    if (pathname === '/api/auth/email' && method === 'POST') {
+      try {
+        const s = await sessionOf(req);
+        if (!s) { fail(res, 401, '登录状态已失效，请重新登录。', 'UNAUTHENTICATED'); return; }
+        const jb = await readJsonBody(req, 4 * 1024);
+        if (jb.error) { fail(res, jb.error.status, jb.error.error, jb.error.code); return; }
+        const raw = jb.data;
+        const ev = validateEmail(raw.email);
+        if (!ev.ok) { fail(res, 400, ev.error, 'BAD_EMAIL', ev.field); return; }
+        const password = String(raw.password == null ? '' : raw.password);
+        if (!password) { fail(res, 400, '请输入当前登录密码以确认身份。', 'BAD_INPUT', 'password'); return; }
+        const currentEmail = normalizeEmail(s.user.email);
+        if (currentEmail && currentEmail === ev.email) {
+          fail(res, 400, '新邮箱与当前邮箱相同，无需修改。', 'EMAIL_SAME', 'email');
+          return;
+        }
+        const acctKey = ip + '|' + s.user.username;
+        if (!loginIpFail.check(ip) || !loginAcctFail.check(acctKey)) {
+          fail(res, 429, '尝试次数过多，请稍后再试。', 'RATE_LIMITED');
+          return;
+        }
+        const passOk = await verifyPassword(password, s.user.passwordHash);
+        if (!passOk) {
+          loginIpFail.hit(ip);
+          loginAcctFail.hit(acctKey);
+          fail(res, 403, '当前密码不正确，请重新输入。', 'BAD_PASSWORD', 'password');
+          return;
+        }
+        loginAcctFail.reset(acctKey);
+        const taken = await authStore.findByEmail(ev.email);
+        if (taken && taken.username !== s.user.username) {
+          fail(res, 409, '邮箱「' + ev.email + '」已被其他账号使用，请换一个邮箱。', 'EMAIL_TAKEN', 'email');
+          return;
+        }
+        const out = await authStore.updateEmail(s.user.username, ev.email);
+        if (!out || !out.ok) {
+          if (out && out.error === 'EMAIL_TAKEN') {
+            fail(res, 409, '邮箱「' + ev.email + '」已被其他账号使用，请换一个邮箱。', 'EMAIL_TAKEN', 'email');
+          } else {
+            fail(res, 404, '账号不存在。', 'NOT_FOUND');
+          }
+          return;
+        }
+        json(res, 200, { ok: true, user: publicUser(out.user) });
+      } catch (e) {
+        console.error('[cloud] 修改邮箱失败:', e && e.message || e);
+        fail(res, 503, '账号服务暂时不可用，请稍后重试。', 'AUTH_UNAVAILABLE');
+      }
+      return;
+    }
+
     /* 管理接口：用 UPLOAD_TOKEN 保护；未配置口令时直接禁用 */
     if (pathname === '/api/auth/admin/users' && method === 'GET') {
       if (!config.uploadToken) { fail(res, 403, '未配置管理口令，管理接口已禁用。', 'ADMIN_DISABLED'); return; }
@@ -674,7 +726,7 @@ function createApp(env, deps) {
       return;
     }
 
-    if (['/api/auth/register', '/api/auth/login', '/api/auth/me', '/api/auth/logout', '/api/auth/name', '/api/auth/admin/users'].indexOf(pathname) >= 0 || bm) {
+    if (['/api/auth/register', '/api/auth/login', '/api/auth/me', '/api/auth/logout', '/api/auth/name', '/api/auth/email', '/api/auth/admin/users'].indexOf(pathname) >= 0 || bm) {
       fail(res, 405, '不支持的请求方法。', 'METHOD_NOT_ALLOWED');
       return;
     }

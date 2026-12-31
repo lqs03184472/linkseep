@@ -198,6 +198,19 @@ class LocalAuthStore {
     this._save();
     return this._pub(u);
   }
+  async updateEmail(username, email) {
+    const key = normalizeUsername(username);
+    const u = this._data.users[key];
+    if (!u) return { ok: false, error: 'NOT_FOUND' };
+    const next = normalizeEmail(email);
+    if (!next) return { ok: false, error: 'BAD_EMAIL' };
+    if (Object.values(this._data.users).some((x) => x.username !== key && x.email && normalizeEmail(x.email) === next)) {
+      return { ok: false, error: 'EMAIL_TAKEN' };
+    }
+    u.email = next;
+    this._save();
+    return { ok: true, user: this._pub(u) };
+  }
   async setBlocked(username, blocked) {
     const u = this._data.users[normalizeUsername(username)];
     if (!u) return null;
@@ -396,6 +409,23 @@ class NeonAuthStore {
       [normalizeUsername(username), name]
     );
     return rows && rows[0] ? this._pub(this._user(rows[0])) : null;
+  }
+  async updateEmail(username, email) {
+    await this.ensure();
+    const next = normalizeEmail(email);
+    if (!next) return { ok: false, error: 'BAD_EMAIL' };
+    try {
+      const rows = await this._run(
+        'UPDATE public.ls_users SET email = $2 WHERE username = $1 RETURNING username, name, email, created_at, last_login_at, blocked',
+        [normalizeUsername(username), next]
+      );
+      if (!rows || !rows[0]) return { ok: false, error: 'NOT_FOUND' };
+      return { ok: true, user: this._pub(this._user(rows[0])) };
+    } catch (e) {
+      const constraint = String((e && (e.constraint || e.message)) || '');
+      if (e && (e.code === '23505' || /duplicate key|unique/i.test(constraint))) return { ok: false, error: 'EMAIL_TAKEN' };
+      throw e;
+    }
   }
   async setBlocked(username, blocked) {
     await this.ensure();

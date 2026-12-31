@@ -3,7 +3,7 @@
    ---------------------------------------------------------
    · 登录方式：邮箱 + 密码；注册需要 用户名 + 邮箱 + 密码 + 确认密码（昵称默认取用户名，可在「我的账号」修改）
    · 云端模式：检测到同源 /api/health（LinkSeep Cloud 后端）时，注册 / 登录 / 会话校验 /
-     修改昵称 / 退出走 /api/auth/*，账号保存在服务端（Neon 或本地文件），密码只在服务端
+     修改昵称 / 绑定或换绑邮箱 / 退出走 /api/auth/*，账号保存在服务端（Neon 或本地文件），密码只在服务端
      以 scrypt 加盐哈希保存；浏览器 localStorage 仅保存随机会话 token 与公开资料快照
    · 本地模式：无后端（file:// 或纯静态托管）时回退到本机账号，保存在
      localStorage['linkseep.auth.users.v1']，仅适合离线演示，换设备需重新注册
@@ -490,6 +490,49 @@
     });
   }
 
+  function cloudChangeEmail(email, password) {
+    var eErr = emailError(email);
+    if (eErr) return Promise.resolve({ ok: false, error: eErr, field: 'email' });
+    var pass = String(password == null ? '' : password);
+    if (!pass) return Promise.resolve({ ok: false, error: '请输入当前登录密码以确认身份。', field: 'password' });
+    if (!cloud.token) return Promise.resolve({ ok: false, error: '请先登录后再修改邮箱。' });
+    return cloudRequest('/api/auth/email', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + cloud.token },
+      body: { email: normEmail(email), password: pass }
+    }, 10000).then(function (res) {
+      var d = res.data || {};
+      if (res.ok && d.ok && d.user) {
+        var u = normCloudUser(d.user);
+        if (u) {
+          cloud.user = u;
+          saveCloudSnap(cloud.token, u, cloud.until);
+          emit('ls-auth-change', { action: 'email', user: pubCloud(u) });
+          return { ok: true, user: pubCloud(u) };
+        }
+      }
+      if (res.status === 401) {
+        wipeCloudSession();
+        emit('ls-auth-change', { action: 'logout' });
+        return { ok: false, error: '登录状态已失效，请重新登录。', code: 'UNAUTHENTICATED' };
+      }
+      return { ok: false, error: d.error || '保存邮箱失败，请稍后重试。', field: d.field, code: d.code };
+    }).catch(function () {
+      return { ok: false, error: '无法连接云端服务，请检查网络后重试。', code: 'NETWORK' };
+    });
+  }
+
+  function changeEmail(email, password) {
+    if (isHttp) {
+      return cloudReady.then(function () {
+        var cur = current();
+        if (cloud.available && cloud.token && cur && cur.cloud) return cloudChangeEmail(email, password);
+        return { ok: false, error: '只有已同步到云端的账号才能在这里绑定或换绑邮箱。', code: 'LOCAL_ONLY' };
+      });
+    }
+    return Promise.resolve({ ok: false, error: '本机账号暂不支持修改邮箱，请先同步到云端。', code: 'LOCAL_ONLY' });
+  }
+
   /* ---------- 对外账号 API（HTTP(S) 环境等待云端探测结果后再决定云端或本地） ---------- */
   function login(opts) {
     if (isHttp) return cloudReady.then(function () { return cloud.available ? cloudLogin(opts) : localLogin(opts); });
@@ -620,6 +663,7 @@
     listUsers: listUsers,
     setBlocked: setBlocked,
     changeName: changeName,
+    changeEmail: changeEmail,
     isCloud: function () { return cloud.available; },
     cloudMode: function () { return cloud.available ? 'cloud' : (cloud.checked ? 'local' : 'checking'); },
     ready: cloudReady,
@@ -689,6 +733,14 @@
             '<label for="authNickEdit">修改昵称</label>' +
             '<div class="auth-nick-row"><input id="authNickEdit" type="text" maxlength="16"><button type="submit" class="btn btn-ghost btn-sm">保存</button></div>' +
             '<p class="auth-msg" id="authMenuMsg" role="status" aria-live="polite"></p>' +
+          '</form>' +
+          '<form class="auth-nick-form auth-email-form" id="authEmailForm" novalidate hidden>' +
+            '<label for="authEmailEdit" id="authEmailEditLabel">绑定邮箱</label>' +
+            '<div class="auth-nick-row"><input id="authEmailEdit" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com"></div>' +
+            '<label for="authEmailPass">当前密码</label>' +
+            '<div class="auth-nick-row"><input id="authEmailPass" type="password" maxlength="64" autocomplete="current-password" placeholder="输入当前登录密码"><button type="submit" class="btn btn-ghost btn-sm" id="authEmailSubmit">保存</button></div>' +
+            '<p class="auth-email-hint" id="authEmailHint"></p>' +
+            '<p class="auth-msg" id="authEmailMsg" role="status" aria-live="polite"></p>' +
           '</form>' +
           '<p class="auth-note" id="authCloudNote" hidden></p>' +
           '<button type="button" class="btn btn-ghost auth-sync" id="authSyncBtn" hidden>同步到云端（需重新输入密码）</button>' +
@@ -783,6 +835,7 @@
       var status = synced ? '云端账号 · 多设备可登录' : (cloud.available ? '本机账号 · 尚未同步到云端' : '本机账号 · 仅当前浏览器');
       var metaBits = ['@' + esc(cur.username)];
       if (cur.email) metaBits.push(esc(cur.email));
+      else if (synced) metaBits.push('未绑定邮箱');
       metaBits.push(status);
       document.getElementById('authProfileBox').innerHTML =
         '<span class="auth-avatar" aria-hidden="true">' + esc(cur.name.slice(0, 1)) + '</span>' +
@@ -803,11 +856,27 @@
         }
       }
       if (syncBtn) syncBtn.hidden = !(cloud.available && !cloud.token && localUser);
+      var emailForm = document.getElementById('authEmailForm');
+      if (emailForm) {
+        emailForm.hidden = !synced;
+        document.getElementById('authEmailEditLabel').textContent = cur.email
+          ? '换绑邮箱（当前 ' + cur.email + '）'
+          : '绑定邮箱';
+        document.getElementById('authEmailHint').textContent = cur.email
+          ? '输入新邮箱和当前密码即可换绑；换绑后原邮箱立即不能登录。本站暂未接入邮件验证，请填写常用邮箱。'
+          : '绑定后可用邮箱 + 密码在任意设备登录；请输入邮箱和当前密码。本站暂未接入邮件验证，请填写常用邮箱。';
+      }
     }
 
     function openMenu() {
       if (!current()) { openAuth('login'); return; }
       closeOtherDialogs(menu);
+      var emIn = document.getElementById('authEmailEdit');
+      var emPw = document.getElementById('authEmailPass');
+      var emMsg = document.getElementById('authEmailMsg');
+      if (emIn) emIn.value = '';
+      if (emPw) emPw.value = '';
+      if (emMsg) emMsg.textContent = '';
       paintMenu();
       if (!menu.open) { if (typeof menu.showModal === 'function') menu.showModal(); else menu.setAttribute('open', ''); }
     }
@@ -896,6 +965,41 @@
         m.textContent = '保存失败，请稍后重试。';
       });
     });
+    var emailSubmitting = false;
+    var emailFormEl = document.getElementById('authEmailForm');
+    if (emailFormEl) {
+      emailFormEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (emailSubmitting) return;
+        var emIn = document.getElementById('authEmailEdit');
+        var pwIn = document.getElementById('authEmailPass');
+        var btn = document.getElementById('authEmailSubmit');
+        var emMsg = document.getElementById('authEmailMsg');
+        emailSubmitting = true;
+        btn.disabled = true;
+        Promise.resolve(changeEmail(emIn.value, pwIn.value)).then(function (r) {
+          emailSubmitting = false;
+          btn.disabled = false;
+          if (!r || !r.ok) {
+            emMsg.textContent = (r && r.error) || '保存邮箱失败，请稍后重试。';
+            if (!current()) { menu.close(); paintHeader(); return; }
+            if (r && r.field === 'password') { try { pwIn.focus(); } catch (err) {} }
+            else if (r && r.field === 'email') { try { emIn.focus(); } catch (err) {} }
+            return;
+          }
+          emIn.value = '';
+          pwIn.value = '';
+          paintMenu();
+          emMsg.textContent = '邮箱已保存为 ' + r.user.email + '，下次请用新邮箱登录。';
+          toast('邮箱已更新：' + r.user.email);
+        }).catch(function () {
+          emailSubmitting = false;
+          btn.disabled = false;
+          emMsg.textContent = '保存邮箱失败，请稍后重试。';
+        });
+      });
+    }
+
     document.getElementById('authLogoutBtn').addEventListener('click', function () {
       logout();
       menu.close();
