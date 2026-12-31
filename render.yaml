@@ -8,6 +8,8 @@ services:
     runtime: node
     rootDir: server
     plan: free
+    # 新加坡节点：国内访问比默认 Oregon 快；服务创建后该值不可再改
+    region: singapore
     buildCommand: npm install
     startCommand: node index.js
     healthCheckPath: /api/health
