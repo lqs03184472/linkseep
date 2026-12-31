@@ -9,6 +9,13 @@
      4. /api/projects/:id     查询 / 删除托管项目
      5. /api/works            云端发布作品元数据（让所有访客都能看到并在线打开 Demo）
      6. /p/<id>/...           托管项目预览（CORS、SPA 回退、正确 MIME；可配独立预览域名）
+     7. /api/auth/*           云端账号：注册 / 登录 / 会话校验 / 退出 / 修改昵称（scrypt 哈希 + 随机 token）
+   安全防护：
+     · 全站安全响应头（CSP / X-Frame-Options / nosniff / Referrer-Policy / Permissions-Policy / HSTS）
+     · 预览内容强制 CSP sandbox（无 allow-same-origin），直接打开用户上传页面也无法读取本站登录态
+     · API 仅允许同源或 CORS_ORIGINS 白名单；登录 / 注册 / 上传 / 预览分维度限流
+     · 密码 scrypt（N=32768）加盐哈希；会话只在服务端保存 SHA-256 哈希；登录失败统一提示并计数锁定
+     · 限制请求头与请求体大小，设置请求超时；静态服务屏蔽 server / node_modules / 配置文件
    两种预览访问模式：
      · 路径模式（默认）：http://<站点>/p/<id>/
      · 独立预览子域名：设置 PREVIEW_ROOT_DOMAIN=preview.example.com +
@@ -43,8 +50,15 @@ const crypto = require('node:crypto');
 const { UploadError, safeRelPath, readZip, normalizeEntries } = require('./lib/zip');
 const { mimeOf, isAllowedExt } = require('./lib/mime');
 const { createStorage, createMetaStore, ID_RE } = require('./lib/storage');
+const {
+  createAuthStore, hashPassword, verifyPassword, burnPasswordCheck,
+  hashToken, newSessionToken, normalizeUsername,
+  validateUsername, validatePassword, validateDisplayName, cleanName
+} = require('./lib/auth');
 
 const MB = 1048576;
+const SITE_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+const PREVIEW_CSP = 'sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-pointer-lock';
 
 function toInt(v, d) {
   const n = parseInt(v, 10);
@@ -67,6 +81,17 @@ function loadConfig(env) {
     maxWorks: toInt(env.MAX_WORKS, 500),
     uploadToken: env.UPLOAD_TOKEN || '',
     rateUploads: toInt(env.RATE_LIMIT_UPLOADS, 30),
+    rateApi: toInt(env.RATE_LIMIT_API, 180),
+    rateApiRead: toInt(env.RATE_LIMIT_API_READ, 1800),
+    rateAuth: toInt(env.RATE_LIMIT_AUTH, 300),
+    rateRegister: toInt(env.RATE_LIMIT_REGISTER, 8),
+    rateLoginIp: toInt(env.RATE_LIMIT_LOGIN_IP, 30),
+    rateLoginAccount: toInt(env.RATE_LIMIT_LOGIN_ACCOUNT, 8),
+    rateSite: toInt(env.RATE_LIMIT_SITE, 3000),
+    ratePreview: toInt(env.RATE_LIMIT_PREVIEW, 3000),
+    maxUsers: toInt(env.MAX_USERS, 2000),
+    publicOrigin: String(env.PUBLIC_ORIGIN || '').replace(/\/+$/, ''),
+    corsOrigins: String(env.CORS_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean),
     trustProxy: env.TRUST_PROXY === '1',
     env
   };
@@ -79,42 +104,88 @@ function json(res, status, obj, headers) {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
     'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff'
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer'
   }, headers || {}));
   res.end(body);
 }
-function apiHeaders(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Ls-Token');
-  res.setHeader('Access-Control-Max-Age', '86400');
+function isHttps(req) {
+  return !!(req.socket && req.socket.encrypted) || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
 }
 function originOf(req) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || 'http';
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
   return proto + '://' + host;
 }
+function siteOrigin(req, config) {
+  return (config.publicOrigin || originOf(req)).replace(/\/+$/, '');
+}
+/* CORS 默认仅同源；跨源前端需在 CORS_ORIGINS 中显式列出（逗号分隔，或 *） */
+function apiHeaders(req, res, config) {
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Ls-Token');
+  res.setHeader('Access-Control-Max-Age', '600');
+  res.setHeader('Vary', 'Origin');
+  const origin = String(req.headers.origin || '').trim();
+  if (!origin) return;
+  const list = (config && config.corsOrigins) || [];
+  if (list.indexOf('*') >= 0) {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return;
+  }
+  const same = origin === originOf(req) || (config && config.publicOrigin && origin === config.publicOrigin);
+  if (same || list.indexOf(origin) >= 0) res.setHeader('Access-Control-Allow-Origin', origin);
+}
+function siteSecurityHeaders(req) {
+  const h = {
+    'Content-Security-Policy': SITE_CSP,
+    'X-Frame-Options': 'SAMEORIGIN',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()',
+    'Cross-Origin-Resource-Policy': 'same-origin'
+  };
+  if (isHttps(req)) h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+  return h;
+}
 function clientIp(req, config) {
   if (config.trustProxy) {
     const xf = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-    if (xf) return xf;
+    if (xf) return xf.slice(0, 64);
   }
   return (req.socket && req.socket.remoteAddress) || 'unknown';
 }
-function makeRateLimiter(limit, windowMs) {
+function makeLimiter(limit, windowMs) {
   const map = new Map();
-  return function (key) {
-    const now = Date.now();
-    let arr = map.get(key);
-    if (!arr) { arr = []; map.set(key, arr); }
+  function prune(key, now) {
+    const arr = map.get(key);
+    if (!arr) return null;
     while (arr.length && now - arr[0] > windowMs) arr.shift();
-    if (arr.length >= limit) return false;
-    arr.push(now);
-    if (map.size > 4000) {
-      for (const [k, v] of map) if (!v.length || now - v[v.length - 1] > windowMs) map.delete(k);
-    }
-    return true;
+    if (!arr.length) { map.delete(key); return null; }
+    return arr;
+  }
+  return {
+    hit(key) {
+      const now = Date.now();
+      const arr = prune(key, now) || [];
+      if (arr.length >= limit) return false;
+      arr.push(now);
+      map.set(key, arr);
+      if (map.size > 5000) {
+        for (const [k] of map) { if (!prune(k, now)) map.delete(k); }
+      }
+      return true;
+    },
+    check(key) {
+      const arr = prune(key, Date.now());
+      return !arr || arr.length < limit;
+    },
+    reset(key) { map.delete(key); }
   };
+}
+function makeRateLimiter(limit, windowMs) {
+  const l = makeLimiter(limit, windowMs);
+  return (key) => l.hit(key);
 }
 function safeEqual(a, b) {
   const ba = Buffer.from(String(a || ''));
@@ -122,12 +193,14 @@ function safeEqual(a, b) {
   if (ba.length !== bb.length) return false;
   try { return crypto.timingSafeEqual(ba, bb); } catch (e) { return false; }
 }
+function bearerToken(req) {
+  const m = /^Bearer\s+(.+)$/i.exec(String(req.headers.authorization || ''));
+  return m ? m[1].trim() : '';
+}
 function checkAuth(req, config) {
   if (!config.uploadToken) return true;
   const tok = String(req.headers['x-ls-token'] || '');
-  const auth = String(req.headers.authorization || '');
-  const m = /^Bearer\s+(.+)$/i.exec(auth);
-  const bearer = m ? m[1].trim() : '';
+  const bearer = bearerToken(req);
   return safeEqual(tok, config.uploadToken) || safeEqual(bearer, config.uploadToken);
 }
 
@@ -154,6 +227,26 @@ function readBody(req, maxBytes) {
     req.on('end', () => { if (!done) { done = true; resolve(Buffer.concat(chunks, total)); } });
     req.on('error', (e) => { if (!done) { done = true; reject(e); } });
   });
+}
+
+async function readJsonBody(req, maxBytes) {
+  const ct = String(req.headers['content-type'] || '');
+  if (!/^application\/json\b/i.test(ct)) {
+    return { error: { status: 415, code: 'BAD_CONTENT_TYPE', error: '请求需要使用 application/json' } };
+  }
+  let raw;
+  try { raw = await readBody(req, maxBytes); }
+  catch (e) {
+    if (e instanceof UploadError) return { error: { status: e.status || 400, code: e.code || 'BAD_REQUEST', error: e.message } };
+    throw e;
+  }
+  let data;
+  try { data = JSON.parse(raw.toString('utf8')); }
+  catch (e) { return { error: { status: 400, code: 'BAD_JSON', error: '请求内容不是有效的 JSON' } }; }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return { error: { status: 400, code: 'BAD_JSON', error: '请求内容格式不正确' } };
+  }
+  return { data };
 }
 
 function parseMultipart(body, contentType, maxParts) {
@@ -327,11 +420,19 @@ function createApp(env, deps) {
   fs.mkdirSync(config.dataDir, { recursive: true });
   const store = (deps && deps.store) || createStorage(config.env, config.dataDir);
   const metaStore = (deps && deps.metaStore) || createMetaStore(config.env, config.dataDir);
+  const authStore = (deps && deps.authStore) || createAuthStore(config.env, config.dataDir, metaStore);
   if (store.driver && store.driver._filesLookup == null) {
     store.driver._filesLookup = (id) => metaStore.getProject(id);
   }
   const allowUpload = makeRateLimiter(config.rateUploads, 10 * 60 * 1000);
-  const allowApi = makeRateLimiter(180, 10 * 60 * 1000);
+  const allowApi = makeRateLimiter(config.rateApi, 10 * 60 * 1000);
+  const allowApiRead = makeRateLimiter(config.rateApiRead, 10 * 60 * 1000);
+  const allowAuth = makeRateLimiter(config.rateAuth, 10 * 60 * 1000);
+  const allowRegister = makeRateLimiter(config.rateRegister, 60 * 60 * 1000);
+  const loginIpFail = makeLimiter(config.rateLoginIp, 15 * 60 * 1000);
+  const loginAcctFail = makeLimiter(config.rateLoginAccount, 15 * 60 * 1000);
+  const allowSite = makeRateLimiter(config.rateSite, 5 * 60 * 1000);
+  const allowPreview = makeRateLimiter(config.ratePreview, 5 * 60 * 1000);
 
   function computePreview(id, entry, req) {
     let baseUrl;
@@ -347,7 +448,7 @@ function createApp(env, deps) {
       baseUrl = store.driver.projectBaseUrl(id);
       direct = true;
     } else {
-      baseUrl = originOf(req) + '/p/' + id + '/';
+      baseUrl = siteOrigin(req, config) + '/p/' + id + '/';
     }
     baseUrl = baseUrl.replace(/([^:]\/)\/+/g, '$1');
     if (!baseUrl.endsWith('/')) baseUrl += '/';
@@ -357,8 +458,211 @@ function createApp(env, deps) {
     return { baseUrl, previewUrl };
   }
 
+  /* ---------- 云端账号 ---------- */
+  function fail(res, status, error, code, field) {
+    const body = { ok: false, error, code };
+    if (field) body.field = field;
+    json(res, status, body);
+  }
+  function publicUser(u) {
+    if (!u) return null;
+    return { id: u.username, username: u.username, name: u.name, createdAt: u.createdAt || '', cloud: true };
+  }
+  async function issueSession(user, remember, req) {
+    const token = newSessionToken();
+    const ttl = remember ? 7 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+    const expiresAt = new Date(Date.now() + ttl).toISOString();
+    await authStore.createSession({
+      tokenHash: hashToken(token),
+      username: user.username,
+      expiresAt,
+      ip: clientIp(req, config),
+      ua: String(req.headers['user-agent'] || '')
+    });
+    return { token, expiresAt };
+  }
+  async function sessionOf(req) {
+    const token = bearerToken(req);
+    if (!token || token.length < 20 || token.length > 200) return null;
+    const th = hashToken(token);
+    const sess = await authStore.getSession(th);
+    if (!sess) return null;
+    const user = await authStore.getByUsername(sess.username);
+    if (!user || user.blocked) {
+      await authStore.deleteSession(th);
+      return null;
+    }
+    return { token, tokenHash: th, sess, user };
+  }
+
+  async function handleAuthApi(req, res, pathname, ip) {
+    const method = req.method || 'GET';
+    if (!allowAuth(ip)) {
+      fail(res, 429, '操作过于频繁，请稍后再试。', 'RATE_LIMITED');
+      return;
+    }
+
+    if (pathname === '/api/auth/register' && method === 'POST') {
+      if (!allowRegister(ip)) { fail(res, 429, '注册过于频繁，请稍后再试。', 'RATE_LIMITED'); return; }
+      const jb = await readJsonBody(req, 8 * 1024);
+      if (jb.error) { fail(res, jb.error.status, jb.error.error, jb.error.code); return; }
+      const raw = jb.data;
+      const uv = validateUsername(raw.username);
+      if (!uv.ok) { fail(res, 400, uv.error, 'BAD_USERNAME', uv.field); return; }
+      const fallbackName = cleanName(raw.username).slice(0, 16);
+      const nv = validateDisplayName(cleanName(raw.name) || fallbackName);
+      if (!nv.ok) { fail(res, 400, nv.error, 'BAD_NAME', nv.field); return; }
+      const pv = validatePassword(raw.password);
+      if (!pv.ok) { fail(res, 400, pv.error, 'BAD_PASSWORD', pv.field); return; }
+      if (raw.confirm !== undefined && String(raw.confirm) !== pv.password) {
+        fail(res, 400, '两次输入的密码不一致，请重新确认。', 'PASSWORD_MISMATCH', 'confirm');
+        return;
+      }
+      try {
+        if ((await authStore.countUsers()) >= config.maxUsers) {
+          fail(res, 403, '云端注册账号数已达上限（' + config.maxUsers + '）。', 'USERS_FULL');
+          return;
+        }
+        const passwordHash = await hashPassword(pv.password);
+        const user = await authStore.createUser({
+          username: uv.username, name: nv.name, passwordHash, createdAt: new Date().toISOString()
+        });
+        if (!user) {
+          fail(res, 409, '用户名「' + uv.username + '」已被注册，可直接登录或换一个用户名。', 'USERNAME_TAKEN', 'username');
+          return;
+        }
+        const remember = !(raw.remember === false || raw.remember === 'false' || raw.remember === 0);
+        const sess = await issueSession(user, remember, req);
+        json(res, 201, { ok: true, token: sess.token, expiresAt: sess.expiresAt, user: publicUser(user) });
+      } catch (e) {
+        console.error('[cloud] 注册失败:', e && e.message || e);
+        fail(res, 503, '账号服务暂时不可用，请稍后重试。', 'AUTH_UNAVAILABLE');
+      }
+      return;
+    }
+
+    if (pathname === '/api/auth/login' && method === 'POST') {
+      const jb = await readJsonBody(req, 8 * 1024);
+      if (jb.error) { fail(res, jb.error.status, jb.error.error, jb.error.code); return; }
+      const raw = jb.data;
+      const account = String(raw.account == null ? '' : raw.account).trim().slice(0, 64);
+      const password = String(raw.password == null ? '' : raw.password);
+      if (!account || !password) {
+        fail(res, 400, '请输入账号与密码。', 'BAD_INPUT', !account ? 'account' : 'password');
+        return;
+      }
+      const acctKey = ip + '|' + normalizeUsername(account);
+      if (!loginIpFail.check(ip) || !loginAcctFail.check(acctKey)) {
+        fail(res, 429, '尝试次数过多，请稍后再试。', 'RATE_LIMITED');
+        return;
+      }
+      try {
+        const user = await authStore.findByLogin(account);
+        let passOk = false;
+        if (user) passOk = await verifyPassword(password, user.passwordHash);
+        else await burnPasswordCheck(password);
+        if (!user || !passOk) {
+          loginIpFail.hit(ip);
+          loginAcctFail.hit(acctKey);
+          fail(res, 401, '用户名或密码不正确。', 'BAD_CREDENTIALS', 'password');
+          return;
+        }
+        if (user.blocked) {
+          fail(res, 403, '该账号已被管理员停用，暂时无法登录。', 'ACCOUNT_BLOCKED', 'account');
+          return;
+        }
+        loginAcctFail.reset(acctKey);
+        await authStore.touchLogin(user.username);
+        const remember = !(raw.remember === false || raw.remember === 'false' || raw.remember === 0);
+        const sess = await issueSession(user, remember, req);
+        json(res, 200, { ok: true, token: sess.token, expiresAt: sess.expiresAt, user: publicUser(user) });
+      } catch (e) {
+        console.error('[cloud] 登录失败:', e && e.message || e);
+        fail(res, 503, '账号服务暂时不可用，请稍后重试。', 'AUTH_UNAVAILABLE');
+      }
+      return;
+    }
+
+    if (pathname === '/api/auth/me' && method === 'GET') {
+      try {
+        const s = await sessionOf(req);
+        if (!s) { fail(res, 401, '登录状态已失效，请重新登录。', 'UNAUTHENTICATED'); return; }
+        json(res, 200, { ok: true, user: publicUser(s.user), expiresAt: s.sess.expiresAt });
+      } catch (e) {
+        console.error('[cloud] 会话校验失败:', e && e.message || e);
+        fail(res, 503, '账号服务暂时不可用，请稍后重试。', 'AUTH_UNAVAILABLE');
+      }
+      return;
+    }
+
+    if (pathname === '/api/auth/logout' && method === 'POST') {
+      try {
+        const token = bearerToken(req);
+        if (token && token.length >= 20 && token.length <= 200) await authStore.deleteSession(hashToken(token));
+        json(res, 200, { ok: true });
+      } catch (e) {
+        console.error('[cloud] 退出登录失败:', e && e.message || e);
+        json(res, 200, { ok: true });
+      }
+      return;
+    }
+
+    if (pathname === '/api/auth/name' && method === 'POST') {
+      try {
+        const s = await sessionOf(req);
+        if (!s) { fail(res, 401, '登录状态已失效，请重新登录。', 'UNAUTHENTICATED'); return; }
+        const jb = await readJsonBody(req, 4 * 1024);
+        if (jb.error) { fail(res, jb.error.status, jb.error.error, jb.error.code); return; }
+        const nv = validateDisplayName(jb.data.name);
+        if (!nv.ok) { fail(res, 400, nv.error, 'BAD_NAME', nv.field); return; }
+        const user = await authStore.updateName(s.user.username, nv.name);
+        if (!user) { fail(res, 404, '账号不存在。', 'NOT_FOUND'); return; }
+        json(res, 200, { ok: true, user: publicUser(user) });
+      } catch (e) {
+        console.error('[cloud] 修改昵称失败:', e && e.message || e);
+        fail(res, 503, '账号服务暂时不可用，请稍后重试。', 'AUTH_UNAVAILABLE');
+      }
+      return;
+    }
+
+    /* 管理接口：用 UPLOAD_TOKEN 保护；未配置口令时直接禁用 */
+    if (pathname === '/api/auth/admin/users' && method === 'GET') {
+      if (!config.uploadToken) { fail(res, 403, '未配置管理口令，管理接口已禁用。', 'ADMIN_DISABLED'); return; }
+      if (!checkAuth(req, config)) { fail(res, 401, '需要管理口令（x-ls-token）。', 'AUTH_REQUIRED'); return; }
+      try {
+        json(res, 200, { ok: true, users: await authStore.listUsers() });
+      } catch (e) {
+        console.error('[cloud] 读取用户列表失败:', e && e.message || e);
+        fail(res, 503, '账号服务暂时不可用，请稍后重试。', 'AUTH_UNAVAILABLE');
+      }
+      return;
+    }
+    const bm = /^\/api\/auth\/admin\/users\/([a-zA-Z][a-zA-Z0-9_]{3,19})\/block$/.exec(pathname);
+    if (bm && method === 'POST') {
+      if (!config.uploadToken) { fail(res, 403, '未配置管理口令，管理接口已禁用。', 'ADMIN_DISABLED'); return; }
+      if (!checkAuth(req, config)) { fail(res, 401, '需要管理口令（x-ls-token）。', 'AUTH_REQUIRED'); return; }
+      const jb = await readJsonBody(req, 2 * 1024);
+      if (jb.error) { fail(res, jb.error.status, jb.error.error, jb.error.code); return; }
+      try {
+        const user = await authStore.setBlocked(bm[1].toLowerCase(), jb.data.blocked !== false);
+        if (!user) { fail(res, 404, '账号不存在。', 'NOT_FOUND'); return; }
+        json(res, 200, { ok: true, user: Object.assign({}, user, { id: user.username, cloud: true }) });
+      } catch (e) {
+        console.error('[cloud] 更新账号状态失败:', e && e.message || e);
+        fail(res, 503, '账号服务暂时不可用，请稍后重试。', 'AUTH_UNAVAILABLE');
+      }
+      return;
+    }
+
+    if (['/api/auth/register', '/api/auth/login', '/api/auth/me', '/api/auth/logout', '/api/auth/name', '/api/auth/admin/users'].indexOf(pathname) >= 0 || bm) {
+      fail(res, 405, '不支持的请求方法。', 'METHOD_NOT_ALLOWED');
+      return;
+    }
+    fail(res, 404, '接口不存在。', 'NOT_FOUND');
+  }
+
   async function handleApi(req, res, pathname) {
-    apiHeaders(res);
+    apiHeaders(req, res, config);
     const method = req.method || 'GET';
     if (method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
     const ip = clientIp(req, config);
@@ -369,15 +673,29 @@ function createApp(env, deps) {
         name: 'linkseep-cloud',
         storage: store.name,
         meta: metaStore.name || 'local',
+        auth: authStore.name || 'local',
         maxUploadBytes: config.maxUploadBytes,
         maxExtractedBytes: config.maxExtractedBytes,
         maxEntryBytes: config.maxEntryBytes,
         maxFiles: config.maxFiles,
         maxWorks: config.maxWorks,
+        maxUsers: config.maxUsers,
         authRequired: !!config.uploadToken,
         previewMode: config.previewBaseUrl ? (config.previewBaseUrl.indexOf('{id}') >= 0 ? 'subdomain' : 'custom') : (config.previewRootDomain ? 'subdomain' : (store.driver && typeof store.driver.projectBaseUrl === 'function' && store.driver.projectBaseUrl('probe') ? 'object-storage' : 'path'))
       });
       return;
+    }
+
+    if (pathname === '/api/auth' || pathname.startsWith('/api/auth/')) {
+      await handleAuthApi(req, res, pathname, ip);
+      return;
+    }
+
+    if (method === 'GET' || method === 'HEAD') {
+      if (!allowApiRead(ip)) {
+        fail(res, 429, '请求过于频繁，请稍后再试', 'RATE_LIMITED');
+        return;
+      }
     }
 
     /* 写操作统一校验口令 + 限流 */
@@ -511,8 +829,13 @@ function createApp(env, deps) {
   async function servePreview(req, res, projectId, relPath) {
     if (!ID_RE.test(projectId)) { sendText(res, 404, '预览不存在'); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+      res.writeHead(405, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8' }, previewBaseHeaders()));
       res.end('Method Not Allowed');
+      return;
+    }
+    if (!allowPreview(clientIp(req, config))) {
+      res.writeHead(429, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' }, previewBaseHeaders()));
+      res.end('Too Many Requests');
       return;
     }
     const meta = await metaStore.getProject(projectId);
@@ -567,55 +890,61 @@ function createApp(env, deps) {
       'Access-Control-Allow-Origin': '*',
       'Cross-Origin-Resource-Policy': 'cross-origin',
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'strict-origin-when-cross-origin'
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      /* 无论通过 iframe 还是新窗口直接打开，用户上传页面都处于不透明源（opaque origin），
+         无法读取本站 localStorage / 会话 token，也无法以本站身份调用 /api */
+      'Content-Security-Policy': PREVIEW_CSP
     };
   }
   function sendText(res, status, txt) {
-    res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff' });
+    res.writeHead(status, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8' }, previewBaseHeaders()));
     res.end(txt);
   }
   function sendNotFoundPage(res, msg) {
     const html = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>预览不存在</title><body style="margin:0;padding:40px;font-family:system-ui,sans-serif;background:#0d1526;color:#dbe7ff;line-height:1.8"><h1 style="font-size:19px;color:#7fe2ff;margin:0 0 8px">预览不可用</h1><p style="margin:0;color:#aebdd8">' + String(msg || '没有找到这个预览') + '</p></body></html>';
-    res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff' });
+    res.writeHead(404, Object.assign({
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store'
+    }, previewBaseHeaders()));
     res.end(html);
   }
 
   /* ---------- 主站静态文件 ---------- */
   const DENY_TOP = new Set(['server', 'node_modules', '.git', '.workbuddy', 'scripts', 'github-skills']);
+  const DENY_FILES = new Set(['render.yaml', 'package.json', 'package-lock.json', 'readme.txt', '.deploy.env', 'composer.json']);
   function serveSite(req, res, pathname) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.writeHead(405, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8' }, siteSecurityHeaders(req)));
       res.end('Method Not Allowed');
       return;
     }
     let decoded;
     try { decoded = decodeURIComponent(pathname); } catch (e) { res.writeHead(400); res.end('Bad Request'); return; }
-    if (decoded.indexOf('\0') >= 0 || decoded.includes('..')) { res.writeHead(400); res.end('Bad Request'); return; }
+    if (decoded.indexOf('\0') >= 0 || decoded.includes('\\') || decoded.includes('..')) { res.writeHead(400); res.end('Bad Request'); return; }
     const segs = decoded.split('/').filter(Boolean);
     if (segs.length && (DENY_TOP.has(segs[0].toLowerCase()) || (segs[0].startsWith('.') && segs[0] !== '.well-known'))) {
-      notFound(res);
+      notFound(req, res);
       return;
     }
-    if (segs.some((s) => s.startsWith('.') && !(segs[0] === '.well-known'))) { notFound(res); return; }
+    if (segs.length === 1 && DENY_FILES.has(segs[0].toLowerCase())) { notFound(req, res); return; }
+    if (segs.some((s) => s.startsWith('.') && !(segs[0] === '.well-known'))) { notFound(req, res); return; }
     const rootResolved = path.resolve(config.root);
     let file = path.resolve(rootResolved, segs.join('/'));
-    if (file !== rootResolved && !file.startsWith(rootResolved + path.sep)) { notFound(res); return; }
+    if (file !== rootResolved && !file.startsWith(rootResolved + path.sep)) { notFound(req, res); return; }
     fs.stat(file, (err, st) => {
       if (!err && st.isDirectory()) { file = path.join(file, 'index.html'); return sendFile(file); }
-      if (err) return notFound(res);
+      if (err) return notFound(req, res);
       sendFile(file);
       function sendFile(f) {
         fs.stat(f, (e2, s2) => {
-          if (e2 || !s2.isFile()) return notFound(res);
+          if (e2 || !s2.isFile()) return notFound(req, res);
           const ext = path.extname(f).toLowerCase();
           const relName = path.basename(f).toLowerCase();
-          const headers = {
+          const headers = Object.assign({
             'Content-Type': mimeOf(f),
             'Content-Length': s2.size,
-            'Cache-Control': (ext === '.html' || relName === 'sw.js') ? 'no-cache' : 'public, max-age=3600',
-            'X-Content-Type-Options': 'nosniff',
-            'Referrer-Policy': 'strict-origin-when-cross-origin'
-          };
+            'Cache-Control': (ext === '.html' || relName === 'sw.js') ? 'no-cache' : 'public, max-age=3600'
+          }, siteSecurityHeaders(req));
           res.writeHead(200, headers);
           if (req.method === 'HEAD') { res.end(); return; }
           fs.createReadStream(f).on('error', () => { try { res.destroy(); } catch (e3) {} }).pipe(res);
@@ -623,11 +952,11 @@ function createApp(env, deps) {
       }
     });
   }
-  function notFound(res) {
+  function notFound(req, res) {
     const custom = path.join(config.root, '404.html');
     fs.readFile(custom, (e, buf) => {
-      if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('404 Not Found'); return; }
-      res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': buf.length, 'Cache-Control': 'no-cache' });
+      if (e) { res.writeHead(404, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8' }, siteSecurityHeaders(req))); res.end('404 Not Found'); return; }
+      res.writeHead(404, Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': buf.length, 'Cache-Control': 'no-cache' }, siteSecurityHeaders(req)));
       res.end(buf);
     });
   }
@@ -652,7 +981,7 @@ function createApp(env, deps) {
         const slash = rest.indexOf('/');
         const pid = slash < 0 ? rest : rest.slice(0, slash);
         const subPath = slash < 0 ? '' : rest.slice(slash + 1);
-        if (!pid) { notFound(res); return; }
+        if (!pid) { notFound(req, res); return; }
         if (slash < 0 && req.method === 'GET') {
           res.writeHead(302, { Location: '/p/' + pid + '/' });
           res.end();
@@ -662,26 +991,36 @@ function createApp(env, deps) {
         return;
       }
 
+      if (!allowSite(clientIp(req, config))) {
+        res.writeHead(429, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' }, siteSecurityHeaders(req)));
+        res.end('Too Many Requests');
+        return;
+      }
       serveSite(req, res, pathname);
     } catch (err) {
       if (res.headersSent) { try { res.destroy(); } catch (e) {} return; }
       if (err instanceof UploadError) {
-        apiHeaders(res);
+        apiHeaders(req, res, config);
         json(res, err.status || 400, { ok: false, error: err.message, code: err.code || 'BAD_UPLOAD' });
         return;
       }
       console.error('[cloud] 未处理错误:', err && err.stack || err);
-      apiHeaders(res);
+      apiHeaders(req, res, config);
       json(res, 500, { ok: false, error: '服务器内部错误', code: 'INTERNAL' });
     }
   }
 
-  return { handler, config, store, metaStore };
+  return { handler, config, store, metaStore, authStore };
 }
 
 function createServer(env, deps) {
   const app = createApp(env, deps);
-  const server = http.createServer(app.handler);
+  const server = http.createServer({
+    maxHeaderSize: 16 * 1024,
+    headersTimeout: 20000,
+    requestTimeout: 300000,
+    keepAliveTimeout: 65000
+  }, app.handler);
   server.app = app;
   return server;
 }
@@ -692,11 +1031,13 @@ if (require.main === module) {
   server.listen(c.port, c.host, () => {
     console.log('[cloud] LinkSeep Cloud 已启动');
     console.log('        站点目录 : ' + c.root);
-    console.log('        数据目录 : ' + c.dataDir + '（文件驱动：' + server.app.store.name + ' / 元数据驱动：' + (server.app.metaStore.name || 'local') + '）');
+    console.log('        数据目录 : ' + c.dataDir + '（文件驱动：' + server.app.store.name + ' / 元数据驱动：' + (server.app.metaStore.name || 'local') + ' / 账号存储：' + (server.app.authStore.name || 'local') + '）');
     console.log('        访问地址 : http://localhost:' + c.port + '/');
+    console.log('        站点来源 : ' + (c.publicOrigin || '按请求 Host 推导') + '（CORS 白名单：' + (c.corsOrigins.length ? c.corsOrigins.join(', ') : '仅同源') + '）');
     console.log('        预览模式 : ' + (c.previewBaseUrl ? c.previewBaseUrl + '（自定义/子域名）' : (c.previewRootDomain ? '<id>.' + c.previewRootDomain + '（独立子域名）' : '路径 /p/<id>/')));
+    console.log('        安全防护 : 安全响应头已启用 / 预览 sandbox / 分维度限流 / 账号 ' + (server.app.authStore.name === 'neon' ? 'Neon 持久化' : '本地文件持久化'));
     console.log('        上传口令 : ' + (c.uploadToken ? '已启用' : '未启用（公开可上传，公网部署建议设置 UPLOAD_TOKEN）'));
-    console.log('        限额     : 单次上传 ' + Math.round(c.maxUploadBytes / MB) + 'MB / 解压后 ' + Math.round(c.maxExtractedBytes / MB) + 'MB / 单文件 ' + Math.round(c.maxEntryBytes / MB) + 'MB / ' + c.maxFiles + ' 个文件');
+    console.log('        限额     : 单次上传 ' + Math.round(c.maxUploadBytes / MB) + 'MB / 解压后 ' + Math.round(c.maxExtractedBytes / MB) + 'MB / 单文件 ' + Math.round(c.maxEntryBytes / MB) + 'MB / ' + c.maxFiles + ' 个文件 / 账号上限 ' + c.maxUsers);
   });
 }
 

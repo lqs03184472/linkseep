@@ -2,239 +2,239 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
   <title>LinkSeep 教程更新</title>
-  <link>https://linkseep.team/learn.html</link>
-  <atom:link href="https://linkseep.team/feed.xml" rel="self" type="application/rss+xml"/>
+  <link>https://linkseep-cloud.onrender.com/learn.html</link>
+  <atom:link href="https://linkseep-cloud.onrender.com/feed.xml" rel="self" type="application/rss+xml"/>
   <description>LinkSeep Team 教程中心：网站开发、Dify 工作流、实用小技巧。</description>
   <language>zh-CN</language>
   <lastBuildDate>Tue, 29 Dec 2026 09:00:00 +0800</lastBuildDate>
   <item>
     <title>第 01 课 · 网站是怎么跑起来的（网站开发）</title>
-    <link>https://linkseep.team/lesson-how-web-works.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-how-web-works.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-how-web-works.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-how-web-works.html</guid>
     <category>网站开发</category>
     <description>弄清楚从输入网址到看见页面，中间经过了哪几层；知道前端、后端、数据与模型各自负责什么。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 02 课 · HTML：给内容搭骨架（网站开发）</title>
-    <link>https://linkseep.team/lesson-html-structure.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-html-structure.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-html-structure.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-html-structure.html</guid>
     <category>网站开发</category>
     <description>认识常用标签与语义化结构，能独立写出一个结构清晰的项目卡片。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 03 课 · CSS：布局与响应式（网站开发）</title>
-    <link>https://linkseep.team/lesson-css-layout.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-css-layout.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-css-layout.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-css-layout.html</guid>
     <category>网站开发</category>
     <description>理解盒模型、Flex 与 Grid、CSS 变量和媒体查询，能让两栏布局在手机上自动变成一栏。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 04 课 · JavaScript：让页面动起来（网站开发）</title>
-    <link>https://linkseep.team/lesson-js-dom.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-js-dom.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-js-dom.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-js-dom.html</guid>
     <category>网站开发</category>
     <description>掌握变量、函数、数组与对象的用法，会用事件监听和 DOM 操作把数据渲染到页面上。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 05 课 · 2.5D 与丝滑动效（网站开发）</title>
-    <link>https://linkseep.team/lesson-pseudo-3d.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-pseudo-3d.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-pseudo-3d.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-pseudo-3d.html</guid>
     <category>网站开发</category>
     <description>用 perspective、transform 和鼠标事件做出伪 3D 倾斜卡片，并理解缓动函数如何让动效丝滑。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 06 课 · 后端与 API：数据从哪来（网站开发）</title>
-    <link>https://linkseep.team/lesson-backend-api.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-backend-api.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-backend-api.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-backend-api.html</guid>
     <category>网站开发</category>
     <description>理解请求与响应、HTTP 方法、状态码与 JSON，能写出一个迷你 API 路由并说清前后端如何协作。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 07 课 · 数据库：把数据存下来（网站开发）</title>
-    <link>https://linkseep.team/lesson-database-crud.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-database-crud.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-database-crud.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-database-crud.html</guid>
     <category>网站开发</category>
     <description>理解表、字段、主键与 SQL 的基础增删改查，并能用 JavaScript 实现一层最简单的数据存取逻辑。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 08 课 · 给展厅接一个真实后端 API（网站开发）</title>
-    <link>https://linkseep.team/lesson-real-api.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-real-api.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-real-api.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-real-api.html</guid>
     <category>网站开发</category>
     <description>读懂一份 REST 接口约定，用 fetch 完成「读取列表」和「提交新作品」两个请求，并会处理加载中、参数错误和网络失败。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 09 课 · 部署上线与 AI 接入（网站开发）</title>
-    <link>https://linkseep.team/lesson-deploy-ai.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-deploy-ai.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-deploy-ai.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-deploy-ai.html</guid>
     <category>网站开发</category>
     <description>知道网站如何发布到公网、密钥为什么不能写在前端，并能用 fetch 写出一个安全调用 AI 接口的前端函数。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 10 课 · 把练习发布到展厅（网站开发）</title>
-    <link>https://linkseep.team/lesson-publish-flow.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-publish-flow.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-publish-flow.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-publish-flow.html</guid>
     <category>网站开发</category>
     <description>理解一个作品从表单到展厅要经过「校验 → 转义 → 保存 → 渲染」四步，并能亲手写出 escapeHtml 与 validateDraft。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 11 课 · 响应式：一套代码适配手机与桌面（网站开发）</title>
-    <link>https://linkseep.team/lesson-responsive.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-responsive.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-responsive.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-responsive.html</guid>
     <category>网站开发</category>
     <description>掌握移动端 viewport、Grid 自动排布与断点写法，让同一个页面在手机和桌面都好用，并且不出现横向滚动。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 12 课 · 上线前检查清单：SEO、性能与无障碍（网站开发）</title>
-    <link>https://linkseep.team/lesson-web-launch.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-web-launch.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-web-launch.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-web-launch.html</guid>
     <category>网站开发</category>
     <description>在把网站发给别人之前，按清单检查标题描述、分享卡片、图片性能、键盘可操作性与 HTML 合法性，少踩上线后的坑。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 01 课 · 认识 Dify：从聊天助手到工作流（Dify 工作流）</title>
-    <link>https://linkseep.team/lesson-dify-intro.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-dify-intro.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-dify-intro.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-dify-intro.html</guid>
     <category>Dify 工作流</category>
     <description>搞清楚 Dify 是什么、五种应用类型怎么选，以及节点、变量、连线、运行、发布这五个核心概念。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 02 课 · 第一个工作流：开始 → LLM → 结束（Dify 工作流）</title>
-    <link>https://linkseep.team/lesson-dify-first-workflow.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-dify-first-workflow.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-dify-first-workflow.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-dify-first-workflow.html</guid>
     <category>Dify 工作流</category>
     <description>亲手搭出一个「输入主题 → 模型生成 → 输出结果」的工作流，分清开始输入、模型输出和结束输出三者的关系。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 03 课 · 提示词与变量：让输出稳定可控（Dify 工作流）</title>
-    <link>https://linkseep.team/lesson-dify-prompt.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-dify-prompt.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-dify-prompt.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-dify-prompt.html</guid>
     <category>Dify 工作流</category>
     <description>掌握一个稳定的提示词结构、变量在节点之间的传递方式，以及用温度和输出格式约束模型的两条实用规则。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 04 课 · 知识库与 RAG：让 AI 引用你的资料（Dify 工作流）</title>
-    <link>https://linkseep.team/lesson-dify-knowledge-rag.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-dify-knowledge-rag.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-dify-knowledge-rag.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-dify-knowledge-rag.html</guid>
     <category>Dify 工作流</category>
     <description>理解 RAG 的基本流程，会创建知识库、调整分段与召回设置，并在工作流里用知识检索节点让回答有据可依。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 05 课 · 条件分支与问题分类：做一个分流助手（Dify 工作流）</title>
-    <link>https://linkseep.team/lesson-dify-branch-classify.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-dify-branch-classify.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-dify-branch-classify.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-dify-branch-classify.html</guid>
     <category>Dify 工作流</category>
     <description>会用 IF/ELSE 条件分支、问题分类器和变量聚合器，把不同类型的问题送到不同的处理路径，最后汇合到一个出口。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 06 课 · HTTP 请求与代码节点：连接外部服务（Dify 工作流）</title>
-    <link>https://linkseep.team/lesson-dify-tools-http.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-dify-tools-http.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-dify-tools-http.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-dify-tools-http.html</guid>
     <category>Dify 工作流</category>
     <description>会配置 HTTP 请求节点调用公开 API，用代码节点清洗与转换数据，并知道密钥、超时与失败兜底该怎么处理。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 07 课 · 迭代与循环：批量处理与多轮任务（Dify 工作流）</title>
-    <link>https://linkseep.team/lesson-dify-iterate-loop.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-dify-iterate-loop.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-dify-iterate-loop.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-dify-iterate-loop.html</guid>
     <category>Dify 工作流</category>
     <description>分清迭代节点与循环节点，会用迭代批量处理数组、用循环做「反复执行直到满足条件」的任务，并控制成本与退出条件。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 08 课 · 发布、嵌入与 API 集成（Dify 工作流）</title>
-    <link>https://linkseep.team/lesson-dify-publish-api.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-dify-publish-api.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-dify-publish-api.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-dify-publish-api.html</guid>
     <category>Dify 工作流</category>
     <description>把调试好的工作流发布成网页应用或工具，会用 API Key 调用工作流，并知道怎样把应用安全地嵌入自己的网站。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 09 课 · 调试、评测与成本优化（Dify 工作流）</title>
-    <link>https://linkseep.team/lesson-dify-debug-ops.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-dify-debug-ops.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-dify-debug-ops.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-dify-debug-ops.html</guid>
     <category>Dify 工作流</category>
     <description>会看运行追踪定位问题、用一组测试用例衡量改动效果，并从模型选择、上下文长度、缓存与并行几个角度控制成本与延迟。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 10 课 · Agent、插件与本地部署：再往前走一步（Dify 工作流）</title>
-    <link>https://linkseep.team/lesson-dify-agent.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-dify-agent.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-dify-agent.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-dify-agent.html</guid>
     <category>Dify 工作流</category>
     <description>分清楚工作流与 Agent 的适用场景，知道插件（工具 / 模型供应商）怎么扩展能力，并了解用 Docker Compose 自部署 Dify 与本地模型的关键步骤。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 01 课 · 浏览器开发者工具：5 分钟定位问题（实用小技巧）</title>
-    <link>https://linkseep.team/lesson-tips-devtools.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-tips-devtools.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-tips-devtools.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-tips-devtools.html</guid>
     <category>实用小技巧</category>
     <description>知道开发者工具的几个核心面板各自解决什么问题，遇到「样式不对、报错、接口 404、数据没存」时能直接找到线索。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 02 课 · 编辑器效率：VS Code 常用小技巧（实用小技巧）</title>
-    <link>https://linkseep.team/lesson-tips-vscode.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-tips-vscode.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-tips-vscode.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-tips-vscode.html</guid>
     <category>实用小技巧</category>
     <description>掌握 VS Code 的快速打开、命令面板、多光标、Emmet 与格式化，把重复敲键盘的时间省下来。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 03 课 · Git 提交规范与出错急救（实用小技巧）</title>
-    <link>https://linkseep.team/lesson-tips-git.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-tips-git.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-tips-git.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-tips-git.html</guid>
     <category>实用小技巧</category>
     <description>记住日常开发的四步循环，写出清楚的提交信息，并学会用 restore / revert 救回误改的代码。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 04 课 · 提示词五段式：让 AI 输出稳定可用（实用小技巧）</title>
-    <link>https://linkseep.team/lesson-tips-prompt.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-tips-prompt.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-tips-prompt.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-tips-prompt.html</guid>
     <category>实用小技巧</category>
     <description>掌握「角色 / 任务 / 输入 / 约束 / 输出格式」五段式写法，学会用示例和约束修正回答，而不是反复重写整段提示词。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 05 课 · 接口调试：状态码、参数与 CORS（实用小技巧）</title>
-    <link>https://linkseep.team/lesson-tips-api.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-tips-api.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-tips-api.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-tips-api.html</guid>
     <category>实用小技巧</category>
     <description>看懂一次 HTTP 请求的组成，按状态码快速定位 4xx / 5xx 问题，理解 CORS 报错的含义，并知道 API 密钥该放在哪里。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 06 课 · CSS 排错：盒模型、布局与常见坑（实用小技巧）</title>
-    <link>https://linkseep.team/lesson-tips-css-debug.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-tips-css-debug.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-tips-css-debug.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-tips-css-debug.html</guid>
     <category>实用小技巧</category>
     <description>遇到「样式没生效、元素溢出、居中不了、页面横向滚动」时，按固定顺序排查，并避开五个高频 CSS 坑。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>
   </item>
   <item>
     <title>第 07 课 · 图片与视频优化：更小、更快、更清晰（实用小技巧）</title>
-    <link>https://linkseep.team/lesson-tips-image.html</link>
-    <guid isPermaLink="true">https://linkseep.team/lesson-tips-image.html</guid>
+    <link>https://linkseep-cloud.onrender.com/lesson-tips-image.html</link>
+    <guid isPermaLink="true">https://linkseep-cloud.onrender.com/lesson-tips-image.html</guid>
     <category>实用小技巧</category>
     <description>知道图片该选什么格式、导出多大尺寸，会用正确的 img 属性避免布局跳动，并能让视频不拖慢页面加载。</description>
     <pubDate>Tue, 29 Dec 2026 09:00:00 +0800</pubDate>

@@ -35,9 +35,12 @@ services:
         sync: false
       - key: S3_SECRET_ACCESS_KEY
         sync: false
-      # Neon Postgres：works 列表与项目元数据存 ls_kv 表（首次访问自动建表）
+      # Neon Postgres：works 列表与项目元数据存 ls_kv 表；云端账号存 ls_users / ls_sessions（首次访问自动建表）
       - key: DATABASE_URL
         sync: false
+      # 对外访问来源：用于生成同源预览地址（也防止 Host 头注入影响返回的 previewUrl）
+      - key: PUBLIC_ORIGIN
+        value: https://linkseep-cloud.onrender.com
       # 写入接口口令（强烈建议设置）
       - key: UPLOAD_TOKEN
         sync: false

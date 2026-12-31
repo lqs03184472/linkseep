@@ -366,7 +366,7 @@
         return loc.origin + loc.pathname.replace(/[^/]*$/, '');
       }
     } catch (e) {}
-    return 'https://linkseep.team/';
+    return 'https://linkseep-cloud.onrender.com/';
   }
   function sharePayload() {
     var s = window.LSProgress ? window.LSProgress.stats() : { level: 1, done: 0 };

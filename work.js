@@ -510,7 +510,7 @@
 
   function shareWork(p) {
     if (!p) return;
-    var base = (/^https?:$/.test(location.protocol)) ? (location.origin + location.pathname) : 'https://linkseep.team/work.html';
+    var base = (/^https?:$/.test(location.protocol)) ? (location.origin + location.pathname) : 'https://linkseep-cloud.onrender.com/work.html';
     var url = base + '#' + encodeURIComponent(p.id);
     var text = '推荐你看这个作品《' + (p.title || '') + '》' + (p.summary ? '：' + String(p.summary).slice(0, 60) : '');
     function legacy() {

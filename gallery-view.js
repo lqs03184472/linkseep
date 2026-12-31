@@ -399,7 +399,7 @@
       } catch (e) { u = null; }
       var url = u ? u.href : window.location.href;
       if (u && window.location.protocol === 'file:') {
-        url = 'https://linkseep.team/gallery-more.html' + (u.search || '');
+        url = 'https://linkseep-cloud.onrender.com/gallery-more.html' + (u.search || '');
       }
       var done = function (ok) {
         if (ok) {

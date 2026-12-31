@@ -1,9 +1,11 @@
 /* =========================================================
    LinkSeep Team · 用户注册 / 登录 / 账号会话（本地账号体系 auth.js）
    ---------------------------------------------------------
-   · 账号保存在 localStorage['linkseep.auth.users.v1']，密码只存「随机盐 + 多轮 SHA-256 哈希」，
-     绝不保存明文密码；会话保存在 linkseep.auth.session.v1
-   · 纯静态无后端实现：适合本机多账号演示、收藏隔离与后台用户管理；换设备需重新注册
+   · 云端模式：检测到同源 /api/health（LinkSeep Cloud 后端）时，注册 / 登录 / 会话校验 /
+     修改昵称 / 退出走 /api/auth/*，账号保存在服务端（Neon 或本地文件），密码只在服务端
+     以 scrypt 加盐哈希保存；浏览器 localStorage 仅保存随机会话 token 与公开资料快照
+   · 本地模式：无后端（file:// 或纯静态托管）时回退到本机账号，保存在
+     localStorage['linkseep.auth.users.v1']，仅适合离线演示，换设备需重新注册
    · 顶栏自动注入「我的收藏」快捷入口与「登录 / 注册」按钮，并挂载登录/注册与账号菜单弹窗
    · 登录后收藏与点赞按账号隔离（interact.js 读取当前登录用户），评论默认使用账号昵称
    ========================================================= */
@@ -12,9 +14,18 @@
 
   var USERS_KEY = 'linkseep.auth.users.v1';
   var SESS_KEY = 'linkseep.auth.session.v1';
+  var CLOUD_KEY = 'linkseep.auth.cloud.v1';
   var SESS_SHORT = 24 * 60 * 60 * 1000;      // 1 天
   var SESS_LONG = 7 * 24 * 60 * 60 * 1000;   // 7 天
   var MAX_USERS = 500;
+
+  /* ---------- 云端账号状态（页面启动时乐观读取快照，再向服务端校验） ---------- */
+  var isHttp = typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
+  var cloud = { available: false, checked: false, mode: '', token: '', user: null, until: 0 };
+  var cloudResolve = null;
+  var cloudReady = new Promise(function (resolve) { cloudResolve = resolve; });
+  var onCloudChange = null;
+  var booted = false;
 
   var HEART_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 20.4s-7.6-4.7-9.4-9.3C1.2 7.4 3.4 4.2 7 4.2c2.2 0 3.8 1.2 5 2.9 1.2-1.7 2.8-2.9 5-2.9 3.6 0 5.8 3.2 4.4 6.9-1.8 4.6-9.4 9.3-9.4 9.3z"/></svg>';
   var USER_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.8 19.6c1.3-3.4 4-5.1 7.2-5.1s5.9 1.7 7.2 5.1"/></svg>';
@@ -146,8 +157,8 @@
     return { id: u.username.toLowerCase(), username: u.username, name: u.name, createdAt: u.createdAt, blocked: !!u.blocked };
   }
 
-  /* ---------- 对外账号 API ---------- */
-  function current() {
+  /* ---------- 本地账号（兼容 file:// 与纯静态部署） ---------- */
+  function localCurrent() {
     var s = readSession();
     if (!s) return null;
     var data = readStore();
@@ -159,7 +170,7 @@
     return pub(u);
   }
 
-  function login(opts) {
+  function localLogin(opts) {
     opts = opts || {};
     var acc = keyOf(opts.account);
     var pass = String(opts.password == null ? '' : opts.password);
@@ -182,15 +193,15 @@
     return { ok: true, user: pub(u) };
   }
 
-  function register(opts) {
+  function localRegister(opts) {
     opts = opts || {};
     var rawU = String(opts.username == null ? '' : opts.username).trim();
     var ukey = keyOf(rawU);
-    var name = str(opts.name, 16) || rawU;
+    var name = str(opts.name, 16) || rawU.slice(0, 16);
     var pass = String(opts.password == null ? '' : opts.password);
     if (!validUsername(ukey)) return { ok: false, error: '用户名需为 4–20 位，以字母开头，只能包含字母、数字或下划线。', field: 'username' };
     if (!name || name.length > 16) return { ok: false, error: '昵称请填写 1–16 个字。', field: 'name' };
-    if (pass.length < 6) return { ok: false, error: '密码至少需要 6 位字符。', field: 'password' };
+    if (pass.length < 8) return { ok: false, error: '密码至少需要 8 位字符。', field: 'password' };
     if (pass.length > 64) return { ok: false, error: '密码最多 64 位字符。', field: 'password' };
     if (opts.confirm !== undefined && pass !== String(opts.confirm)) {
       return { ok: false, error: '两次输入的密码不一致，请重新确认。', field: 'confirm' };
@@ -208,8 +219,264 @@
     return { ok: true, user: pub(u) };
   }
 
+  function localChangeName(newName) {
+    var cur = localCurrent();
+    if (!cur) return { ok: false, error: '请先登录后再修改昵称。' };
+    var v = str(newName, 16);
+    if (!v) return { ok: false, error: '昵称不能为空。' };
+    var data = readStore();
+    if (!data.users[cur.id]) return { ok: false, error: '账号不存在。' };
+    data.users[cur.id].name = v;
+    if (!writeStore(data)) return { ok: false, error: '保存失败：本地存储不可用。' };
+    emit('ls-auth-change', { action: 'profile', user: pub(data.users[cur.id]) });
+    return { ok: true, user: pub(data.users[cur.id]) };
+  }
+
+  /* ---------- 云端账号（/api/auth/*） ---------- */
+  function cloudApiBase() {
+    try {
+      var c = window.LS_CLOUD_CONFIG;
+      if (c && typeof c.apiBase === 'string') return c.apiBase.replace(/\/+$/, '');
+    } catch (e) {}
+    return '';
+  }
+  function cloudUrl(path) { return cloudApiBase() + path; }
+
+  function normCloudUser(u) {
+    if (!u || typeof u !== 'object') return null;
+    var uname = keyOf(u.username || u.id);
+    if (!uname) return null;
+    return {
+      id: uname,
+      username: uname,
+      name: str(u.name || uname, 16) || uname,
+      createdAt: typeof u.createdAt === 'string' ? u.createdAt : '',
+      blocked: false,
+      cloud: true
+    };
+  }
+  function pubCloud(u) { return u ? { id: u.id, username: u.username, name: u.name, createdAt: u.createdAt || '', blocked: false, cloud: true } : null; }
+
+  function readCloudSnap() {
+    try {
+      var s = JSON.parse(window.localStorage.getItem(CLOUD_KEY) || 'null');
+      if (s && typeof s.token === 'string' && s.token.length >= 20 && s.user && Number(s.until) > Date.now()) {
+        var u = normCloudUser(s.user);
+        if (u) return { token: s.token, user: u, until: Number(s.until) };
+      }
+    } catch (e) {}
+    return null;
+  }
+  function saveCloudSnap(token, user, until) {
+    try {
+      window.localStorage.setItem(CLOUD_KEY, JSON.stringify({
+        token: token,
+        user: { id: user.id, username: user.username, name: user.name, createdAt: user.createdAt || '' },
+        until: until
+      }));
+    } catch (e) {}
+  }
+  function loadCloudSnap() {
+    var s = readCloudSnap();
+    if (s) {
+      cloud.token = s.token;
+      cloud.user = s.user;
+      cloud.until = s.until;
+    } else {
+      cloud.token = '';
+      cloud.user = null;
+      cloud.until = 0;
+      try { window.localStorage.removeItem(CLOUD_KEY); } catch (e) {}
+    }
+  }
+  function wipeCloudSession() {
+    cloud.token = '';
+    cloud.user = null;
+    cloud.until = 0;
+    try { window.localStorage.removeItem(CLOUD_KEY); } catch (e) {}
+  }
+
+  function current() {
+    if (cloud.token && cloud.user) {
+      if (cloud.until > Date.now()) return pubCloud(cloud.user);
+      wipeCloudSession();
+    }
+    return localCurrent();
+  }
+
+  function cloudRequest(path, opts, timeoutMs) {
+    opts = opts || {};
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = null;
+    if (ctl && timeoutMs) timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, timeoutMs);
+    var headers = { 'Accept': 'application/json' };
+    if (opts.headers) Object.keys(opts.headers).forEach(function (k) { headers[k] = opts.headers[k]; });
+    if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    return fetch(cloudUrl(path), {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      cache: 'no-store',
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var d = {};
+        try { d = t ? JSON.parse(t) : {}; } catch (e) { d = {}; }
+        return { ok: r.ok, status: r.status, data: d || {} };
+      });
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res;
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function acceptCloudSession(data, remember) {
+    var u = normCloudUser(data && data.user);
+    if (!u || !data || typeof data.token !== 'string' || data.token.length < 20) {
+      return { ok: false, error: '云端返回的账号信息不完整，请稍后重试。' };
+    }
+    var parsed = Date.parse(data.expiresAt || '');
+    var until = !isNaN(parsed) ? parsed : (Date.now() + (remember === false ? SESS_SHORT : SESS_LONG));
+    cloud.token = data.token;
+    cloud.user = u;
+    cloud.until = until;
+    cloud.available = true;
+    saveCloudSnap(data.token, u, until);
+    clearSession(); /* 云端登录后清除本机旧会话，避免两套身份混淆 */
+    return { ok: true, user: pubCloud(u) };
+  }
+
+  function cloudRegister(opts) {
+    opts = opts || {};
+    var rawU = String(opts.username == null ? '' : opts.username).trim();
+    var ukey = keyOf(rawU);
+    var name = str(opts.name, 16) || rawU.slice(0, 16);
+    var pass = String(opts.password == null ? '' : opts.password);
+    if (!validUsername(ukey)) return Promise.resolve({ ok: false, error: '用户名需为 4–20 位，以字母开头，只能包含字母、数字或下划线。', field: 'username' });
+    if (!name || name.length > 16) return Promise.resolve({ ok: false, error: '昵称请填写 1–16 个字。', field: 'name' });
+    if (pass.length < 8) return Promise.resolve({ ok: false, error: '密码至少需要 8 位字符。', field: 'password' });
+    if (pass.length > 64) return Promise.resolve({ ok: false, error: '密码最多 64 位字符。', field: 'password' });
+    if (opts.confirm !== undefined && pass !== String(opts.confirm)) {
+      return Promise.resolve({ ok: false, error: '两次输入的密码不一致，请重新确认。', field: 'confirm' });
+    }
+    var remember = opts.remember !== false;
+    var body = { username: rawU, name: name, password: pass, remember: remember };
+    if (opts.confirm !== undefined) body.confirm = pass;
+    return cloudRequest('/api/auth/register', { method: 'POST', body: body }, 15000).then(function (res) {
+      var d = res.data || {};
+      if (res.ok && d.ok) {
+        var acc = acceptCloudSession(d, remember);
+        if (!acc.ok) return acc;
+        emit('ls-auth-change', { action: 'register', user: acc.user });
+        return { ok: true, user: acc.user };
+      }
+      return { ok: false, error: d.error || '注册失败，请稍后重试。', field: d.field, code: d.code };
+    }).catch(function () {
+      return { ok: false, error: '无法连接云端服务，请检查网络后重试。', code: 'NETWORK' };
+    });
+  }
+
+  function findLocalAccount(account, password) {
+    var acc = keyOf(account);
+    var data = readStore();
+    var u = data.users[acc];
+    if (!u) {
+      var ks = Object.keys(data.users);
+      for (var i = 0; i < ks.length; i++) {
+        if (data.users[ks[i]].name.toLowerCase() === acc) { u = data.users[ks[i]]; break; }
+      }
+    }
+    if (!u || u.blocked) return null;
+    if (passHash(password, u.salt) !== u.pass) return null;
+    return u;
+  }
+
+  function cloudLogin(opts) {
+    opts = opts || {};
+    var account = String(opts.account == null ? '' : opts.account).trim();
+    var pass = String(opts.password == null ? '' : opts.password);
+    if (!account || !pass) return Promise.resolve({ ok: false, error: '请输入账号与密码。', field: !account ? 'account' : 'password' });
+    var remember = opts.remember !== false;
+    return cloudRequest('/api/auth/login', { method: 'POST', body: { account: account, password: pass, remember: remember } }, 15000).then(function (res) {
+      var d = res.data || {};
+      if (res.ok && d.ok) {
+        var acc = acceptCloudSession(d, remember);
+        if (!acc.ok) return acc;
+        emit('ls-auth-change', { action: 'login', user: acc.user });
+        return { ok: true, user: acc.user };
+      }
+      /* 手机等设备上的旧「本机账号」：云端登录失败但本机密码正确时，自动把该账号注册到云端，实现无感升级 */
+      if (res.status === 401 && d.code === 'BAD_CREDENTIALS') {
+        var local = findLocalAccount(account, pass);
+        if (local) {
+          return cloudRegister({ username: local.username, name: local.name, password: pass, confirm: pass, remember: remember }).then(function (r2) {
+            if (r2 && r2.ok) return r2;
+            if (r2 && r2.code === 'USERNAME_TAKEN') return { ok: false, error: '用户名或密码不正确。', field: 'password', code: 'BAD_CREDENTIALS' };
+            return r2 || { ok: false, error: '同步本机账号失败，请稍后重试。' };
+          });
+        }
+      }
+      return { ok: false, error: d.error || '登录失败，请稍后重试。', field: d.field, code: d.code };
+    }).catch(function () {
+      return { ok: false, error: '无法连接云端服务，请检查网络后重试。', code: 'NETWORK' };
+    });
+  }
+
+  function cloudChangeName(newName) {
+    var v = str(newName, 16);
+    if (!v) return Promise.resolve({ ok: false, error: '昵称不能为空。' });
+    if (!cloud.token) return Promise.resolve({ ok: false, error: '请先登录后再修改昵称。' });
+    return cloudRequest('/api/auth/name', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + cloud.token },
+      body: { name: v }
+    }, 10000).then(function (res) {
+      var d = res.data || {};
+      if (res.ok && d.ok && d.user) {
+        var u = normCloudUser(d.user);
+        if (u) {
+          cloud.user = u;
+          saveCloudSnap(cloud.token, u, cloud.until);
+          emit('ls-auth-change', { action: 'profile', user: pubCloud(u) });
+          return { ok: true, user: pubCloud(u) };
+        }
+      }
+      if (res.status === 401) {
+        wipeCloudSession();
+        emit('ls-auth-change', { action: 'logout' });
+        return { ok: false, error: '登录状态已失效，请重新登录。' };
+      }
+      return { ok: false, error: d.error || '保存昵称失败，请稍后重试。' };
+    }).catch(function () {
+      return { ok: false, error: '无法连接云端服务，请检查网络后重试。' };
+    });
+  }
+
+  /* ---------- 对外账号 API（HTTP(S) 环境等待云端探测结果后再决定云端或本地） ---------- */
+  function login(opts) {
+    if (isHttp) return cloudReady.then(function () { return cloud.available ? cloudLogin(opts) : localLogin(opts); });
+    return localLogin(opts);
+  }
+
+  function register(opts) {
+    if (isHttp) return cloudReady.then(function () { return cloud.available ? cloudRegister(opts) : localRegister(opts); });
+    return localRegister(opts);
+  }
+
   function logout() {
+    var tok = cloud.token;
+    wipeCloudSession();
     clearSession();
+    if (tok) {
+      try {
+        fetch(cloudUrl('/api/auth/logout'), {
+          method: 'POST', headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store', keepalive: true
+        }).catch(function () {});
+      } catch (e) {}
+    }
     emit('ls-auth-change', { action: 'logout' });
   }
 
@@ -230,22 +497,23 @@
     if (!u) return false;
     u.blocked = !!blocked;
     writeStore(data);
-    if (u.blocked && current() && current().id === u.username.toLowerCase()) clearSession();
+    if (u.blocked) {
+      var cur = localCurrent();
+      if (cur && cur.id === u.username.toLowerCase()) clearSession();
+    }
     emit('ls-auth-change', { action: 'moderate', user: pub(u) });
     return true;
   }
 
   function changeName(newName) {
-    var cur = current();
-    if (!cur) return { ok: false, error: '请先登录后再修改昵称。' };
-    var v = str(newName, 16);
-    if (!v) return { ok: false, error: '昵称不能为空。' };
-    var data = readStore();
-    if (!data.users[cur.id]) return { ok: false, error: '账号不存在。' };
-    data.users[cur.id].name = v;
-    if (!writeStore(data)) return { ok: false, error: '保存失败：本地存储不可用。' };
-    emit('ls-auth-change', { action: 'profile', user: pub(data.users[cur.id]) });
-    return { ok: true, user: pub(data.users[cur.id]) };
+    if (isHttp) {
+      return cloudReady.then(function () {
+        var cur = current();
+        if (cloud.available && cloud.token && cur && cur.cloud) return cloudChangeName(newName);
+        return localChangeName(newName);
+      });
+    }
+    return localChangeName(newName);
   }
 
   function favCount() {
@@ -258,9 +526,56 @@
     } catch (e) { return 0; }
   }
 
+  function startCloudProbe() {
+    if (cloud.checked || cloud.probing) return;
+    cloud.probing = true;
+    if (!isHttp || typeof fetch !== 'function') { finishCloudProbe(false); return; }
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) {} } }, 3000);
+    fetch(cloudUrl('/api/health'), {
+      method: 'GET', headers: { 'Accept': 'application/json' }, cache: 'no-store',
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      clearTimeout(timer);
+      if (!d || !d.ok || d.name !== 'linkseep-cloud') { finishCloudProbe(false); return; }
+      cloud.mode = d.auth || 'cloud';
+      var chain = Promise.resolve();
+      if (cloud.token) {
+        chain = cloudRequest('/api/auth/me', { headers: { Authorization: 'Bearer ' + cloud.token } }, 5000).then(function (res) {
+          if (res.ok && res.data && res.data.user) {
+            var u = normCloudUser(res.data.user);
+            var parsed = Date.parse(res.data.expiresAt || '');
+            var until = !isNaN(parsed) ? parsed : (cloud.until || Date.now() + SESS_SHORT);
+            if (u) {
+              cloud.user = u;
+              cloud.until = until;
+              saveCloudSnap(cloud.token, u, until);
+            }
+          } else if (res.status === 401 || res.status === 403) {
+            wipeCloudSession();
+            emit('ls-auth-change', { action: 'logout' });
+          }
+        }).catch(function () { /* 网络抖动时保留本地快照，不强制退出 */ });
+      }
+      chain.then(function () { finishCloudProbe(true); });
+    }).catch(function () {
+      clearTimeout(timer);
+      finishCloudProbe(false);
+    });
+  }
+
+  function finishCloudProbe(ok) {
+    cloud.probing = false;
+    cloud.checked = true;
+    cloud.available = !!ok;
+    if (cloudResolve) { cloudResolve(cloud.available); cloudResolve = null; }
+    if (booted && typeof onCloudChange === 'function') onCloudChange();
+  }
+
   window.LSAuth = {
     USERS_KEY: USERS_KEY,
     SESS_KEY: SESS_KEY,
+    CLOUD_KEY: CLOUD_KEY,
     heartSvg: HEART_SVG,
     sha256: sha256,
     register: register,
@@ -270,6 +585,9 @@
     listUsers: listUsers,
     setBlocked: setBlocked,
     changeName: changeName,
+    isCloud: function () { return cloud.available; },
+    cloudMode: function () { return cloud.available ? 'cloud' : (cloud.checked ? 'local' : 'checking'); },
+    ready: cloudReady,
     isBlockedUser: function (ukey) { var d = readStore(); var u = d.users[keyOf(ukey)]; return !!(u && u.blocked); }
   };
 
@@ -288,7 +606,7 @@
       '<dialog class="auth-dialog" id="authDialog" aria-labelledby="authDlgTitle">' +
         '<div class="auth-card">' +
           '<div class="auth-head">' +
-            '<div><p class="auth-kicker">Account · 本地账号</p><h2 id="authDlgTitle">登录 LinkSeep</h2></div>' +
+            '<div><p class="auth-kicker" id="authKicker">Account · 本地账号</p><h2 id="authDlgTitle">登录 LinkSeep</h2></div>' +
             '<button type="button" class="auth-close" id="authDlgClose">关闭</button>' +
           '</div>' +
           '<div class="auth-modes" role="group" aria-label="登录或注册">' +
@@ -307,7 +625,7 @@
             '<div class="auth-field">' +
               '<div class="auth-label-row"><label for="authPass" id="authPassLabel">密码</label>' +
               '<button type="button" class="auth-eye" id="authPassToggle" aria-pressed="false">显示密码</button></div>' +
-              '<input id="authPass" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 6 位字符" required>' +
+              '<input id="authPass" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 8 位字符" required>' +
             '</div>' +
             '<div class="auth-field" id="authPass2Wrap" hidden>' +
               '<label for="authPass2">确认密码</label>' +
@@ -317,7 +635,7 @@
             '<p class="auth-msg" id="authMsg" role="alert"></p>' +
             '<button type="submit" class="btn btn-primary auth-submit" id="authSubmit">登录</button>' +
           '</form>' +
-          '<p class="auth-note">账号数据只保存在当前浏览器本地，密码以加盐哈希存储、不上传服务器。未登录也可以正常收藏与浏览。</p>' +
+          '<p class="auth-note" id="authNote">账号数据只保存在当前浏览器本地，密码以加盐哈希存储、不上传服务器。未登录也可以正常收藏与浏览。</p>' +
           '<p class="auth-admin-link"><a href="admin.html">管理员登录入口 →</a></p>' +
         '</div>' +
       '</dialog>' +
@@ -337,8 +655,10 @@
             '<div class="auth-nick-row"><input id="authNickEdit" type="text" maxlength="16"><button type="submit" class="btn btn-ghost btn-sm">保存</button></div>' +
             '<p class="auth-msg" id="authMenuMsg" role="status" aria-live="polite"></p>' +
           '</form>' +
+          '<p class="auth-note" id="authCloudNote" hidden></p>' +
+          '<button type="button" class="btn btn-ghost auth-sync" id="authSyncBtn" hidden>同步到云端（需重新输入密码）</button>' +
           '<button type="button" class="btn btn-ghost auth-logout" id="authLogoutBtn">退出登录</button>' +
-          '<p class="auth-note">退出后本机回到游客收藏夹；每个登录账号的收藏与点赞分开保存。</p>' +
+          '<p class="auth-note">退出后回到游客收藏夹；每个登录账号的收藏与点赞分开保存。</p>' +
         '</div>' +
       '</dialog>';
     while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
@@ -349,6 +669,21 @@
     var userIn = document.getElementById('authUser');
     var passIn = document.getElementById('authPass');
     var msg = document.getElementById('authMsg');
+    var submitBtn = document.getElementById('authSubmit');
+    var cloudNote = document.getElementById('authCloudNote');
+    var syncBtn = document.getElementById('authSyncBtn');
+    var submitting = false;
+
+    function paintModeNote() {
+      var kicker = document.getElementById('authKicker');
+      var note = document.getElementById('authNote');
+      if (kicker) kicker.textContent = cloud.available ? 'Account · 云端账号' : 'Account · 本地账号';
+      if (note) {
+        note.textContent = cloud.available
+          ? '账号保存在云端，密码经服务端加盐哈希后保存，可在手机、电脑等任意设备登录；收藏与点赞仍按账号保存在当前浏览器。未登录也可以正常收藏与浏览。'
+          : '账号数据只保存在当前浏览器本地，密码以加盐哈希存储、不上传服务器。未登录也可以正常收藏与浏览。';
+      }
+    }
 
     function setMode(next) {
       mode = next === 'register' ? 'register' : 'login';
@@ -363,34 +698,52 @@
       document.getElementById('authRememberWrap').hidden = mode !== 'login';
       document.getElementById('authDlgTitle').textContent = mode === 'register' ? '注册新账号' : '登录 LinkSeep';
       document.getElementById('authUserLabel').textContent = mode === 'register' ? '用户名（4–20 位字母、数字或下划线）' : '用户名或昵称';
-      document.getElementById('authSubmit').textContent = mode === 'register' ? '注册并登录' : '登录';
+      submitBtn.textContent = mode === 'register' ? '注册并登录' : '登录';
       passIn.setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
       msg.textContent = '';
+      paintModeNote();
     }
 
-    function openAuth(nextMode) {
+    function openAuth(nextMode, prefillUser, hint, force) {
       var cur = current();
-      if (cur) { openMenu(); return; }
+      if (cur && !force) { openMenu(); return; }
       closeOtherDialogs(dlg);
       setMode(nextMode || 'login');
-      userIn.value = '';
+      userIn.value = prefillUser || '';
       passIn.value = '';
       document.getElementById('authPass2').value = '';
       document.getElementById('authNick').value = '';
+      if (hint) msg.textContent = hint;
       if (!dlg.open) { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); }
-      setTimeout(function () { try { userIn.focus(); } catch (e) {} }, 40);
+      setTimeout(function () { try { (prefillUser ? passIn : userIn).focus(); } catch (e) {} }, 40);
     }
 
     function paintMenu() {
       var cur = current();
       if (!cur) return;
+      var synced = !!(cur.cloud && cloud.token);
+      var localUser = localCurrent();
       var short = cur.name.length > 8 ? cur.name.slice(0, 8) + '…' : cur.name;
+      var status = synced ? '云端账号 · 多设备可登录' : (cloud.available ? '本机账号 · 尚未同步到云端' : '本机账号 · 仅当前浏览器');
       document.getElementById('authProfileBox').innerHTML =
         '<span class="auth-avatar" aria-hidden="true">' + esc(cur.name.slice(0, 1)) + '</span>' +
-        '<div class="auth-profile-meta"><b>' + esc(cur.name) + '</b><span>@' + esc(cur.username) + ' · 账号已登录</span></div>';
+        '<div class="auth-profile-meta"><b>' + esc(cur.name) + '</b><span>@' + esc(cur.username) + ' · ' + status + '</span></div>';
       document.getElementById('authNickEdit').value = cur.name;
       document.getElementById('authMenuTitle').textContent = '我的账号 · ' + short;
       document.getElementById('authMenuMsg').textContent = '';
+      if (cloudNote) {
+        if (synced) {
+          cloudNote.hidden = false;
+          cloudNote.textContent = '已登录云端账号：在手机、电脑等任意设备用同一用户名和密码即可登录。';
+        } else if (cloud.available && localUser) {
+          cloudNote.hidden = false;
+          cloudNote.textContent = '这个账号目前只保存在当前浏览器。输入一次密码即可同步到云端（手机上注册的旧账号也能这样升级）。';
+        } else {
+          cloudNote.hidden = true;
+          cloudNote.textContent = '';
+        }
+      }
+      if (syncBtn) syncBtn.hidden = !(cloud.available && !cloud.token && localUser);
     }
 
     function openMenu() {
@@ -402,6 +755,11 @@
 
     window.LSAuth.open = openAuth;
     window.LSAuth.openMenu = openMenu;
+    onCloudChange = function () {
+      paintModeNote();
+      paintHeader();
+      if (menu.open) paintMenu();
+    };
 
     dlg.querySelector('.auth-modes').addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-auth-mode]') : null;
@@ -415,38 +773,63 @@
       this.textContent = show ? '隐藏密码' : '显示密码';
       this.setAttribute('aria-pressed', show ? 'true' : 'false');
     });
+    if (syncBtn) {
+      syncBtn.addEventListener('click', function () {
+        var local = localCurrent();
+        menu.close();
+        openAuth('login', local ? local.username : '', '输入这个本机账号的密码，把它同步到云端。', true);
+      });
+    }
 
     document.getElementById('authForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      var r;
-      if (mode === 'register') {
-        r = register({
+      if (submitting) return;
+      var modeAtSubmit = mode;
+      var call;
+      if (modeAtSubmit === 'register') {
+        call = register({
           username: userIn.value,
           name: document.getElementById('authNick').value,
           password: passIn.value,
           confirm: document.getElementById('authPass2').value
         });
       } else {
-        r = login({
+        call = login({
           account: userIn.value,
           password: passIn.value,
           remember: document.getElementById('authRemember').checked
         });
       }
-      if (!r.ok) {
-        msg.textContent = r.error || '操作失败，请检查输入。';
-        return;
-      }
-      dlg.close();
-      toast(mode === 'register' ? '注册成功，已登录账号「' + r.user.name + '」' : '欢迎回来，' + r.user.name);
+      submitting = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = '请稍候…';
+      Promise.resolve(call).then(function (r) {
+        submitting = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = mode === 'register' ? '注册并登录' : '登录';
+        if (!r || !r.ok) {
+          msg.textContent = (r && r.error) || '操作失败，请检查输入。';
+          return;
+        }
+        if (dlg.open) dlg.close();
+        toast(modeAtSubmit === 'register' ? '注册成功，已登录账号「' + r.user.name + '」' : '欢迎回来，' + r.user.name);
+      }).catch(function () {
+        submitting = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = mode === 'register' ? '注册并登录' : '登录';
+        msg.textContent = '操作失败，请稍后重试。';
+      });
     });
 
     document.getElementById('authNickForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      var r = changeName(document.getElementById('authNickEdit').value);
       var m = document.getElementById('authMenuMsg');
-      m.textContent = r.ok ? '昵称已保存' : r.error;
-      if (r.ok) paintMenu();
+      Promise.resolve(changeName(document.getElementById('authNickEdit').value)).then(function (r) {
+        m.textContent = r && r.ok ? '昵称已保存' : ((r && r.error) || '保存失败，请稍后重试。');
+        if (r && r.ok) paintMenu();
+      }).catch(function () {
+        m.textContent = '保存失败，请稍后重试。';
+      });
     });
     document.getElementById('authLogoutBtn').addEventListener('click', function () {
       logout();
@@ -506,15 +889,26 @@
     window.addEventListener('ls-auth-change', paintHeader);
     window.addEventListener('ls-fav-change', paintHeader);
     window.addEventListener('storage', function (e) {
-      if (!e.key || e.key === USERS_KEY || e.key === SESS_KEY || e.key === 'linkseep.interact.v1') paintHeader();
+      if (e.key === CLOUD_KEY) { loadCloudSnap(); }
+      if (!e.key || e.key === USERS_KEY || e.key === SESS_KEY || e.key === CLOUD_KEY || e.key === 'linkseep.interact.v1') {
+        paintHeader();
+        var menu = document.getElementById('authMenuDialog');
+        if (menu && menu.open && current()) paintMenuRefresh();
+      }
     });
+  }
+  function paintMenuRefresh() {
+    if (typeof onCloudChange === 'function') onCloudChange();
   }
 
   function boot() {
+    loadCloudSnap();
     injectHeader();
     buildDialogs();
     bindGlobal();
     paintHeader();
+    booted = true;
+    setTimeout(startCloudProbe, 0);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

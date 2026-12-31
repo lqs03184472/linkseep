@@ -1498,7 +1498,7 @@ function buildWorkPage() {
     active: 'gallery',
     bodyClass: 'page-work',
     main,
-    scripts: ['projects.js', 'work-labs.js', 'community.js', 'interact.js', 'social.js', 'project-files.js', 'work.js'],
+    scripts: ['projects.js', 'work-labs.js', 'community.js', 'interact.js', 'social.js', 'project-files.js', 'cloud-config.js', 'project-cloud.js', 'work.js'],
     noindex: true
   });
 }

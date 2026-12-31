@@ -3741,6 +3741,7 @@ html[data-theme="light"] .auth-msg{color:#b31b38}
 .auth-nick-form{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
 .auth-nick-row{display:flex;gap:8px}
 .auth-nick-row .btn{flex:none}
+.auth-sync{width:100%;justify-content:center;margin-bottom:10px}
 .auth-logout{width:100%;justify-content:center}
 
 /* 15.5 管理后台：口令显隐、锁定提示、网站总览与注册用户 */

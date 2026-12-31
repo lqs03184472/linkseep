@@ -4,4 +4,4 @@ User-agent: *
 Allow: /
 Disallow: /assets/_originals/
 
-Sitemap: https://linkseep.team/sitemap.xml
+Sitemap: https://linkseep-cloud.onrender.com/sitemap.xml

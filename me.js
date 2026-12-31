@@ -509,7 +509,7 @@
     if (!c) return Promise.resolve(false);
     if (btn) btn.disabled = true;
     var m = cardMetrics();
-    var text = '我在 LinkSeep 学到了 ' + m.lv + '，已完课 ' + m.done + '/' + m.total + ' 节、点亮 ' + m.achOn + ' 枚成就！这里可以免费在线写代码、一键复刻精选作品，一起来练：https://linkseep.team/';
+    var text = '我在 LinkSeep 学到了 ' + m.lv + '，已完课 ' + m.done + '/' + m.total + ' 节、点亮 ' + m.achOn + ' 枚成就！这里可以免费在线写代码、一键复刻精选作品，一起来练：https://linkseep-cloud.onrender.com/';
     return canvasToBlob(c).then(function (blob) {
       var file = blob ? new File([blob], 'linkseep-card.png', { type: 'image/png' }) : null;
       var canFile = !!(file && window.location.protocol !== 'file:' && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share);
