@@ -5,7 +5,7 @@
    · 运行时按需缓存其余同源资源
    · 修改任何静态资源后，请把 VERSION 加一，旧缓存会在 activate 时清理
    ========================================================= */
-const VERSION = 'linkseep-v29';
+const VERSION = 'linkseep-v30';
 const CORE = [
   './404.html',
   './about.html',

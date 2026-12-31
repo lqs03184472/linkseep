@@ -2176,6 +2176,7 @@ function buildPlaygroundPage() {
         '<p class="lead">不用安装任何软件：在这里写 HTML、CSS、JavaScript，点「运行」或按 Ctrl + Enter，右侧立刻显示页面效果；也可以先挑一个模板改着玩。代码只在你当前浏览器里运行，不会离开这台设备。</p>' +
         '<ul class="pg-points">' +
           '<li>5 个模板一键载入</li>' +
+          '<li>编辑区可拖动放大 · Ctrl + 滚轮缩放字号</li>' +
           '<li>自动保存 + 多份命名草稿副本</li>' +
           '<li>可下载成单个 HTML 文件</li>' +
           '<li>可生成分享链接</li>' +
@@ -2222,7 +2223,7 @@ function buildPlaygroundPage() {
               '</div>' +
             '</div>' +
           '</div>' +
-          '<p class="pg-hintline">快捷键：<kbd>Tab</kbd> 缩进 · <kbd>Shift</kbd> + <kbd>Tab</kbd> 反缩进 · <kbd>Ctrl</kbd> + <kbd>Enter</kbd> 运行 · <kbd>Ctrl</kbd> + <kbd>S</kbd> 保存 · <kbd>Ctrl</kbd> + <kbd>/</kbd> 注释（JS）</p>' +
+          '<p class="pg-hintline">快捷键：<kbd>Tab</kbd> 缩进 · <kbd>Shift</kbd> + <kbd>Tab</kbd> 反缩进 · <kbd>Ctrl</kbd> + <kbd>Enter</kbd> 运行 · <kbd>Ctrl</kbd> + <kbd>S</kbd> 保存 · <kbd>Ctrl</kbd> + <kbd>/</kbd> 注释（JS） · <kbd>Ctrl</kbd> + <kbd>滚轮</kbd> / <kbd>+</kbd> / <kbd>−</kbd> 缩放字号 · <kbd>Ctrl</kbd> + <kbd>0</kbd> 重置 · 拖动编辑区底边或中间分隔条调整大小（双击恢复）</p>' +
         '</section>' +
         '<aside class="pg-side">' +
           '<section class="pg-card" aria-labelledby="pgHowTitle">' +
