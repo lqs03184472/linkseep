@@ -10,6 +10,7 @@
      06 一键总览（dialog.fx-overview，按钮 data-fx-overview）
      07 透视轮播（.fx-carousel / .fx-slide）
      08 玻璃停靠栏（.fx-dock，含主题切换按钮）
+     09 首屏链路星图（.hero-net：主页 Hero 背景 Canvas，指针接入发光链路）
    全部支持键盘操作；prefers-reduced-motion 下自动降级；
    打印时由 fx.css 隐藏；无 JS 时页面保持完整可读。
    ========================================================= */
@@ -537,6 +538,188 @@
     });
   }
 
+  /* ============ 09 首屏链路星图（主页 Hero 背景） ============ */
+  function initHeroNet() {
+    var hero = document.querySelector('.home-hero');
+    if (!hero) return;
+    var canvas = document.createElement('canvas');
+    canvas.className = 'hero-net';
+    canvas.setAttribute('aria-hidden', 'true');
+    hero.insertBefore(canvas, hero.firstChild);
+    var ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) { hero.removeChild(canvas); return; }
+
+    function palette() {
+      return document.documentElement.getAttribute('data-theme') === 'light'
+        ? [[14, 110, 168], [104, 72, 214], [10, 140, 122], [204, 92, 44]]
+        : [[79, 216, 255], [154, 123, 255], [63, 224, 200], [255, 164, 120]];
+    }
+    var COLORS = palette();
+    var LINK = 138, REACH = 178;
+    var W = 0, H = 0, dpr = 1, seededW = 0;
+    var nodes = [];
+    var pointer = { x: -9999, y: -9999, on: false };
+    var frame = 0, last = 0, running = false, inView = true;
+
+    function rand(a, b) { return a + Math.random() * (b - a); }
+    function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+
+    function seed() {
+      var count = Math.max(18, Math.min(44, Math.round(W * H / 17000)));
+      nodes = [];
+      for (var i = 0; i < count; i++) {
+        nodes.push({
+          x: rand(0, W), y: rand(0, H),
+          vx: rand(-0.18, 0.18), vy: rand(-0.15, 0.15),
+          r: rand(1.1, 2.4), c: COLORS[i % COLORS.length], ph: rand(0, 6.28)
+        });
+      }
+    }
+
+    function resize() {
+      var r = hero.getBoundingClientRect();
+      W = Math.max(1, Math.round(r.width));
+      H = Math.max(1, Math.round(r.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!nodes.length || Math.abs(W - seededW) > 120) { seed(); seededW = W; }
+      if (reduce) draw(0);
+    }
+
+    function step(k) {
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        n.x += n.vx * k;
+        n.y += n.vy * k;
+        if (n.x < -14) n.x = W + 14; else if (n.x > W + 14) n.x = -14;
+        if (n.y < -14) n.y = H + 14; else if (n.y > H + 14) n.y = -14;
+      }
+    }
+
+    function draw(t) {
+      var i, j, a, b, dx, dy, d, al;
+      ctx.clearRect(0, 0, W, H);
+      /* 节点之间的连线：距离越近越亮 */
+      for (i = 0; i < nodes.length; i++) {
+        a = nodes[i];
+        for (j = i + 1; j < nodes.length; j++) {
+          b = nodes[j];
+          dx = a.x - b.x; dy = a.y - b.y;
+          if (dx > LINK || dx < -LINK || dy > LINK || dy < -LINK) continue;
+          d = Math.sqrt(dx * dx + dy * dy);
+          if (d > LINK) continue;
+          al = (1 - d / LINK) * 0.34;
+          ctx.strokeStyle = rgba(a.c, al.toFixed(3));
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+      /* 指针靠近时像接入链路：从指针向附近节点拉出更亮的光纤 */
+      if (pointer.on) {
+        for (i = 0; i < nodes.length; i++) {
+          a = nodes[i];
+          dx = a.x - pointer.x; dy = a.y - pointer.y;
+          d = Math.sqrt(dx * dx + dy * dy);
+          if (d > REACH) continue;
+          ctx.strokeStyle = rgba(COLORS[0], ((1 - d / REACH) * 0.7).toFixed(3));
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(pointer.x, pointer.y);
+          ctx.lineTo(a.x, a.y);
+          ctx.stroke();
+        }
+        var g = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 46);
+        g.addColorStop(0, rgba(COLORS[0], '0.22'));
+        g.addColorStop(1, rgba(COLORS[0], '0'));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, 46, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      /* 节点：外圈柔光 + 内芯，带一点点呼吸节奏 */
+      for (i = 0; i < nodes.length; i++) {
+        a = nodes[i];
+        var pulse = 1 + Math.sin(t * 0.0012 + a.ph) * 0.22;
+        ctx.fillStyle = rgba(a.c, '0.07');
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r * 4.2 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = rgba(a.c, '0.88');
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function loop(ts) {
+      if (!running) return;
+      if (document.hidden || !inView) { running = false; frame = 0; return; }
+      if (!last) last = ts;
+      var k = Math.min(2.6, (ts - last) / 16.67) || 1;
+      last = ts;
+      step(k);
+      draw(ts || 0);
+      frame = raf(loop);
+    }
+    function start() {
+      if (reduce || running || document.hidden || !inView) return;
+      running = true;
+      last = 0;
+      frame = raf(loop);
+    }
+    function stop() {
+      running = false;
+      if (frame) { try { window.cancelAnimationFrame(frame); } catch (e) {} }
+      frame = 0;
+    }
+
+    var pending = 0;
+    function queueResize() {
+      if (pending) return;
+      pending = raf(function () { pending = 0; resize(); });
+    }
+    on(window, 'resize', queueResize);
+    if (window.ResizeObserver) {
+      try { new ResizeObserver(queueResize).observe(hero); } catch (e) {}
+    }
+    if (!reduce) {
+      on(hero, 'pointermove', function (e) {
+        var r = canvas.getBoundingClientRect();
+        pointer.x = e.clientX - r.left;
+        pointer.y = e.clientY - r.top;
+        pointer.on = true;
+        start();
+      });
+      on(hero, 'pointerleave', function () { pointer.on = false; });
+    }
+    on(document, 'visibilitychange', function () {
+      if (document.hidden) stop(); else start();
+    });
+    document.addEventListener('ls:theme', function () {
+      COLORS = palette();
+      for (var i = 0; i < nodes.length; i++) nodes[i].c = COLORS[i % COLORS.length];
+      if (reduce) draw(0);
+    });
+    if (window.IntersectionObserver) {
+      try {
+        new IntersectionObserver(function (entries) {
+          inView = !!(entries[0] && entries[0].isIntersecting);
+          if (inView) start(); else stop();
+        }, { threshold: 0.02 }).observe(hero);
+      } catch (e) {}
+    }
+    resize();
+    if (reduce) return;
+    start();
+  }
+
   function domReady(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
     else fn();
@@ -551,5 +734,6 @@
     initOverview();
     initCarousel();
     initDock();
+    initHeroNet();
   });
 })();

@@ -373,3 +373,20 @@ html[data-theme="light"] .fx-ov-thumb{background:linear-gradient(135deg,rgba(var
 html[data-theme="light"] .fx-ov-thumb::after{background-image:linear-gradient(180deg,rgba(10,30,60,.18) 0 2px,transparent 2px 7px,rgba(10,30,60,.12) 7px 9px,transparent 9px 14px,rgba(10,30,60,.1) 14px 16px,transparent 16px)}
 html[data-theme="light"] .fx-ov-text b{color:#0f1c2e}
 html[data-theme="light"] .fx-ov-text small{color:#43556f}
+
+/* ============ 09 首屏链路星图（主页 Hero 背景） ============ */
+.home-hero{position:relative;isolation:isolate}
+.home-hero > :not(.hero-net){position:relative;z-index:1}
+.hero-net{
+  position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;
+  opacity:.66;
+  -webkit-mask-image:radial-gradient(125% 120% at 34% 42%,#000 32%,rgba(0,0,0,.55) 58%,transparent 82%);
+  mask-image:radial-gradient(125% 120% at 34% 42%,#000 32%,rgba(0,0,0,.55) 58%,transparent 82%);
+}
+html[data-theme="light"] .hero-net{opacity:.62}
+@media (max-width:760px){
+  .hero-net{opacity:.42}
+  html[data-theme="light"] .hero-net{opacity:.48}
+}
+@media (prefers-reduced-motion:reduce){.hero-net{opacity:.5}}
+@media print{.hero-net{display:none}}
